@@ -1768,7 +1768,7 @@
           specSnippet = `
             <div style="font-size:11px; margin-top:3px;">
               <span style="color:var(--text-muted); font-weight:600;">📎 Spec Asset:</span>
-              <a href="${escapeHtml(t.file_url)}" download="${escapeHtml(t.file_name || 'spec')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.file_url)}" download="${escapeHtml(t.file_name || 'spec')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.file_name || 'Download Specification')} ${t.file_size ? `(${formatBytes(t.file_size)})` : ''}
               </a>
             </div>
@@ -1780,7 +1780,7 @@
           artifactSnippet += `
             <div style="font-size:11px; margin-top:3px;">
               <span style="color:var(--text-muted); font-weight:600;">Artifact:</span> 
-              <a href="${escapeHtml(t.submission_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.submission_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.submission_url)}
               </a>
             </div>
@@ -1790,7 +1790,7 @@
           artifactSnippet += `
             <div style="font-size:11px; margin-top:3px;">
               <span style="color:var(--text-muted); font-weight:600;">📦 Deliverable File:</span> 
-              <a href="${escapeHtml(t.submission_file_url)}" download="${escapeHtml(t.submission_file_name || 'deliverable')}" target="_blank" rel="noopener noreferrer" style="color:var(--status-green); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.submission_file_url)}" download="${escapeHtml(t.submission_file_name || 'deliverable')}" target="_blank" rel="noopener noreferrer" style="color:var(--status-green); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.submission_file_name || 'Download Deliverable Asset')}
               </a>
             </div>
@@ -1975,7 +1975,10 @@
           const base64Data = await readFileAsBase64(selectedSubmitFile);
           const uploadRes = await fetch('/api/upload', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${TOKEN}`
+            },
             body: JSON.stringify({
               filename: selectedSubmitFile.name,
               file_data: base64Data
@@ -2142,7 +2145,7 @@
       badge.innerText = t.status.toUpperCase();
 
       const link = document.getElementById('viewSubUrlLink');
-      link.href = t.submission_url || '#';
+      link.href = safeHref(t.submission_url);
       link.innerText = t.submission_url || '—';
 
       document.getElementById('viewSubRemarks').innerText = t.submission_notes || 'No remarks provided.';
@@ -2449,7 +2452,7 @@
       badge.innerText = t.status.toUpperCase();
 
       const link = document.getElementById('viewSubUrlLink');
-      link.href = t.submission_url || '#';
+      link.href = safeHref(t.submission_url);
       link.innerText = t.submission_url || '—';
 
       document.getElementById('viewSubRemarks').innerText = t.submission_notes || 'No remarks provided.';
@@ -2663,6 +2666,13 @@
       if (!ts) return '—';
       const d = new Date(ts);
       return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    }
+
+    function safeHref(url) {
+      if (!url || typeof url !== 'string') return '#';
+      const trimmed = url.trim();
+      if (/^https?:\/\//i.test(trimmed) || /^\/uploads\//i.test(trimmed)) return trimmed;
+      return '#';
     }
 
     function escapeHtml(str) {

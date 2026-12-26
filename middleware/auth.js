@@ -12,6 +12,36 @@ const crypto = require('crypto');
 const { get, run, logAudit } = require('../database');
 require('dotenv').config();
 
+// IP-based brute-force protection across auth endpoints (CWE-307)
+const authFailMap = new Map(); // key: ip, value: { count, resetAt }
+const AUTH_MAX_FAILS = 15;
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+
+function isAuthRateLimited(ip) {
+  const now = Date.now();
+  const entry = authFailMap.get(ip);
+  if (!entry) return false;
+  if (now > entry.resetAt) {
+    authFailMap.delete(ip);
+    return false;
+  }
+  return entry.count >= AUTH_MAX_FAILS;
+}
+
+function recordAuthFailure(ip) {
+  const now = Date.now();
+  const entry = authFailMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    authFailMap.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+  } else {
+    entry.count++;
+  }
+}
+
+function clearAuthFailures(ip) {
+  authFailMap.delete(ip);
+}
+
 /**
  * Constant-time string comparison to prevent timing-based token oracle attacks.
  * @param {string} a
@@ -29,16 +59,25 @@ function safeCompare(a, b) {
 /**
  * Admin Authentication Middleware
  * Validates 'x-admin-key' against ADMIN_API_KEY environment variable.
- * Uses timing-safe comparison to prevent oracle attacks.
+ * Uses timing-safe comparison and brute-force IP lockout.
  */
 async function requireAdmin(req, res, next) {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (isAuthRateLimited(clientIp)) {
+    return res.status(429).json({
+      error: 'Too Many Requests',
+      message: 'Too many failed authentication attempts. Please wait 15 minutes before retrying.'
+    });
+  }
+
   const adminKey = req.headers['x-admin-key'];
   const configuredKey = process.env.ADMIN_API_KEY;
 
   if (!adminKey || !configuredKey || !safeCompare(adminKey, configuredKey)) {
+    recordAuthFailure(clientIp);
     try {
       await logAudit(null, 'UNAUTHORIZED_ADMIN_ACCESS_ATTEMPT', {
-        ip: req.ip || req.socket.remoteAddress,
+        ip: clientIp,
         path: req.originalUrl,
         method: req.method
       });
@@ -50,6 +89,7 @@ async function requireAdmin(req, res, next) {
     });
   }
 
+  clearAuthFailures(clientIp);
   req.isAdmin = true;
   next();
 }
@@ -57,9 +97,17 @@ async function requireAdmin(req, res, next) {
 /**
  * Candidate Authentication Middleware
  * Validates 'Authorization: Bearer <access_token>' against the candidates table.
- * Enforces account lockout, attaches candidate record to req.candidate.
+ * Invalidates default_token once custom_token_set = 1.
  */
 async function requireCandidate(req, res, next) {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (isAuthRateLimited(clientIp)) {
+    return res.status(429).json({
+      error: 'Too Many Requests',
+      message: 'Too many failed authentication attempts. Please wait 15 minutes before retrying.'
+    });
+  }
+
   const authHeader = req.headers['authorization'];
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -79,6 +127,7 @@ async function requireCandidate(req, res, next) {
   }
 
   try {
+    // Once a candidate rotates to a custom key (custom_token_set = 1), only access_token is valid
     const candidate = await get(
       `SELECT id, name, role, access_token, default_token, custom_token_set, 
               custom_token_created_at, token_reset_requested, token_reset_reason, 
@@ -86,14 +135,17 @@ async function requireCandidate(req, res, next) {
               do326a_track, target_repo_path, github_username, failsafe_active, 
               is_online, created_at, failed_attempts, locked_until, must_change_token,
               last_login_at, last_login_ip
-       FROM candidates WHERE access_token = ? OR default_token = ?`,
+       FROM candidates
+       WHERE access_token = ? OR (COALESCE(custom_token_set, 0) = 0 AND default_token = ?)`,
       [token, token]
     );
 
     if (!candidate) {
+      recordAuthFailure(clientIp);
       await logAudit(null, 'INVALID_CANDIDATE_TOKEN_ATTEMPT', {
-        ip: req.ip || req.socket.remoteAddress,
-        tokenExcerpt: token.substring(0, 6) + '...'
+        ip: clientIp,
+        tokenExcerpt: token.substring(0, 6) + '...',
+        path: req.originalUrl
       });
 
       return res.status(401).json({
@@ -109,7 +161,7 @@ async function requireCandidate(req, res, next) {
         const remainingMs = lockExpiry - new Date();
         const remainingMin = Math.ceil(remainingMs / 60000);
         await logAudit(candidate.id, 'AUTH_ATTEMPT_WHILE_LOCKED', {
-          ip: req.ip || req.socket.remoteAddress,
+          ip: clientIp,
           remainingMinutes: remainingMin
         });
         return res.status(423).json({
@@ -124,7 +176,7 @@ async function requireCandidate(req, res, next) {
     // Strict Governance Access Guard: Decommissioned candidates cannot hold an active session
     if (candidate.governance_status === 'adverse_log' || candidate.governance_status === 'neutral_exit') {
       await logAudit(candidate.id, 'DECOMMISSIONED_ACCESS_BLOCKED', {
-        ip: req.ip || req.socket.remoteAddress,
+        ip: clientIp,
         governance_status: candidate.governance_status,
         path: req.originalUrl
       });
@@ -135,6 +187,7 @@ async function requireCandidate(req, res, next) {
       });
     }
 
+    clearAuthFailures(clientIp);
     req.candidate = candidate;
     next();
   } catch (err) {
@@ -143,8 +196,22 @@ async function requireCandidate(req, res, next) {
   }
 }
 
+/**
+ * Allows either authenticated Lead Admin OR authenticated Candidate (for shared endpoints like /api/upload).
+ */
+async function requireCandidateOrAdmin(req, res, next) {
+  const adminKey = req.headers['x-admin-key'];
+  const configuredKey = process.env.ADMIN_API_KEY;
+  if (adminKey && configuredKey && safeCompare(adminKey, configuredKey)) {
+    req.isAdmin = true;
+    return next();
+  }
+  return requireCandidate(req, res, next);
+}
+
 module.exports = {
   safeCompare,
   requireAdmin,
-  requireCandidate
+  requireCandidate,
+  requireCandidateOrAdmin
 };

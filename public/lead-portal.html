@@ -1549,14 +1549,15 @@
       cachedAuditTrail = [];
       cachedWorkStream = [];
 
-      // Reset KPI displays
-      document.getElementById('kpiTotalTime').innerText = '00:00:00';
-      document.getElementById('kpiActiveWorkstations').innerText = '0 / 0';
-      document.getElementById('kpiDeliveryRate').innerText = '0%';
-      document.getElementById('kpiOpenTickets').innerText = '0';
-      document.getElementById('tabCountRoster').innerText = '0';
-      document.getElementById('tabCountTasks').innerText = '0';
-      document.getElementById('tabCountTickets').innerText = '0';
+      // Reset KPI displays (null-safe)
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('kpiAirworthiness', '—');
+      setTxt('kpiActiveWorkstations', '0 Active');
+      setTxt('kpiShadowReadiness', '—');
+      setTxt('kpiPathGuardRate', '—');
+      setTxt('tabCountCohort', '0');
+      setTxt('tabCountTasks', '0');
+      setTxt('tabCountTickets', '0');
 
       // Clear tables
       document.getElementById('candidateTableBody').innerHTML = `
@@ -1590,7 +1591,11 @@
         openKeyModal();
         throw new Error('Unauthorized: Invalid or missing Lead Admin Key.');
       }
-      return res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || `HTTP ${res.status} Request Failed`);
+      }
+      return data;
     }
 
     function switchLeadTab(tab, btn = null) {
@@ -1787,7 +1792,7 @@
                 </div>
                 ${latestPr ? `
                   <div style="margin-top:4px; display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:11px;">
-                    <a href="${latestPr.pr_url || '#'}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary); text-decoration:none; font-weight:600;">
+                    <a href="${safeHref(latestPr.pr_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary); text-decoration:none; font-weight:600;">
                       ${latestPr.pr_number ? `PR #${latestPr.pr_number}` : 'CI Run'}
                     </a>
                     <span class="telemetry-tag">${latestPr.commit_sha || 'HEAD'}</span>
@@ -2073,7 +2078,7 @@
           return `
             <tr>
               <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-primary);">
-                <a href="${p.pr_url || '#'}" target="_blank" style="text-decoration:none; color:var(--accent-blue);">
+                <a href="${safeHref(p.pr_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; color:var(--accent-blue);">
                   #${p.pr_number || 'N/A'}
                 </a>
               </td>
@@ -2117,9 +2122,8 @@
 
     async function triggerMockPipelineIngress() {
       try {
-        const res = await fetch('/api/webhooks/github', {
+        await apiFetch('/api/webhooks/github', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'opened',
             pull_request: {
@@ -2136,8 +2140,7 @@
             ci_status: 'passed'
           })
         });
-        const d = await res.json();
-        alert('Mock GitHub PR Webhook Telemetry dispatched successfully!');
+        alert('Test GitHub PR Webhook Telemetry dispatched successfully!');
         await loadPipeline();
         await loadCandidates();
       } catch (err) {
@@ -2217,11 +2220,7 @@
     }
 
     function exportCohortCsv() {
-      if (!ADMIN_KEY) {
-        alert('Please authenticate as Lead to export cohort records.');
-        return;
-      }
-      window.location.href = `/api/admin/export/candidates-csv?key=${encodeURIComponent(ADMIN_KEY)}`;
+      exportCandidatesCSV();
     }
 
     function filterTasks(filter, btn) {
@@ -2241,10 +2240,13 @@
         const completed = cachedTasks.filter(t => t.status === 'completed').length;
         const total = cachedTasks.length;
         const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-        document.getElementById('kpiDeliveryRate').innerText = `${rate}% (${completed}/${total})`;
+        const kpi = document.getElementById('kpiDeliveryRate');
+        if (kpi) kpi.innerText = `${rate}% (${completed}/${total})`;
 
         renderTasksTable();
-      } catch (_) {}
+      } catch (err) {
+        console.error('Failed to load tasks:', err);
+      }
     }
 
     function renderTasksTable() {
@@ -2295,7 +2297,7 @@
           specSnippet = `
             <div style="font-size:11px; margin-top:4px;">
               <span style="color:var(--text-muted); font-weight:600;">Spec:</span>
-              <a href="${escapeHtml(t.file_url)}" download="${escapeHtml(t.file_name || 'specification')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.file_url)}" download="${escapeHtml(t.file_name || 'specification')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.file_name || 'Download Specification')} ${t.file_size ? `(${formatBytes(t.file_size)})` : ''}
               </a>
             </div>
@@ -2307,7 +2309,7 @@
           artifactSnippet += `
             <div style="font-size:11px; margin-top:4px;">
               <span style="color:var(--text-muted); font-weight:600;">Artifact:</span> 
-              <a href="${escapeHtml(t.submission_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.submission_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-blue); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.submission_url)}
               </a>
             </div>
@@ -2317,7 +2319,7 @@
           artifactSnippet += `
             <div style="font-size:11px; margin-top:4px;">
               <span style="color:var(--text-muted); font-weight:600;">File:</span> 
-              <a href="${escapeHtml(t.submission_file_url)}" download="${escapeHtml(t.submission_file_name || 'submission')}" target="_blank" rel="noopener noreferrer" style="color:var(--status-green); font-family:var(--font-mono); text-decoration:underline;">
+              <a href="${safeHref(t.submission_file_url)}" download="${escapeHtml(t.submission_file_name || 'submission')}" target="_blank" rel="noopener noreferrer" style="color:var(--status-green); font-family:var(--font-mono); text-decoration:underline;">
                 ${escapeHtml(t.submission_file_name || 'Download Deliverable')}
               </a>
             </div>
@@ -2414,11 +2416,15 @@
         document.getElementById('tabCountTickets').innerText = openCount;
 
         const kpi = document.getElementById('kpiOpenTickets');
-        kpi.innerText = openCount;
-        kpi.style.color = openCount > 0 ? 'var(--status-amber)' : 'var(--text-primary)';
+        if (kpi) {
+          kpi.innerText = openCount;
+          kpi.style.color = openCount > 0 ? 'var(--status-amber)' : 'var(--text-primary)';
+        }
 
         renderTicketsTable();
-      } catch (_) {}
+      } catch (err) {
+        console.error('Failed to load tickets:', err);
+      }
     }
 
     function renderTicketsTable() {
@@ -3133,14 +3139,40 @@
       } catch (err) { alert(err.message); }
     }
 
-    function exportCandidatesCSV() {
+    async function authenticatedDownload(url, fallbackFilename) {
       if (!ADMIN_KEY) { openKeyModal(); return; }
-      window.location.href = `/api/admin/export/candidates-csv?x-admin-key=${encodeURIComponent(ADMIN_KEY)}`;
+      try {
+        const res = await fetch(url, { headers: { 'x-admin-key': ADMIN_KEY } });
+        if (res.status === 401) {
+          openKeyModal();
+          throw new Error('Unauthorized: Invalid or missing Lead Admin Key.');
+        }
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Download failed (${res.status})`);
+        }
+        const blob = await res.blob();
+        const disp = res.headers.get('Content-Disposition') || '';
+        const match = disp.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : fallbackFilename;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      } catch (err) {
+        alert('Download failed: ' + err.message);
+      }
+    }
+
+    function exportCandidatesCSV() {
+      authenticatedDownload('/api/admin/export/candidates-csv', `cyberforge_executive_report_${new Date().toISOString().slice(0, 10)}.csv`);
     }
 
     function triggerDatabaseBackup() {
-      if (!ADMIN_KEY) { openKeyModal(); return; }
-      window.location.href = `/api/admin/backup?x-admin-key=${encodeURIComponent(ADMIN_KEY)}`;
+      authenticatedDownload('/api/admin/backup', `cyberforge-snapshot-${new Date().toISOString().slice(0, 10)}.db`);
     }
 
     function copyCandidateToken(token, btn) {
@@ -3181,6 +3213,13 @@
       if (!ts) return '—';
       const d = new Date(ts);
       return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    }
+
+    function safeHref(url) {
+      if (!url || typeof url !== 'string') return '#';
+      const trimmed = url.trim();
+      if (/^https?:\/\//i.test(trimmed) || /^\/uploads\//i.test(trimmed)) return trimmed;
+      return '#';
     }
 
     function escapeHtml(str) {

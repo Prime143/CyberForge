@@ -19,7 +19,7 @@ require('dotenv').config();
 
 const { db, run, get, all, logAudit, createNotification } = require('./database');
 const { sendAlert } = require('./notifier');
-const { requireAdmin, requireCandidate } = require('./middleware/auth');
+const { safeCompare, requireAdmin, requireCandidate, requireCandidateOrAdmin } = require('./middleware/auth');
 const { startSweeper, runGovernanceSweep, runSessionSweep } = require('./services/sweeper');
 const { seedInitialCandidates } = require('./services/seeder');
 
@@ -115,6 +115,27 @@ function resetRateLimit(ip) {
   loginAttemptMap.delete(ip);
 }
 
+/**
+ * Validates URL schemes to prevent Stored XSS via javascript:, data:, or vbscript: links (CWE-79).
+ * Allows http://, https://, and relative /uploads/ paths.
+ */
+function isSafeUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) || /^\/uploads\//i.test(trimmed);
+}
+
+/**
+ * Neutralizes CSV formula injection (CWE-1236) and properly escapes quotes.
+ */
+function csvEscape(val) {
+  let str = val === null || val === undefined ? '' : String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 // ============================================================================
 // Security & Ingress Middlewares
 // ============================================================================
@@ -137,16 +158,33 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '1mb' }));
+// Skip 1MB global JSON parser on /api/upload (which enforces dedicated 10MB authenticated parser)
+// and capture rawBuffer for GitHub webhook HMAC verification
+app.use((req, res, next) => {
+  if (req.path === '/api/upload') return next();
+  return express.json({
+    limit: '1mb',
+    verify: (r, _res, buf) => {
+      if (r.originalUrl.startsWith('/api/webhooks/github')) {
+        r.rawBody = buf;
+      }
+    }
+  })(req, res, next);
+});
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(UPLOADS_BASE));
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Content-Disposition', 'attachment');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+}, express.static(UPLOADS_BASE));
 
 /**
- * POST /api/upload
+ * POST /api/upload (Authenticated Candidate or Admin)
  * Supports file uploads (documents, specifications, archives, deliverables).
  * Uses dedicated 10MB parser to protect general endpoints under 1MB DoS bound.
  */
-app.post('/api/upload', express.json({ limit: '10mb' }), async (req, res) => {
+app.post('/api/upload', requireCandidateOrAdmin, express.json({ limit: '10mb' }), async (req, res) => {
   try {
     const { filename, file_data } = req.body;
     if (!filename || !file_data) {
@@ -154,7 +192,10 @@ app.post('/api/upload', express.json({ limit: '10mb' }), async (req, res) => {
     }
 
     const ext = path.extname(filename).toLowerCase();
-    const forbiddenExts = ['.exe', '.bat', '.cmd', '.sh', '.vbs', '.js', '.mjs', '.com', '.pif', '.scr', '.hta', '.cpl', '.jar'];
+    const forbiddenExts = [
+      '.exe', '.bat', '.cmd', '.sh', '.vbs', '.js', '.mjs', '.com', '.pif', '.scr', '.hta', '.cpl', '.jar',
+      '.html', '.htm', '.svg', '.xhtml', '.xml', '.php', '.asp', '.aspx', '.ps1', '.py', '.rb', '.pl'
+    ];
     if (forbiddenExts.includes(ext)) {
       return res.status(400).json({ error: 'Security Guard Triggered', message: `Execution guard: File type "${ext}" is blocked for infrastructure safety.` });
     }
@@ -876,7 +917,10 @@ app.post('/api/candidate/custom-token', requireCandidate, async (req, res) => {
     }
 
     // Verify uniqueness across all candidates
-    const inUse = await get('SELECT id FROM candidates WHERE (access_token = ? OR default_token = ?) AND id != ?', [newKey, newKey, candidate.id]);
+    const inUse = await get(
+      'SELECT id FROM candidates WHERE (access_token = ? OR (COALESCE(custom_token_set, 0) = 0 AND default_token = ?)) AND id != ?',
+      [newKey, newKey, candidate.id]
+    );
     if (inUse) {
       return res.status(409).json({
         error: 'Conflict',
@@ -974,12 +1018,23 @@ app.post('/api/candidate/request-token-reset', requireCandidate, async (req, res
  */
 app.post('/api/auth/request-token-reset', async (req, res) => {
   try {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (checkRateLimit(`reset:${clientIp}`, 5, 15 * 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too Many Requests',
+        message: 'Too many reset requests from this address. Please wait 15 minutes.'
+      });
+    }
     const { candidate_identifier, reason } = req.body;
     if (!candidate_identifier || typeof candidate_identifier !== 'string' || !candidate_identifier.trim()) {
       return res.status(400).json({ error: 'Validation Error', message: 'Candidate identifier (name or ID) is required.' });
     }
 
     const ident = candidate_identifier.trim();
+    if (file_url && !isSafeUrl(file_url)) {
+      return res.status(400).json({ error: 'Security Validation Error', message: 'Invalid attachment URL scheme.' });
+    }
+
     let candidate = null;
 
     if (/^\d+$/.test(ident)) {
@@ -1058,7 +1113,7 @@ app.post('/api/admin/candidates/:id/reset-token', requireAdmin, async (req, res)
       });
     }
 
-    const newToken = custom_new_token && custom_new_token.trim().length >= 8
+    const newToken = custom_new_token && custom_new_token.trim().length >= 12
       ? custom_new_token.trim()
       : crypto.randomBytes(16).toString('hex');
 
@@ -1115,6 +1170,10 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
 
     const taskPriority = ['critical', 'high', 'medium', 'low'].includes(priority) ? priority : 'medium';
     const taskCategory = category && typeof category === 'string' && category.trim() ? category.trim() : 'general';
+
+    if (file_url && !isSafeUrl(file_url)) {
+      return res.status(400).json({ error: 'Security Validation Error', message: 'Invalid attachment URL scheme.' });
+    }
 
     let candidate = null;
     if (assigned_to) {
@@ -1296,6 +1355,17 @@ app.post('/api/tasks/:id/submit', requireCandidate, async (req, res) => {
 
     if (task.assigned_to !== candidate.id) {
       return res.status(403).json({ error: 'Forbidden', message: 'You are not assigned to this task.' });
+    }
+
+    if (task.status === 'completed') {
+      return res.status(400).json({ error: 'Bad Request', message: 'Completed deliverables cannot be re-submitted.' });
+    }
+
+    if (trimmedUrl && !isSafeUrl(trimmedUrl)) {
+      return res.status(400).json({ error: 'Security Validation Error', message: 'Submission URL must start with http:// or https://.' });
+    }
+    if (trimmedFileUrl && !isSafeUrl(trimmedFileUrl)) {
+      return res.status(400).json({ error: 'Security Validation Error', message: 'Attachment URL must start with /uploads/ or https://.' });
     }
 
     if (trimmedUrl) {
@@ -1681,9 +1751,31 @@ app.get('/api/admin/export/candidates-csv', requireAdmin, async (req, res) => {
         else grade = 'F';
       }
       const onlineStatus = c.is_online === 1 ? 'Online' : 'Offline';
+      const maskedToken = c.access_token ? `${String(c.access_token).substring(0, 6)}...REDACTED` : 'UNSET';
 
-      csv += `"${c.id}","${c.name}","${c.role}","${onlineStatus}",${activeHrs},${extHrs},${workHrs},${idleHrs},${focusRate}%,${c.assigned_tasks_count},${c.completed_tasks_count},"${score}","${grade}","${c.access_token}","${c.created_at}"\r\n`;
+      csv += [
+        csvEscape(c.id),
+        csvEscape(c.name),
+        csvEscape(c.role),
+        csvEscape(onlineStatus),
+        activeHrs,
+        extHrs,
+        workHrs,
+        idleHrs,
+        `${focusRate}%`,
+        c.assigned_tasks_count,
+        c.completed_tasks_count,
+        csvEscape(score),
+        csvEscape(grade),
+        csvEscape(maskedToken),
+        csvEscape(c.created_at)
+      ].join(',') + '\r\n';
     }
+
+    await logAudit(null, 'ADMIN_CSV_EXPORTED', {
+      candidateCount: candidates.length,
+      ip: req.ip || req.socket.remoteAddress
+    });
 
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="cyberforge_executive_report_${new Date().toISOString().slice(0, 10)}.csv"`);
@@ -1745,8 +1837,12 @@ app.post('/api/candidate/clock-in', requireCandidate, async (req, res) => {
       return res.status(404).json({ error: 'Not Found', message: `Task ID ${task_id} does not exist.` });
     }
 
-    if (task.assigned_to && task.assigned_to !== candidate.id) {
-      return res.status(403).json({ error: 'Forbidden', message: 'This task is assigned to another candidate.' });
+    if (task.assigned_to !== candidate.id) {
+      return res.status(403).json({ error: 'Forbidden', message: 'This task is not assigned to your workstation.' });
+    }
+
+    if (task.status === 'completed') {
+      return res.status(400).json({ error: 'Bad Request', message: 'Cannot clock into an already completed deliverable.' });
     }
 
     // Retrieve candidate's active session
@@ -2702,8 +2798,23 @@ function normalizePipelineStatus(raw, fallback = 'pending') {
  */
 app.post('/api/webhooks/github', async (req, res) => {
   try {
-    const event = req.headers['x-github-event'] || req.body.event || 'pull_request';
-    const body = req.body;
+    const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
+    const adminKey = req.headers['x-admin-key'];
+    const configuredAdminKey = process.env.ADMIN_API_KEY;
+    const isAdminTrigger = Boolean(adminKey && configuredAdminKey && safeCompare(adminKey, configuredAdminKey));
+
+    if (webhookSecret && !isAdminTrigger) {
+      const sigHeader = req.headers['x-hub-signature-256'] || '';
+      const rawPayload = req.rawBody || JSON.stringify(req.body || {});
+      const expectedSig = 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(rawPayload).digest('hex');
+      if (!safeCompare(String(sigHeader), expectedSig)) {
+        await logAudit(null, 'WEBHOOK_SIGNATURE_REJECTED', { ip: req.ip || req.socket.remoteAddress });
+        return res.status(401).json({ error: 'Unauthorized', message: 'Invalid GitHub webhook HMAC signature.' });
+      }
+    }
+
+    const body = req.body || {};
+    const event = req.headers['x-github-event'] || body.event || 'pull_request';
 
     let candidateId = null;
     let candidateName = 'External Contributor';
@@ -2826,6 +2937,13 @@ app.post('/api/webhooks/github', async (req, res) => {
       pathGuardStatus = normalizePipelineStatus(body.path_guard_status, 'passed');
       ciStatus = normalizePipelineStatus(body.ci_status, 'passed');
       ciRunUrl = body.ci_run_url || ciRunUrl;
+    }
+
+    if (prUrl && !isSafeUrl(prUrl)) {
+      prUrl = 'https://github.com/Prime143/cyberforge-swarm-sec';
+    }
+    if (ciRunUrl && !isSafeUrl(ciRunUrl)) {
+      ciRunUrl = null;
     }
 
     await run(

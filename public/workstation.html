@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090908">
+  <link rel="manifest" href="/manifest.json">
   <title>CyberForge | Candidate Engineering Workstation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -621,6 +623,11 @@
             </div>
           </div>
         </div>
+
+        <!-- Phone Push Setup -->
+        <button class="btn btn-secondary btn-sm" id="btnPhoneAlerts" onclick="openPhonePushModal()" title="Configure instant task & deadline notifications on your phone">
+          Phone Alerts
+        </button>
 
         <!-- End Session Action -->
         <button class="btn btn-danger btn-sm" onclick="handleLogout()">
@@ -1271,6 +1278,73 @@
   </div>
 
   <!-- ======================================================================
+       MODAL: MOBILE PHONE PUSH NOTIFICATIONS (WEB PUSH + NTFY)
+       ====================================================================== -->
+  <div id="phonePushModal" class="modal-backdrop">
+    <div class="modal-content" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <span class="modal-title" style="color:var(--accent-gold-bright);">Phone Notifications (Tasks &amp; Deadlines)</span>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Receive instant alerts on your phone whenever tasks, spec files, reviews, or broadcasts are posted</div>
+        </div>
+        <button class="modal-close" onclick="closePhonePushModal()">&times;</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.65rem 0.85rem; margin-bottom:1rem;">
+        <div>
+          <div style="font-size:12px; font-weight:600; color:var(--text-primary);">Phone Push Status</div>
+          <div id="phonePushMasterStatus" style="font-size:11px; color:var(--text-muted);">Loading configuration...</div>
+        </div>
+        <button type="button" id="btnTogglePhonePush" class="btn btn-secondary btn-sm" onclick="togglePhonePushEnabled()">Pause</button>
+      </div>
+
+      <!-- Option A: Native Browser Web Push -->
+      <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem; margin-bottom:0.9rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+          <strong style="font-size:12px; color:var(--text-primary);">Option 1: Native Browser Push (No App Required)</strong>
+          <span id="browserPushCountBadge" class="badge badge-medium" style="font-size:10px;">0 Devices</span>
+        </div>
+        <p style="font-size:11px; color:var(--text-secondary); line-height:1.5; margin-bottom:0.7rem;">
+          Open <span style="font-family:var(--font-mono); color:var(--accent-gold-bright);">/workstation</span> in Chrome/Edge on your phone (or Safari on iOS via <em>Add to Home Screen</em>) over HTTPS and tap Enable below.
+        </p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="subscribeBrowserPush()">Enable Push on This Device</button>
+          <span id="browserPushFeedback" style="font-size:11px; color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <!-- Option B: Private ntfy App Push (iOS & Android) -->
+      <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; padding:0.9rem; margin-bottom:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+          <strong style="font-size:12px; color:var(--accent-gold-bright);">Option 2: Private ntfy Mobile App (iOS &amp; Android)</strong>
+          <span class="badge badge-online" style="font-size:10px;">No Account Needed</span>
+        </div>
+        <p style="font-size:11px; color:var(--text-secondary); line-height:1.5; margin-bottom:0.65rem;">
+          1. Install the free <strong>ntfy</strong> app (App Store / Google Play).<br>
+          2. Tap <strong>+</strong> &rarr; paste your private topic below &rarr; Subscribe.
+        </p>
+        <div style="display:flex; gap:0.45rem; align-items:center; margin-bottom:0.6rem;">
+          <input type="text" id="ntfyTopicDisplay" class="form-input form-input-mono" readonly value="Loading..." style="flex:1; font-size:11px;" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copyNtfyTopic()">Copy</button>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <a id="ntfyOpenAppLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">Open Topic Link</a>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="rotateNtfyTopic()">Rotate Topic</button>
+          </div>
+          <span style="font-size:10px; color:var(--text-muted);">Only task alerts are sent — never credentials.</span>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+        <button type="button" id="btnTestPhonePush" class="btn btn-primary" onclick="sendTestPhonePush()">Send Test Notification to My Phone</button>
+        <button type="button" class="btn btn-secondary" onclick="closePhonePushModal()">Close</button>
+      </div>
+      <div id="phonePushTestResult" style="display:none; margin-top:0.75rem; font-size:11px; font-family:var(--font-mono); padding:0.55rem 0.75rem; border-radius:4px; background:var(--bg-root); border:1px solid var(--border-subtle); color:var(--text-secondary);"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
        CLIENT LOGIC & TELEMETRY CONTROLLER
        ====================================================================== -->
   <script>
@@ -1671,6 +1745,189 @@
       loadMyWorkLogs();
       loadMyTickets();
       loadNotifications();
+      registerServiceWorkerSafe();
+    }
+
+    let cachedPushConfig = null;
+
+    async function registerServiceWorkerSafe() {
+      if ('serviceWorker' in navigator) {
+        try {
+          await navigator.serviceWorker.register('/sw.js');
+        } catch (_) {}
+      }
+    }
+
+    function openPhonePushModal() {
+      document.getElementById('phonePushTestResult').style.display = 'none';
+      document.getElementById('browserPushFeedback').innerText = '';
+      document.getElementById('phonePushModal').classList.add('open');
+      loadPhonePushConfig();
+    }
+
+    function closePhonePushModal() {
+      document.getElementById('phonePushModal').classList.remove('open');
+    }
+
+    async function loadPhonePushConfig() {
+      if (!TOKEN) return;
+      try {
+        const res = await fetch('/api/push/config', {
+          headers: { 'Authorization': `Bearer ${TOKEN}` }
+        });
+        if (!res.ok) return;
+        cachedPushConfig = await res.json();
+
+        document.getElementById('ntfyTopicDisplay').value = cachedPushConfig.ntfy_topic || '';
+        const linkEl = document.getElementById('ntfyOpenAppLink');
+        if (linkEl) linkEl.href = cachedPushConfig.ntfy_subscribe_url || '#';
+
+        const countBadge = document.getElementById('browserPushCountBadge');
+        const subCount = cachedPushConfig.browser_subscriptions_count || 0;
+        countBadge.innerText = `${subCount} Device${subCount === 1 ? '' : 's'}`;
+        countBadge.className = `badge ${subCount > 0 ? 'badge-online' : 'badge-medium'}`;
+
+        const masterEl = document.getElementById('phonePushMasterStatus');
+        const toggleBtn = document.getElementById('btnTogglePhonePush');
+        const enabled = cachedPushConfig.phone_push_enabled !== false;
+        masterEl.innerText = enabled
+          ? `Active · Task uploads, reviews & broadcasts will notify your phone.`
+          : `Paused · Outbound phone notifications are currently muted.`;
+        masterEl.style.color = enabled ? 'var(--status-green)' : 'var(--status-amber)';
+        toggleBtn.innerText = enabled ? 'Pause Alerts' : 'Resume Alerts';
+      } catch (err) {
+        document.getElementById('phonePushMasterStatus').innerText = 'Could not load push settings.';
+      }
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function subscribeBrowserPush() {
+      const feedback = document.getElementById('browserPushFeedback');
+      feedback.style.color = 'var(--text-secondary)';
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        feedback.style.color = 'var(--status-amber)';
+        feedback.innerText = 'Browser does not support Web Push here — use Option 2 (ntfy app).';
+        return;
+      }
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        feedback.style.color = 'var(--status-amber)';
+        feedback.innerText = 'Web Push requires HTTPS on phones — open via HTTPS or use Option 2 (ntfy).';
+        return;
+      }
+
+      try {
+        feedback.innerText = 'Requesting permission...';
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          feedback.style.color = 'var(--status-red)';
+          feedback.innerText = 'Notification permission denied in browser settings.';
+          return;
+        }
+        if (!cachedPushConfig || !cachedPushConfig.vapid_public_key) {
+          await loadPhonePushConfig();
+        }
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(cachedPushConfig.vapid_public_key)
+        });
+
+        const res = await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${TOKEN}`
+          },
+          body: JSON.stringify({ subscription: sub.toJSON() })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Subscription failed');
+        feedback.style.color = 'var(--status-green)';
+        feedback.innerText = 'Subscribed! This device will now receive lock-screen alerts.';
+        await loadPhonePushConfig();
+      } catch (err) {
+        feedback.style.color = 'var(--status-amber)';
+        feedback.innerText = 'Web Push unavailable here (' + err.message + '). Use Option 2 (ntfy).';
+      }
+    }
+
+    function copyNtfyTopic() {
+      const val = document.getElementById('ntfyTopicDisplay').value;
+      if (!val || val === 'Loading...') return;
+      navigator.clipboard.writeText(val).then(() => {
+        alert('Private ntfy topic copied! Paste it into the ntfy phone app.');
+      }).catch(() => prompt('Copy ntfy topic:', val));
+    }
+
+    async function rotateNtfyTopic() {
+      if (!confirm('Generate a new private ntfy topic? You will need to re-subscribe in your phone app.')) return;
+      try {
+        const res = await fetch('/api/push/ntfy/rotate', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${TOKEN}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Rotation failed');
+        await loadPhonePushConfig();
+        alert(data.message);
+      } catch (err) {
+        alert('Failed to rotate ntfy topic: ' + err.message);
+      }
+    }
+
+    async function togglePhonePushEnabled() {
+      if (!cachedPushConfig) return;
+      const next = !cachedPushConfig.phone_push_enabled;
+      try {
+        const res = await fetch('/api/push/preferences', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${TOKEN}`
+          },
+          body: JSON.stringify({ phone_push_enabled: next })
+        });
+        if (!res.ok) throw new Error('Update failed');
+        await loadPhonePushConfig();
+      } catch (err) {
+        alert('Could not update push preferences: ' + err.message);
+      }
+    }
+
+    async function sendTestPhonePush() {
+      const btn = document.getElementById('btnTestPhonePush');
+      const box = document.getElementById('phonePushTestResult');
+      btn.disabled = true;
+      btn.innerText = 'Sending...';
+      try {
+        const res = await fetch('/api/push/test', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${TOKEN}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Test failed');
+        box.style.display = 'block';
+        box.style.color = 'var(--status-green)';
+        box.innerText = data.message || 'Test notification dispatched!';
+      } catch (err) {
+        box.style.display = 'block';
+        box.style.color = 'var(--status-red)';
+        box.innerText = 'Test failed: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Send Test Notification to My Phone';
+      }
     }
 
     async function sendHeartbeat() {

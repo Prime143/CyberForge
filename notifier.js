@@ -9,7 +9,185 @@
  */
 
 const axios = require('axios');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const webpush = require('web-push');
+const { get, all, run } = require('./database');
 require('dotenv').config();
+
+const VAPID_STORE_PATH = path.join(__dirname, '.vapid-keys.json');
+let cachedVapidKeys = null;
+
+/**
+ * Loads or generates persistent VAPID keys so browser Web Push subscriptions
+ * survive server restarts without breaking existing phone registrations.
+ */
+function getVapidKeys() {
+  if (cachedVapidKeys) return cachedVapidKeys;
+
+  const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
+  const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:lead@cyberforge.local').trim();
+
+  if (envPub && envPriv) {
+    cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject };
+  } else {
+    try {
+      if (fs.existsSync(VAPID_STORE_PATH)) {
+        const parsed = JSON.parse(fs.readFileSync(VAPID_STORE_PATH, 'utf8'));
+        if (parsed.publicKey && parsed.privateKey) {
+          cachedVapidKeys = { publicKey: parsed.publicKey, privateKey: parsed.privateKey, subject };
+        }
+      }
+    } catch (_) {}
+
+    if (!cachedVapidKeys) {
+      const generated = webpush.generateVAPIDKeys();
+      cachedVapidKeys = { publicKey: generated.publicKey, privateKey: generated.privateKey, subject };
+      try {
+        fs.writeFileSync(VAPID_STORE_PATH, JSON.stringify(cachedVapidKeys, null, 2), { mode: 0o600 });
+      } catch (writeErr) {
+        console.warn('[WARN] [Push] Could not persist .vapid-keys.json:', writeErr.message);
+      }
+    }
+  }
+
+  try {
+    webpush.setVapidDetails(cachedVapidKeys.subject, cachedVapidKeys.publicKey, cachedVapidKeys.privateKey);
+  } catch (err) {
+    console.warn('[WARN] [Push] Invalid VAPID key configuration:', err.message);
+  }
+  return cachedVapidKeys;
+}
+
+function getVapidPublicKey() {
+  return getVapidKeys().publicKey;
+}
+
+/**
+ * Provisions or retrieves an unguessable 96-bit random ntfy topic for a candidate.
+ */
+async function ensureCandidateNtfyTopic(candidateId, forceRotate = false) {
+  const row = await get('SELECT id, ntfy_topic FROM candidates WHERE id = ?', [candidateId]);
+  if (!row) return null;
+
+  if (!forceRotate && row.ntfy_topic && row.ntfy_topic.startsWith('cf-')) {
+    return row.ntfy_topic;
+  }
+
+  const newTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
+  await run('UPDATE candidates SET ntfy_topic = ? WHERE id = ?', [newTopic, candidateId]);
+  return newTopic;
+}
+
+/**
+ * Sends a native mobile push via ntfy (works on iOS and Android without accounts).
+ * Only sends title, body, priority, and safe click link — never credentials.
+ */
+async function sendNtfyPush(topic, title, message, type = 'info') {
+  if (!topic) return { sent: false, reason: 'NO_TOPIC' };
+  const baseUrl = (process.env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\/+$/, '');
+  const priorityMap = { urgent: '5', warning: '4', success: '3', info: '3' };
+  const tagMap = { urgent: 'rotating_light', warning: 'warning', success: 'white_check_mark', info: 'bell' };
+
+  const headers = {
+    'Title': String(title || 'CyberForge Alert').slice(0, 120),
+    'Priority': priorityMap[type] || '3',
+    'Tags': tagMap[type] || 'bell'
+  };
+
+  const publicBase = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (publicBase && /^https?:\/\//i.test(publicBase)) {
+    headers['Click'] = `${publicBase}/workstation`;
+  }
+
+  try {
+    await axios.post(`${baseUrl}/${encodeURIComponent(topic)}`, String(message || '').slice(0, 1000), {
+      headers,
+      timeout: 4500
+    });
+    return { sent: true };
+  } catch (err) {
+    return { sent: false, error: err.message };
+  }
+}
+
+/**
+ * Sends encrypted Web Push notifications to all registered browser devices for a candidate.
+ * Automatically prunes expired/revoked endpoints (404/410).
+ */
+async function sendWebPushToCandidate(candidateId, title, message, type = 'info') {
+  getVapidKeys();
+  const subs = await all(
+    'SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE candidate_id = ?',
+    [candidateId]
+  );
+  if (!subs || subs.length === 0) return { sentCount: 0, total: 0 };
+
+  const payload = JSON.stringify({
+    title: String(title || 'CyberForge Workstation').slice(0, 120),
+    body: String(message || '').slice(0, 400),
+    type,
+    url: '/workstation',
+    tag: `cyberforge-${candidateId}-${type}`
+  });
+
+  let sentCount = 0;
+  for (const sub of subs) {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        payload,
+        { TTL: 86400 }
+      );
+      sentCount++;
+    } catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        await run('DELETE FROM push_subscriptions WHERE id = ?', [sub.id]).catch(() => {});
+      }
+    }
+  }
+  return { sentCount, total: subs.length };
+}
+
+/**
+ * Unified phone push dispatcher: fans out to a single candidate or all active candidates (when candidateId === null).
+ * Sends via BOTH registered Browser Web Push subscriptions AND the candidate's private ntfy topic.
+ */
+async function dispatchPhoneNotification(candidateId, title, message, type = 'info') {
+  try {
+    let targets = [];
+    if (candidateId) {
+      const c = await get(
+        "SELECT id, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ? AND COALESCE(governance_status, 'active') = 'active'",
+        [candidateId]
+      );
+      if (c) targets = [c];
+    } else {
+      targets = await all(
+        "SELECT id, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE COALESCE(governance_status, 'active') = 'active'"
+      );
+    }
+
+    const summary = { web_push_sent: 0, ntfy_sent: 0, targets: targets.length };
+    for (const target of targets) {
+      if (target.phone_push_enabled === 0) continue;
+
+      const wp = await sendWebPushToCandidate(target.id, title, message, type);
+      summary.web_push_sent += wp.sentCount;
+
+      if (target.ntfy_topic) {
+        const nf = await sendNtfyPush(target.ntfy_topic, title, message, type);
+        if (nf.sent) summary.ntfy_sent++;
+      }
+    }
+    return summary;
+  } catch (err) {
+    console.warn('[WARN] [PhonePush] Dispatch skipped:', err.message);
+    return { web_push_sent: 0, ntfy_sent: 0, targets: 0 };
+  }
+}
 
 // Standard DevSecOps Severity Palette
 const COLOR_PALETTE = {
@@ -108,6 +286,11 @@ async function sendAlert(title, message, color = 'info', fields = []) {
 
 module.exports = {
   sendAlert,
-  COLOR_PALETTE
+  COLOR_PALETTE,
+  getVapidPublicKey,
+  ensureCandidateNtfyTopic,
+  sendNtfyPush,
+  sendWebPushToCandidate,
+  dispatchPhoneNotification
 };
 

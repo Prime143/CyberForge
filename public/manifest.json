@@ -1,0 +1,10 @@
+{
+  "name": "CyberForge Candidate Workstation",
+  "short_name": "CyberForge",
+  "description": "Zero-Trust Engineering & Governance Workstation",
+  "start_url": "/workstation",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0a08",
+  "theme_color": "#0c0a08"
+}

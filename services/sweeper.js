@@ -6,7 +6,7 @@
  * 2. Task Deadline Expiration Sweeper (Transitions overdue tasks and alerts leads)
  */
 
-const { run, all, logAudit } = require('../database');
+const { run, all, logAudit, createNotification } = require('../database');
 const { sendAlert } = require('../notifier');
 
 const SWEEP_INTERVAL_MS = 30 * 1000; // 30 seconds
@@ -98,6 +98,16 @@ async function runTaskSweep() {
         title: task.title,
         deadline: task.deadline
       });
+
+      // Notify candidate in-app & on phone
+      if (task.assigned_to) {
+        await createNotification(
+          task.assigned_to,
+          'Task Overdue Alert',
+          `Deliverable "${task.title}" passed its deadline (${task.deadline}). Submit or escalate immediately.`,
+          'urgent'
+        );
+      }
 
       // Broadcast critical alert to Discord
       await sendAlert(

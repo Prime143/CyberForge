@@ -9,25 +9,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-root: #060910;
-      --bg-surface: #0b111e;
-      --bg-surface-elevated: #111a2e;
-      --bg-surface-hover: #16223b;
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --border-accent: rgba(56, 189, 248, 0.35);
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #0284c7;
-      --accent-blue-hover: #0369a1;
-      --accent-cyan: #38bdf8;
-      --status-green: #10b981;
+      --bg-root: #090908;
+      --bg-surface: #121110;
+      --bg-surface-elevated: #1c1a17;
+      --bg-surface-hover: #26231f;
+      --border-subtle: rgba(230, 204, 178, 0.10);
+      --border-strong: rgba(230, 204, 178, 0.22);
+      --border-accent: rgba(230, 204, 178, 0.45);
+      --text-primary: #ffffff;
+      --text-secondary: #d6cec2;
+      --text-muted: #968d81;
+      --accent-blue: #e6ccb2;
+      --accent-blue-hover: #d4b28f;
+      --accent-cyan: #e6ccb2;
+      --status-green: #34d399;
       --status-green-bg: rgba(16, 185, 129, 0.12);
-      --status-amber: #f59e0b;
-      --status-amber-bg: rgba(245, 158, 11, 0.12);
-      --status-red: #f43f5e;
-      --status-red-bg: rgba(244, 63, 94, 0.12);
+      --status-amber: #d9a05b;
+      --status-amber-bg: rgba(217, 160, 91, 0.12);
+      --status-red: #e56b6f;
+      --status-red-bg: rgba(229, 107, 111, 0.12);
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
@@ -41,8 +41,8 @@
     body {
       background-color: var(--bg-root);
       background-image: 
-        radial-gradient(circle at 50% 0%, rgba(2, 132, 199, 0.08), transparent 50%),
-        radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        radial-gradient(circle at 50% 0%, rgba(230, 204, 178, 0.07), transparent 50%),
+        radial-gradient(circle, rgba(230, 204, 178, 0.05) 1px, transparent 1px);
       background-size: 100% 100%, 28px 28px;
       color: var(--text-primary);
       font-family: var(--font-sans);
@@ -57,13 +57,13 @@
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-root); }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+    ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
 
     /* Top Sticky Navigation */
     header.top-nav {
       border-bottom: 1px solid var(--border-subtle);
-      background: rgba(6, 9, 16, 0.88);
+      background: rgba(9, 9, 8, 0.90);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
@@ -96,8 +96,8 @@
       font-size: 10px;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(230, 204, 178, 0.10);
+      border: 1px solid rgba(230, 204, 178, 0.28);
       color: var(--accent-cyan);
     }
     .nav-menu {
@@ -128,9 +128,9 @@
     }
     .btn-portal-cand {
       background: var(--accent-blue);
-      color: #fff;
+      color: #090908;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       padding: 0.45rem 0.85rem;
       border-radius: 4px;
       text-decoration: none;
@@ -178,8 +178,8 @@
       gap: 0.5rem;
       font-family: var(--font-mono);
       font-size: 11px;
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(230, 204, 178, 0.08);
+      border: 1px solid rgba(230, 204, 178, 0.25);
       color: var(--accent-cyan);
       padding: 4px 10px;
       border-radius: 4px;
@@ -250,13 +250,13 @@
       border-radius: 3px;
     }
     .tag-cand {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(230, 204, 178, 0.12);
+      border: 1px solid rgba(230, 204, 178, 0.30);
       color: var(--accent-cyan);
     }
     .tag-lead {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+      background: rgba(217, 160, 91, 0.12);
+      border: 1px solid rgba(217, 160, 91, 0.32);
       color: var(--status-amber);
     }
     .portal-title {
@@ -630,7 +630,7 @@
     /* Footer */
     footer.bottom-footer {
       border-top: 1px solid var(--border-subtle);
-      background: rgba(6, 9, 16, 0.96);
+      background: rgba(9, 9, 8, 0.96);
       padding: 2.25rem 1.5rem;
       font-size: 12px;
       color: var(--text-muted);

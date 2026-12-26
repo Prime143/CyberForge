@@ -6,27 +6,27 @@
   <title>CyberForge | Candidate Engineering Workstation</title>
   <style>
     :root {
-      --bg-root: #070a10;
-      --bg-surface: #0d1424;
-      --bg-surface-elevated: #141e34;
-      --bg-surface-hover: #1b2844;
-      --border-subtle: rgba(255, 255, 255, 0.07);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --border-focus: #38bdf8;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #0284c7;
-      --accent-blue-hover: #0369a1;
-      --accent-cyan: #38bdf8;
-      --status-green: #10b981;
+      --bg-root: #090908;
+      --bg-surface: #121110;
+      --bg-surface-elevated: #1c1a17;
+      --bg-surface-hover: #26231f;
+      --border-subtle: rgba(230, 204, 178, 0.10);
+      --border-strong: rgba(230, 204, 178, 0.22);
+      --border-focus: #e6ccb2;
+      --text-primary: #ffffff;
+      --text-secondary: #d6cec2;
+      --text-muted: #968d81;
+      --accent-blue: #e6ccb2;
+      --accent-blue-hover: #d4b28f;
+      --accent-cyan: #e6ccb2;
+      --status-green: #34d399;
       --status-green-bg: rgba(16, 185, 129, 0.12);
-      --status-amber: #f59e0b;
-      --status-amber-bg: rgba(245, 158, 11, 0.12);
-      --status-red: #f43f5e;
-      --status-red-bg: rgba(244, 63, 94, 0.12);
-      --status-blue: #38bdf8;
-      --status-blue-bg: rgba(56, 189, 248, 0.12);
+      --status-amber: #d9a05b;
+      --status-amber-bg: rgba(217, 160, 91, 0.12);
+      --status-red: #e56b6f;
+      --status-red-bg: rgba(229, 107, 111, 0.12);
+      --status-blue: #e6ccb2;
+      --status-blue-bg: rgba(230, 204, 178, 0.12);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
     }
@@ -34,9 +34,9 @@
     /* Custom Defense-Grade Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-root); }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
-    * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) var(--bg-root); }
+    ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
+    * { scrollbar-width: thin; scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -70,7 +70,8 @@
     }
     .btn-primary {
       background: var(--accent-blue);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
       border-color: var(--accent-blue);
     }
     .btn-primary:hover { background: var(--accent-blue-hover); }
@@ -106,10 +107,11 @@
     .status-dot.offline { background-color: var(--text-muted); }
     .status-dot.idle { background-color: var(--status-amber); }
     .status-dot.danger { background-color: var(--status-red); }
-    .status-dot.neutral { background-color: #60a5fa; }
+    .status-dot.neutral { background-color: #e6ccb2; }
     .btn-success {
       background: var(--status-green);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
       border-color: var(--status-green);
     }
     .btn-sm { padding: 0.25rem 0.5rem; font-size: 11px; }
@@ -151,15 +153,15 @@
       border: 1px solid transparent;
     }
     .badge-devsecops { background: rgba(220, 38, 38, 0.15); color: #f87171; border-color: rgba(220, 38, 38, 0.3); }
-    .badge-core { background: rgba(37, 99, 235, 0.15); color: #60a5fa; border-color: rgba(37, 99, 235, 0.3); }
-    .badge-junior { background: rgba(156, 163, 175, 0.15); color: #d1d5db; border-color: rgba(156, 163, 175, 0.3); }
+    .badge-core { background: rgba(230, 204, 178, 0.14); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
+    .badge-junior { background: rgba(255, 255, 255, 0.08); color: #f5efe6; border-color: rgba(230, 204, 178, 0.22); }
     .badge-online { background: var(--status-green-bg); color: #34d399; border-color: rgba(5, 150, 105, 0.3); }
-    .badge-external { background: var(--status-blue-bg); color: #93c5fd; border-color: rgba(37, 99, 235, 0.3); }
-    .badge-idle { background: var(--status-amber-bg); color: #fbbf24; border-color: rgba(217, 119, 6, 0.3); }
+    .badge-external { background: var(--status-blue-bg); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
+    .badge-idle { background: var(--status-amber-bg); color: #f2be7e; border-color: rgba(217, 160, 91, 0.35); }
     .badge-critical { background: var(--status-red-bg); color: #f87171; border-color: var(--status-red); }
-    .badge-high { background: var(--status-amber-bg); color: #fbbf24; border-color: var(--status-amber); }
-    .badge-medium { background: rgba(37, 99, 235, 0.15); color: #93c5fd; border-color: var(--border-strong); }
-    .badge-low { background: rgba(156, 163, 175, 0.15); color: #9ca3af; border-color: var(--border-strong); }
+    .badge-high { background: var(--status-amber-bg); color: #f2be7e; border-color: var(--status-amber); }
+    .badge-medium { background: rgba(230, 204, 178, 0.12); color: #e6ccb2; border-color: var(--border-strong); }
+    .badge-low { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
 
     /* Filter Controls */
     .filter-bar {
@@ -184,7 +186,8 @@
     .filter-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
     .filter-btn.active {
       background: var(--accent-blue);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
       border-color: var(--accent-blue);
     }
 
@@ -253,7 +256,7 @@
       margin-top: 2px;
     }
     .alert-banner {
-      background: rgba(37, 99, 235, 0.08);
+      background: rgba(230, 204, 178, 0.08);
       border-left: 3px solid var(--accent-blue);
       border-top: 1px solid var(--border-subtle);
       border-right: 1px solid var(--border-subtle);
@@ -419,7 +422,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 12, 0.8);
+      background: rgba(5, 5, 4, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
@@ -560,7 +563,7 @@
         <div id="userIdentityGroup" style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem; flex-wrap:wrap;">
           <span id="userNameLabel" style="font-weight:600; color:var(--text-primary); font-size:12px;">Candidate</span>
           <span id="userRoleBadge" class="badge badge-junior">Junior</span>
-          <span id="userTrackBadge" class="badge" style="background:rgba(37, 99, 235, 0.15); color:#93c5fd; border-color:rgba(37, 99, 235, 0.3); font-size:10px;">DO-326A Track</span>
+          <span id="userTrackBadge" class="badge" style="background:rgba(230, 204, 178, 0.12); color:#e6ccb2; border-color:rgba(230, 204, 178, 0.30); font-size:10px;">DO-326A Track</span>
           <span id="userGovBadge" class="badge badge-online" style="font-size:10px;">● Good Standing</span>
           <span id="userKeyTypeBadge" class="badge badge-medium" style="display:none; font-size:10px;"></span>
           <button id="btnChangeKeyDirect" class="btn btn-secondary btn-sm" onclick="openCustomTokenModal()" style="font-size:10px; padding:2px 8px; height:22px;" title="Set or update your personal defense access token">
@@ -584,7 +587,7 @@
         <!-- Notifications -->
         <div style="position:relative;">
           <button class="btn btn-secondary btn-sm" onclick="toggleNotifMenu()">
-            Alerts <span id="notifBadge" class="tab-counter" style="background:var(--accent-blue); color:#fff;">0</span>
+            Alerts <span id="notifBadge" class="tab-counter" style="background:var(--accent-blue); color:#090908; font-weight:700;">0</span>
           </button>
           <div id="notifDropdown" style="display:none; position:absolute; right:0; top:35px; width:340px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; box-shadow:0 10px 25px rgba(0,0,0,0.5); z-index:60; max-height:400px; overflow-y:auto;">
             <div style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
@@ -638,7 +641,7 @@
             </div>
             <div style="font-size:12px; color:var(--text-secondary); margin-top:4px; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
               <span>Target Repo Path:</span>
-              <code id="orderTargetPath" style="font-family:var(--font-mono); color:#93c5fd; background:var(--bg-root); padding:2px 7px; border-radius:3px; border:1px solid var(--border-strong);">infra/docker/Dockerfile.gateway</code>
+              <code id="orderTargetPath" style="font-family:var(--font-mono); color:#e6ccb2; background:var(--bg-root); padding:2px 7px; border-radius:3px; border:1px solid var(--border-strong);">infra/docker/Dockerfile.gateway</code>
               <button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="copyTargetPath()">Copy Path</button>
             </div>
           </div>
@@ -1202,7 +1205,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeVoluntaryExitModal()">✕</button>
       </div>
 
-      <div class="alert-banner" style="background:rgba(37, 99, 235, 0.08); border-left:4px solid var(--accent-blue); margin-bottom:1rem; font-size:12px; line-height:1.5;">
+      <div class="alert-banner" style="background:rgba(230, 204, 178, 0.08); border-left:4px solid var(--accent-blue); margin-bottom:1rem; font-size:12px; line-height:1.5;">
         <strong>Honorable Departure Standard (DO-326A Section 4):</strong><br>
         Engineering candidates encountering irreconcilable scheduling conflicts, academic priorities, or career transitions may execute this formal exit protocol.
         <ul style="margin-top:0.4rem; padding-left:1.2rem; color:var(--text-secondary); font-size:11px;">
@@ -2535,7 +2538,7 @@
         }
 
         list.innerHTML = notifs.map(n => `
-          <div style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); background:${n.is_read ? 'transparent' : 'rgba(37,99,235,0.06)'};">
+          <div style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); background:${n.is_read ? 'transparent' : 'rgba(230,204,178,0.06)'};">
             <div style="font-weight:600; font-size:12px; color:var(--text-primary);">${escapeHtml(n.title)}</div>
             <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(n.message)}</div>
             <div style="font-size:10px; color:var(--text-muted); margin-top:4px; font-family:var(--font-mono);">${formatTimestamp(n.created_at)}</div>

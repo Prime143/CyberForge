@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -6,27 +6,27 @@
   <title>CyberForge | Lead Operations Console</title>
   <style>
     :root {
-      --bg-root: #070a10;
-      --bg-surface: #0d1424;
-      --bg-surface-elevated: #141e34;
-      --bg-surface-hover: #1b2844;
-      --border-subtle: rgba(255, 255, 255, 0.07);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --border-focus: #38bdf8;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-blue: #0284c7;
-      --accent-blue-hover: #0369a1;
-      --accent-cyan: #38bdf8;
-      --status-green: #10b981;
+      --bg-root: #090908;
+      --bg-surface: #121110;
+      --bg-surface-elevated: #1c1a17;
+      --bg-surface-hover: #26231f;
+      --border-subtle: rgba(230, 204, 178, 0.10);
+      --border-strong: rgba(230, 204, 178, 0.22);
+      --border-focus: #e6ccb2;
+      --text-primary: #ffffff;
+      --text-secondary: #d6cec2;
+      --text-muted: #968d81;
+      --accent-blue: #e6ccb2;
+      --accent-blue-hover: #d4b28f;
+      --accent-cyan: #e6ccb2;
+      --status-green: #34d399;
       --status-green-bg: rgba(16, 185, 129, 0.12);
-      --status-amber: #f59e0b;
-      --status-amber-bg: rgba(245, 158, 11, 0.12);
-      --status-red: #f43f5e;
-      --status-red-bg: rgba(244, 63, 94, 0.12);
-      --status-blue: #38bdf8;
-      --status-blue-bg: rgba(56, 189, 248, 0.12);
+      --status-amber: #d9a05b;
+      --status-amber-bg: rgba(217, 160, 91, 0.12);
+      --status-red: #e56b6f;
+      --status-red-bg: rgba(229, 107, 111, 0.12);
+      --status-blue: #e6ccb2;
+      --status-blue-bg: rgba(230, 204, 178, 0.12);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
     }
@@ -34,9 +34,9 @@
     /* Custom Defense-Grade Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-root); }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
-    * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) var(--bg-root); }
+    ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
+    * { scrollbar-width: thin; scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root); }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -70,7 +70,8 @@
     }
     .btn-primary {
       background: var(--accent-blue);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
       border-color: var(--accent-blue);
     }
     .btn-primary:hover { background: var(--accent-blue-hover); }
@@ -106,10 +107,11 @@
     .status-dot.offline { background-color: var(--text-muted); }
     .status-dot.idle { background-color: var(--status-amber); }
     .status-dot.danger { background-color: var(--status-red); }
-    .status-dot.neutral { background-color: #60a5fa; }
+    .status-dot.neutral { background-color: #e6ccb2; }
     .btn-success {
       background: var(--status-green);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
       border-color: var(--status-green);
     }
     .btn-sm { padding: 0.25rem 0.5rem; font-size: 11px; }
@@ -151,15 +153,15 @@
       border: 1px solid transparent;
     }
     .badge-devsecops { background: rgba(220, 38, 38, 0.15); color: #f87171; border-color: rgba(220, 38, 38, 0.3); }
-    .badge-core { background: rgba(37, 99, 235, 0.15); color: #60a5fa; border-color: rgba(37, 99, 235, 0.3); }
-    .badge-junior { background: rgba(156, 163, 175, 0.15); color: #d1d5db; border-color: rgba(156, 163, 175, 0.3); }
+    .badge-core { background: rgba(230, 204, 178, 0.14); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
+    .badge-junior { background: rgba(255, 255, 255, 0.08); color: #f5efe6; border-color: rgba(230, 204, 178, 0.22); }
     .badge-online { background: var(--status-green-bg); color: #34d399; border-color: rgba(5, 150, 105, 0.3); }
-    .badge-offline { background: rgba(156, 163, 175, 0.1); color: #9ca3af; border-color: var(--border-strong); }
-    .badge-idle { background: var(--status-amber-bg); color: #fbbf24; border-color: rgba(217, 119, 6, 0.3); }
+    .badge-offline { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
+    .badge-idle { background: var(--status-amber-bg); color: #f2be7e; border-color: rgba(217, 160, 91, 0.35); }
     .badge-critical { background: var(--status-red-bg); color: #f87171; border-color: var(--status-red); }
-    .badge-high { background: var(--status-amber-bg); color: #fbbf24; border-color: var(--status-amber); }
-    .badge-medium { background: rgba(37, 99, 235, 0.15); color: #93c5fd; border-color: var(--border-strong); }
-    .badge-low { background: rgba(156, 163, 175, 0.15); color: #9ca3af; border-color: var(--border-strong); }
+    .badge-high { background: var(--status-amber-bg); color: #f2be7e; border-color: var(--status-amber); }
+    .badge-medium { background: rgba(230, 204, 178, 0.12); color: #e6ccb2; border-color: var(--border-strong); }
+    .badge-low { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
 
     /* Tables */
     .table-container {
@@ -200,7 +202,7 @@
       display: flex;
       margin-top: 4px;
     }
-    .bar-seg-ws { background: #3b82f6; }
+    .bar-seg-ws { background: #e6ccb2; }
     .bar-seg-ext { background: #059669; }
     .bar-seg-idle { background: #d97706; }
 
@@ -360,7 +362,8 @@
     .filter-btn.active {
       background: var(--accent-blue);
       border-color: var(--accent-blue);
-      color: #fff;
+      color: #090908;
+      font-weight: 600;
     }
 
     /* DO-326A Aerospace Cohort Matrix & Failsafe Layout */
@@ -383,7 +386,7 @@
       border-left: 3px solid var(--status-green);
     }
     .cohort-card.status-active { border-left-color: var(--status-green); }
-    .cohort-card.status-neutral { border-left-color: #60a5fa; background: rgba(37, 99, 235, 0.03); }
+    .cohort-card.status-neutral { border-left-color: #e6ccb2; background: rgba(230, 204, 178, 0.04); }
     .cohort-card.status-adverse { border-left-color: var(--status-red); background: rgba(220, 38, 38, 0.04); }
     .cohort-card:hover { border-color: var(--border-strong); background: var(--bg-surface-elevated); }
 
@@ -402,12 +405,12 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 0.85rem;
-      border-left: 3px solid #60a5fa;
+      border-left: 3px solid #e6ccb2;
     }
     .failsafe-card.deployed {
       border-left-color: var(--status-amber);
-      border-color: rgba(217, 119, 6, 0.4);
-      background: rgba(217, 119, 6, 0.04);
+      border-color: rgba(217, 160, 91, 0.4);
+      background: rgba(217, 160, 91, 0.05);
     }
 
     .telemetry-tag {
@@ -424,7 +427,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 12, 0.8);
+      background: rgba(5, 5, 4, 0.85);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: none;
@@ -567,7 +570,7 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Shadow Codebase Failsafe</div>
-        <div class="kpi-value" id="kpiShadowReadiness" style="color:#60a5fa;">6/6 Standby Ready</div>
+        <div class="kpi-value" id="kpiShadowReadiness" style="color:#e6ccb2;">6/6 Standby Ready</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">CI Path-Guards Verification</div>
@@ -677,8 +680,8 @@
     <section id="leadPaneFailsafe" style="display:none;">
       
       <!-- Failsafe Architecture Banner -->
-      <div style="background:rgba(37, 99, 235, 0.05); border:1px solid rgba(37, 99, 235, 0.25); border-left:4px solid var(--accent-blue); border-radius:4px; padding:1rem 1.25rem; margin-bottom:1.25rem;">
-        <div style="font-weight:700; font-size:13px; color:#93c5fd;">
+      <div style="background:rgba(230, 204, 178, 0.05); border:1px solid rgba(230, 204, 178, 0.25); border-left:4px solid var(--accent-blue); border-radius:4px; padding:1rem 1.25rem; margin-bottom:1.25rem;">
+        <div style="font-weight:700; font-size:13px; color:#e6ccb2;">
           Lead Golden Master Shadow Codebase (DO-326A Section 6.2 Contingency Protocol)
         </div>
         <div style="font-size:12px; color:var(--text-secondary); margin-top:4px; line-height:1.6;">
@@ -1714,9 +1717,9 @@
               <!-- DO-326A Track & Target Path -->
               <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.6rem 0.75rem; margin-bottom:0.75rem;">
                 <div style="font-size:10px; font-weight:500; color:var(--text-muted);">Assigned module</div>
-                <div style="font-size:12px; font-weight:600; color:#93c5fd; margin-top:2px;">${escapeHtml(c.do326a_track || 'CyberForge Swarm-Sec Module')}</div>
+                <div style="font-size:12px; font-weight:600; color:#e6ccb2; margin-top:2px;">${escapeHtml(c.do326a_track || 'CyberForge Swarm-Sec Module')}</div>
                 <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-top:3px; word-break:break-all;">
-                  Path: <a href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
+                  Path: <a href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#e6ccb2; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
                 </div>
                 <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">
                   GitHub: ${c.github_username && c.github_username !== 'PENDING_GITHUB_HANDLE'
@@ -1880,7 +1883,7 @@
             <td style="font-family:var(--font-mono); color:var(--text-muted);">0${idx + 1}</td>
             <td>
               <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(c.name)}</div>
-              <div style="font-size:11px; color:#93c5fd; margin-top:2px;">${escapeHtml(c.do326a_track || 'DO-326A Module')}</div>
+              <div style="font-size:11px; color:#e6ccb2; margin-top:2px;">${escapeHtml(c.do326a_track || 'DO-326A Module')}</div>
               <div style="margin-top:2px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                 <span class="badge badge-${roleName}">${formatRoleName(c.role)}</span>
                 <span class="telemetry-tag">@${escapeHtml(c.github_username || 'candidate')}</span>
@@ -1991,7 +1994,7 @@
                 </span>
               </div>
 
-              <div style="font-size:11px; color:#93c5fd; margin-bottom:0.4rem;">
+              <div style="font-size:11px; color:#e6ccb2; margin-bottom:0.4rem;">
                 DO-326A Track: <strong>${escapeHtml(m.do326a_track || 'Aerospace')}</strong>
               </div>
 
@@ -2168,7 +2171,7 @@
       } else if (status === 'neutral_exit') {
         box.style.display = 'block';
         box.style.background = 'var(--status-blue-bg)';
-        box.style.color = '#93c5fd';
+        box.style.color = '#e6ccb2';
         box.style.border = '1px solid var(--status-blue)';
         box.innerText = 'Neutral Log Protocol: Records an honorable withdrawal preserving the candidate\'s professional standing. Automatically activates Lead Golden Master failsafe backfill.';
       } else if (status === 'adverse_log') {

@@ -384,8 +384,83 @@ app.patch('/api/admin/candidates/:id/role', requireAdmin, async (req, res) => {
 });
 
 /**
+ * Shared Exit Handover Protocol:
+ * When any candidate leaves (Voluntary Exit, Adverse Log, or Admin Delete), cleanly terminate
+ * active sessions, preserve all completed records, vacate incomplete deliverables with permanent
+ * provenance (`handover_from`), and engage the Golden Master shadow codebase failsafe.
+ */
+async function vacateCandidateWorkOnExit(candidate, exitStatusLabel, options = {}) {
+  const { isDelete = false } = options;
+  const attribution = `${candidate.name} (${exitStatusLabel})`;
+
+  // 1. Terminate active telemetry sessions cleanly & force offline presence
+  await run(
+    `UPDATE activity_logs SET status = 'closed', active_task_id = NULL WHERE candidate_id = ? AND status != 'closed'`,
+    [candidate.id]
+  );
+  await run(`UPDATE candidates SET is_online = 0 WHERE id = ?`, [candidate.id]);
+
+  // 2. Snapshot and vacate all non-completed tasks to unassigned backlog with handover provenance
+  const vacatedTasks = await all(
+    `SELECT id, title, status, priority, deadline FROM tasks WHERE assigned_to = ? AND status != 'completed'`,
+    [candidate.id]
+  );
+
+  await run(
+    `UPDATE tasks
+     SET assigned_to = NULL,
+         status = CASE WHEN status = 'submitted' THEN 'submitted' ELSE 'pending' END,
+         handover_from = COALESCE(handover_from, ?),
+         handover_status = 'vacated'
+     WHERE assigned_to = ? AND status != 'completed'`,
+    [attribution, candidate.id]
+  );
+
+  if (isDelete) {
+    // Preserve author provenance on completed deliverables before deleting candidate row
+    await run(
+      `UPDATE tasks
+       SET handover_from = COALESCE(handover_from, ?),
+           handover_status = CASE WHEN handover_status = 'assigned' OR handover_status IS NULL THEN 'completed_prior_exit' ELSE handover_status END
+       WHERE assigned_to = ? AND status = 'completed'`,
+      [attribution, candidate.id]
+    );
+  }
+
+  // 3. Engage Golden Master failsafe standby for candidate's assigned DO-326A module
+  if (candidate.target_repo_path) {
+    await run(
+      `UPDATE shadow_codebase
+       SET is_deployed = 1,
+           lead_backfilled_at = CURRENT_TIMESTAMP,
+           notes = ?
+       WHERE target_path = ?`,
+      [
+        isDelete
+          ? `Seat vacated (${candidate.name} deleted). Lead Golden Master failsafe active / module vacant for Lead takeover or reassignment.`
+          : `Lead Golden Master backfill active due to ${exitStatusLabel} (${candidate.name}).`,
+        candidate.target_repo_path
+      ]
+    );
+  }
+
+  // 4. Write permanent non-repudiation handover record in audit_trail
+  await logAudit(isDelete ? null : candidate.id, 'CANDIDATE_WORK_HANDOVER', {
+    candidate_id: candidate.id,
+    candidate_name: candidate.name,
+    exit_status: exitStatusLabel,
+    vacated_tasks_count: vacatedTasks.length,
+    vacated_tasks: vacatedTasks.map(t => ({ id: t.id, title: t.title, prior_status: t.status })),
+    target_repo_path: candidate.target_repo_path || null,
+    do326a_track: candidate.do326a_track || null
+  });
+
+  return vacatedTasks;
+}
+
+/**
  * DELETE /api/admin/candidates/:id (Admin Only)
- * Deletes a candidate and safely unassigns their tasks.
+ * Deletes a candidate and safely unassigns their tasks while preserving handover provenance.
  */
 app.delete('/api/admin/candidates/:id', requireAdmin, async (req, res) => {
   try {
@@ -395,25 +470,8 @@ app.delete('/api/admin/candidates/:id', requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Not Found', message: `Candidate ID ${candidateId} not found.` });
     }
 
-    // 1. Interconnected Vacating: Safely vacate all candidate's assigned tasks to unassigned backlog
-    const vacatedTasks = await all('SELECT id, title FROM tasks WHERE assigned_to = ?', [candidateId]);
-    await run(`
-      UPDATE tasks 
-      SET assigned_to = NULL, 
-          status = CASE WHEN status = 'completed' THEN 'completed' ELSE 'pending' END 
-      WHERE assigned_to = ?
-    `, [candidateId]);
-
-    // 2. Interconnected Vacating: If candidate had an assigned DO-326A module, engage Golden Master failsafe standby
-    if (candidate.target_repo_path) {
-      await run(`
-        UPDATE shadow_codebase 
-        SET is_deployed = 1, 
-            lead_backfilled_at = CURRENT_TIMESTAMP, 
-            notes = 'Seat vacated. Lead Golden Master failsafe active / module vacant for reassignment.' 
-        WHERE target_path = ?
-      `, [candidate.target_repo_path]);
-    }
+    // 1 & 2. Vacate incomplete tasks with provenance, preserve completed attribution, and deploy Golden Master failsafe
+    const vacatedTasks = await vacateCandidateWorkOnExit(candidate, 'deleted', { isDelete: true });
 
     // 3. Cleanly purge transient candidate sessions, telemetry, notifications, and tickets
     await run('DELETE FROM activity_logs WHERE candidate_id = ?', [candidateId]);
@@ -435,7 +493,7 @@ app.delete('/api/admin/candidates/:id', requireAdmin, async (req, res) => {
     });
 
     res.json({
-      message: `Candidate #${candidate.id} (${candidate.name}) deleted successfully. ${vacatedTasks.length} task(s) vacated to unassigned backlog.`,
+      message: `Candidate #${candidate.id} (${candidate.name}) deleted successfully. ${vacatedTasks.length} incomplete task(s) vacated to unassigned backlog.`,
       deleted_id: candidate.id,
       vacated_tasks_count: vacatedTasks.length
     });
@@ -1477,14 +1535,22 @@ app.patch('/api/admin/tasks/:id/assign', requireAdmin, async (req, res) => {
     }
 
     const newStatus = task.status === 'completed' ? 'completed' : 'pending';
+    const nextHandoverStatus = newAssignedTo
+      ? (task.handover_from ? 'reassigned' : 'assigned')
+      : 'vacated';
+    const preservedHandoverFrom = newAssignedTo
+      ? task.handover_from
+      : (task.handover_from || (task.assigned_to ? `Seat #${task.assigned_to} (unassigned)` : null));
 
     await run(`
       UPDATE tasks 
       SET assigned_to = ?, 
           deadline = ?,
-          status = ?
+          status = ?,
+          handover_from = ?,
+          handover_status = ?
       WHERE id = ?
-    `, [newAssignedTo, updatedDeadline, newStatus, taskId]);
+    `, [newAssignedTo, updatedDeadline, newStatus, preservedHandoverFrom, nextHandoverStatus, taskId]);
 
     if (newAssignedTo) {
       await createNotification(
@@ -3053,13 +3119,17 @@ app.patch('/api/admin/candidates/:id/governance-status', requireAdmin, async (re
       [status, exit_reason || null, exitTimestamp, failsafeActive, status, candidateId]
     );
 
-    // If status is not active, activate failsafe backfill in shadow_codebase
-    if (failsafeActive === 1 && candidate.target_repo_path) {
+    let vacatedTasks = [];
+    if (failsafeActive === 1) {
+      // Auto-vacate incomplete tasks (keeping completed work & work logs untouched) and deploy Golden Master failsafe
+      vacatedTasks = await vacateCandidateWorkOnExit(candidate, status);
+    } else if (candidate.target_repo_path) {
+      // Candidate restored to active standing -> disengage Golden Master backfill cleanly
       await run(
         `UPDATE shadow_codebase 
-         SET is_deployed = 1, lead_backfilled_at = CURRENT_TIMESTAMP, notes = ?
+         SET is_deployed = 0, lead_backfilled_at = NULL, notes = ?
          WHERE target_path = ?`,
-        [`Lead Shadow backfill active due to HR governance status: ${status}`, candidate.target_repo_path]
+        [`Candidate ${candidate.name} restored to active standing; Lead Golden Master failsafe standing by.`, candidate.target_repo_path]
       );
     }
 
@@ -3067,18 +3137,300 @@ app.patch('/api/admin/candidates/:id/governance-status', requireAdmin, async (re
       previous_status: candidate.governance_status,
       new_status: status,
       exit_reason: exit_reason || null,
-      failsafe_active: failsafeActive
+      failsafe_active: failsafeActive,
+      vacated_tasks_count: vacatedTasks.length
     });
 
     res.json({
       success: true,
-      message: `Candidate #${candidateId} governance status set to ${status}.`,
+      message: vacatedTasks.length > 0
+        ? `Candidate #${candidateId} set to ${status}. ${vacatedTasks.length} incomplete deliverable(s) vacated for Lead takeover or reassignment; Golden Master engaged.`
+        : `Candidate #${candidateId} governance status set to ${status}.`,
       candidate_id: candidateId,
       status,
-      failsafe_active: failsafeActive
+      failsafe_active: failsafeActive,
+      vacated_tasks_count: vacatedTasks.length
     });
   } catch (err) {
     console.error('[ERROR] [Governance::StatusUpdate]', err.message);
+    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
+ * GET /api/governance/contingency (Admin Only)
+ * Full Multi-Exit Work Distribution Matrix: shows every DO-326A module, primary vs Lead ownership,
+ * open/completed/vacated deliverables, logged work checkpoints, and remaining active capacity.
+ */
+app.get('/api/governance/contingency', requireAdmin, async (req, res) => {
+  try {
+    const [modules, candidates, tasks, workLogStats, activityStats] = await Promise.all([
+      all('SELECT * FROM shadow_codebase ORDER BY module_code ASC'),
+      all('SELECT id, name, role, github_username, governance_status, exit_reason, exit_timestamp, do326a_track, target_repo_path, failsafe_active, is_online FROM candidates ORDER BY id ASC'),
+      all(`
+        SELECT t.*, c.name AS candidate_name
+        FROM tasks t
+        LEFT JOIN candidates c ON t.assigned_to = c.id
+        WHERE COALESCE(t.is_archived, 0) = 0
+        ORDER BY t.deadline ASC
+      `),
+      all(`
+        SELECT candidate_id, COUNT(*) AS log_count
+        FROM work_logs
+        GROUP BY candidate_id
+      `),
+      all(`
+        SELECT candidate_id, COALESCE(SUM(active_seconds), 0) AS total_active_seconds
+        FROM activity_logs
+        GROUP BY candidate_id
+      `)
+    ]);
+
+    const workLogMap = new Map(workLogStats.map(w => [w.candidate_id, w]));
+    const activityMap = new Map(activityStats.map(a => [a.candidate_id, a]));
+
+    const matrixModules = modules.map(m => {
+      const cand = candidates.find(c => c.target_repo_path === m.target_path) || null;
+      const candLogs = cand ? workLogMap.get(cand.id) : null;
+      const candAct = cand ? activityMap.get(cand.id) : null;
+      const candTasks = cand ? tasks.filter(t => t.assigned_to === cand.id) : [];
+      const openTasks = candTasks.filter(t => t.status !== 'completed');
+      const completedTasks = candTasks.filter(t => t.status === 'completed');
+
+      const isExited = cand ? cand.governance_status !== 'active' : true;
+      const ownerMode = (m.is_deployed === 1 || isExited) ? 'lead_takeover' : 'candidate_active';
+
+      return {
+        module_code: m.module_code,
+        module_name: m.module_name,
+        do326a_track: m.do326a_track,
+        target_path: m.target_path,
+        is_deployed: m.is_deployed,
+        lead_backfilled_at: m.lead_backfilled_at,
+        notes: m.notes,
+        owner_mode: ownerMode,
+        effective_owner: ownerMode === 'lead_takeover' ? 'Lead Architect (Vijay Ukande)' : cand.name,
+        primary_candidate: cand ? {
+          id: cand.id,
+          name: cand.name,
+          github_username: cand.github_username,
+          governance_status: cand.governance_status,
+          is_online: cand.is_online,
+          exit_reason: cand.exit_reason,
+          exit_timestamp: cand.exit_timestamp
+        } : null,
+        open_tasks_count: openTasks.length,
+        completed_tasks_count: completedTasks.length,
+        work_logs_count: candLogs ? candLogs.log_count : 0,
+        total_logged_minutes: candAct ? Math.round(Number(candAct.total_active_seconds || 0) / 60) : 0
+      };
+    });
+
+    const activeCandidates = candidates
+      .filter(c => c.governance_status === 'active')
+      .map(c => ({
+        id: c.id,
+        name: c.name,
+        do326a_track: c.do326a_track,
+        open_tasks_count: tasks.filter(t => t.assigned_to === c.id && t.status !== 'completed').length
+      }));
+
+    const vacatedTasks = tasks
+      .filter(t => !t.assigned_to && t.status !== 'completed')
+      .map(t => ({
+        id: t.id,
+        title: t.title,
+        priority: t.priority,
+        status: t.status,
+        deadline: t.deadline,
+        task_category: t.task_category,
+        handover_from: t.handover_from || null,
+        handover_status: t.handover_status || 'vacated'
+      }));
+
+    const activeFailsafes = modules.filter(m => m.is_deployed === 1).length;
+    const totalWorkLogs = workLogStats.reduce((sum, w) => sum + Number(w.log_count || 0), 0);
+
+    res.json({
+      summary: {
+        total_modules: modules.length,
+        active_candidates: activeCandidates.length,
+        exited_candidates: candidates.length - activeCandidates.length,
+        active_failsafes: activeFailsafes,
+        vacant_tasks: vacatedTasks.filter(t => t.handover_status !== 'lead_takeover').length,
+        lead_takeover_tasks: vacatedTasks.filter(t => t.handover_status === 'lead_takeover').length,
+        active_open_tasks: tasks.filter(t => t.assigned_to && t.status !== 'completed').length,
+        completed_tasks: tasks.filter(t => t.status === 'completed').length,
+        total_work_logs: totalWorkLogs,
+        lead_contingency_mode: modules.length > 0 && activeFailsafes === modules.length
+      },
+      modules: matrixModules,
+      vacated_tasks: vacatedTasks,
+      remaining_active_candidates: activeCandidates
+    });
+  } catch (err) {
+    console.error('[ERROR] [Governance::Contingency]', err.message);
+    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
+ * POST /api/governance/failsafe/engage-all (Admin Only)
+ * Mass-Departure Contingency Switch: engages Golden Master Lead Backfill across ALL modules
+ * and marks all unassigned incomplete tasks under Lead Takeover (Vijay Ukande).
+ */
+app.post('/api/governance/failsafe/engage-all', requireAdmin, async (req, res) => {
+  try {
+    const nowIso = new Date().toISOString();
+    await run(
+      `UPDATE shadow_codebase
+       SET is_deployed = 1,
+           lead_backfilled_at = ?,
+           notes = 'Mass-Departure Contingency: Full Lead Architect takeover active under Vijay Ukande.'`,
+      [nowIso]
+    );
+    await run(`UPDATE candidates SET failsafe_active = 1`);
+
+    const unclaimed = await all(
+      `SELECT id, title FROM tasks WHERE assigned_to IS NULL AND status != 'completed'`
+    );
+    await run(
+      `UPDATE tasks
+       SET handover_status = 'lead_takeover',
+           handover_from = COALESCE(handover_from, 'Lead Contingency Pool')
+       WHERE assigned_to IS NULL AND status != 'completed'`
+    );
+
+    const modCountRow = await get('SELECT COUNT(*) AS cnt FROM shadow_codebase');
+    const modCount = modCountRow ? modCountRow.cnt : 0;
+
+    await logAudit(null, 'MASS_CONTINGENCY_FULL_LEAD_TAKEOVER', {
+      modules_engaged: modCount,
+      tasks_claimed_count: unclaimed.length,
+      timestamp: nowIso
+    });
+
+    res.json({
+      success: true,
+      modules_engaged: modCount,
+      tasks_claimed_count: unclaimed.length,
+      message: `Full Lead Takeover engaged across all ${modCount} DO-326A modules. ${unclaimed.length} unassigned deliverable(s) flagged for Vijay Ukande completion.`
+    });
+  } catch (err) {
+    console.error('[ERROR] [Governance::EngageAllFailsafe]', err.message);
+    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
+ * POST /api/governance/tasks/redistribute (Admin Only)
+ * Bulk-handles all unassigned incomplete deliverables after exits:
+ * - mode: 'round_robin' -> distributes evenly across remaining active candidates
+ * - mode: 'lead_takeover' -> flags all unassigned incomplete tasks under Lead Takeover (Vijay Ukande)
+ */
+app.post('/api/governance/tasks/redistribute', requireAdmin, async (req, res) => {
+  try {
+    const mode = req.body && req.body.mode;
+    if (!['round_robin', 'lead_takeover'].includes(mode)) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Redistribution mode must be either "round_robin" or "lead_takeover".'
+      });
+    }
+
+    const unassignedTasks = await all(
+      `SELECT * FROM tasks WHERE assigned_to IS NULL AND status != 'completed' AND COALESCE(is_archived, 0) = 0 ORDER BY deadline ASC, id ASC`
+    );
+
+    if (unassignedTasks.length === 0) {
+      return res.json({
+        success: true,
+        mode,
+        affected_count: 0,
+        message: 'No unassigned incomplete deliverables exist in the backlog.'
+      });
+    }
+
+    if (mode === 'lead_takeover') {
+      await run(
+        `UPDATE tasks
+         SET handover_status = 'lead_takeover',
+             handover_from = COALESCE(handover_from, 'Lead Contingency Pool')
+         WHERE assigned_to IS NULL AND status != 'completed' AND COALESCE(is_archived, 0) = 0`
+      );
+
+      await logAudit(null, 'TASKS_CLAIMED_LEAD_TAKEOVER', {
+        task_ids: unassignedTasks.map(t => t.id),
+        affected_count: unassignedTasks.length
+      });
+
+      return res.json({
+        success: true,
+        mode,
+        affected_count: unassignedTasks.length,
+        message: `${unassignedTasks.length} vacated deliverable(s) transferred to Lead Takeover (Vijay Ukande).`
+      });
+    }
+
+    // mode === 'round_robin'
+    const activeCandidates = await all(`
+      SELECT c.id, c.name,
+             COUNT(CASE WHEN t.status != 'completed' THEN 1 END) AS open_count
+      FROM candidates c
+      LEFT JOIN tasks t ON t.assigned_to = c.id
+      WHERE c.governance_status = 'active'
+      GROUP BY c.id
+      ORDER BY open_count ASC, c.id ASC
+    `);
+
+    if (activeCandidates.length === 0) {
+      return res.status(409).json({
+        error: 'No Active Candidates',
+        message: 'Zero active candidates remain in the cohort. Use Lead Takeover to claim all remaining deliverables.'
+      });
+    }
+
+    const assignments = [];
+    for (let i = 0; i < unassignedTasks.length; i++) {
+      // Pick candidate with fewest current tasks on each iteration for balanced load
+      activeCandidates.sort((a, b) => a.open_count - b.open_count || a.id - b.id);
+      const target = activeCandidates[0];
+      const task = unassignedTasks[i];
+
+      await run(
+        `UPDATE tasks
+         SET assigned_to = ?,
+             handover_status = 'reassigned',
+             handover_from = COALESCE(handover_from, 'Contingency Backlog')
+         WHERE id = ?`,
+        [target.id, task.id]
+      );
+
+      target.open_count += 1;
+      assignments.push({ task_id: task.id, title: task.title, new_assignee_id: target.id, new_assignee_name: target.name });
+
+      await createNotification(
+        target.id,
+        'Contingency Deliverable Assigned',
+        `Deliverable "${task.title}" was redistributed to your seat under cohort continuity rules.`,
+        'warning'
+      );
+    }
+
+    await logAudit(null, 'TASKS_REDISTRIBUTED_ROUND_ROBIN', {
+      affected_count: assignments.length,
+      assignments
+    });
+
+    res.json({
+      success: true,
+      mode,
+      affected_count: assignments.length,
+      assignments,
+      message: `Redistributed ${assignments.length} vacated deliverable(s) cleanly across ${activeCandidates.length} active candidate(s).`
+    });
+  } catch (err) {
+    console.error('[ERROR] [Governance::RedistributeTasks]', err.message);
     res.status(500).json({ error: 'Internal Server Error', message: err.message });
   }
 });
@@ -3198,29 +3550,35 @@ app.post('/api/candidate/voluntary-exit', requireCandidate, async (req, res) => 
       [reason.trim(), exitTimestamp, candidate.id]
     );
 
-    // 2. Engage Shadow Codebase failover for their assigned track
-    if (candidate.target_repo_path) {
-      await run(
-        `UPDATE shadow_codebase 
-         SET is_deployed = 1, lead_backfilled_at = CURRENT_TIMESTAMP, notes = ?
-         WHERE target_path = ?`,
-        [`Lead Golden Master backfill engaged upon candidate ${candidate.name} voluntary withdrawal.`, candidate.target_repo_path]
-      );
-    }
+    // 2. Vacate incomplete tasks cleanly with handover provenance, close active telemetry sessions, & deploy Golden Master
+    const vacatedTasks = await vacateCandidateWorkOnExit(candidate, 'neutral_exit');
 
-    // 3. Log audit event
+    // 3. Log voluntary exit audit event
     await logAudit(candidate.id, 'CANDIDATE_VOLUNTARY_EXIT', {
       candidate_name: candidate.name,
       governance_status: 'neutral_exit',
       reason: reason.trim(),
-      exit_timestamp: exitTimestamp
+      exit_timestamp: exitTimestamp,
+      vacated_tasks_count: vacatedTasks.length
     });
+
+    await sendAlert(
+      'Voluntary Exit Protocol Triggered',
+      `**${candidate.name}** initiated honorable DO-326A Voluntary Exit. ${vacatedTasks.length} deliverable(s) vacated for Lead Takeover / reassignment.`,
+      'warning',
+      [
+        { name: 'Candidate', value: candidate.name, inline: true },
+        { name: 'Vacated Deliverables', value: String(vacatedTasks.length), inline: true },
+        { name: 'Reason', value: reason.trim(), inline: false }
+      ]
+    );
 
     res.json({
       success: true,
       governance_status: 'neutral_exit',
       exit_timestamp: exitTimestamp,
-      message: 'Voluntary Exit Protocol concluded honorably. DO-326A Neutral Log filed. Workstation decommissioned.'
+      vacated_tasks_count: vacatedTasks.length,
+      message: 'Voluntary Exit Protocol concluded honorably. DO-326A Neutral Log filed and active deliverables safely preserved for handover.'
     });
   } catch (err) {
     console.error('[ERROR] [Candidate::VoluntaryExit]', err.message);

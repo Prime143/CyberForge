@@ -161,6 +161,8 @@ db.serialize(() => {
   db.run(`ALTER TABLE tasks ADD COLUMN submission_file_url TEXT`, () => {});
   db.run(`ALTER TABLE tasks ADD COLUMN submission_file_name TEXT`, () => {});
   db.run(`ALTER TABLE tasks ADD COLUMN is_archived INTEGER DEFAULT 0`, () => {});
+  db.run(`ALTER TABLE tasks ADD COLUMN handover_from TEXT`, () => {});
+  db.run(`ALTER TABLE tasks ADD COLUMN handover_status TEXT DEFAULT 'assigned'`, () => {});
 
   db.run(`ALTER TABLE tickets ADD COLUMN is_archived INTEGER DEFAULT 0`, () => {});
 

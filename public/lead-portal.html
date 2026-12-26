@@ -972,7 +972,7 @@
         style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem; margin-bottom:1.25rem;">
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Golden Master Modules</div>
-          <div class="kpi-value" style="font-size:18px;">6 Configured</div>
+          <div class="kpi-value" id="kpiTotalFailsafes" style="font-size:18px;">5 Configured</div>
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Readiness Index</div>
@@ -980,11 +980,57 @@
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Active Lead Backfills</div>
-          <div class="kpi-value" id="kpiActiveFailsafes" style="font-size:18px; color:#fbbf24;">0 Deployed</div>
+          <div class="kpi-value" id="kpiActiveFailsafes" style="font-size:18px; color:var(--status-amber);">0 Deployed</div>
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
-          <div class="kpi-label">Cohort Airworthiness Safety</div>
-          <div class="kpi-value" style="font-size:18px; color:var(--status-green);">Optimal</div>
+          <div class="kpi-label">Vacated / Lead Deliverables</div>
+          <div class="kpi-value" id="kpiVacatedDeliverables" style="font-size:18px; color:#e6ccb2;">0 Pending Handover</div>
+        </div>
+      </div>
+
+      <!-- Mass-Departure Contingency & Work Distribution Matrix -->
+      <div class="section-card" style="margin-bottom:1.5rem; border-color:rgba(212, 168, 83, 0.28);">
+        <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+          <div>
+            <h2 style="margin:0; font-size:14px;">Mass-Departure Contingency &amp; Work Distribution Matrix</h2>
+            <p id="contingencySummaryNote" style="margin:4px 0 0 0; font-size:11px; color:var(--text-muted);">
+              Tracks every DO-326A module, active vs. exited seats, logged checkpoints, and Lead Architect fallback coverage. Zero completed records or tasks are lost if candidates depart.
+            </p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('round_robin')" title="Evenly assign vacated incomplete deliverables across remaining active candidates">
+              Distribute Vacated to Active
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('lead_takeover')" title="Flag all unassigned vacated deliverables for Vijay Ukande Lead Takeover">
+              Claim Vacated (Lead Takeover)
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="engageAllFailsafes()" title="Engage Golden Master failsafe across all 5 modules and claim remaining work under Lead Architect">
+              Engage Full Lead Takeover
+            </button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Module &amp; Repo Path</th>
+                <th>Assigned Seat</th>
+                <th>Current Owner</th>
+                <th>Deliverables</th>
+                <th>Logged Work</th>
+                <th style="text-align:right;">Contingency Action</th>
+              </tr>
+            </thead>
+            <tbody id="contingencyMatrixBody">
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading work distribution matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="contingencyVacatedSection" style="display:none; border-top:1px solid var(--border-subtle); padding:0.9rem 1rem; background:rgba(12, 10, 8, 0.45);">
+          <div style="font-size:12px; font-weight:700; color:var(--accent-gold-bright); margin-bottom:0.5rem;">
+            Vacated &amp; Handover Deliverables Backlog (Preserved From Exits)
+          </div>
+          <div id="contingencyVacatedList" style="display:grid; gap:0.45rem;"></div>
         </div>
       </div>
 
@@ -2400,14 +2446,152 @@
         cachedFailsafeModules = data.modules || [];
         const deployedCount = data.deployed_failsafes || 0;
 
+        const totalEl = document.getElementById('kpiTotalFailsafes');
+        if (totalEl) totalEl.innerText = `${cachedFailsafeModules.length} Configured`;
         const kpiEl = document.getElementById('kpiActiveFailsafes');
         if (kpiEl) kpiEl.innerText = `${deployedCount} Deployed`;
         const tabCountEl = document.getElementById('tabCountFailsafe');
         if (tabCountEl) tabCountEl.innerText = `${deployedCount} Active / ${cachedFailsafeModules.length} Ready`;
 
         renderFailsafeModules();
+        await loadContingencyMatrix();
       } catch (err) {
         console.error('Failed to load failsafe modules:', err);
+      }
+    }
+
+    async function loadContingencyMatrix() {
+      try {
+        const data = await apiFetch('/api/governance/contingency');
+        const summary = data.summary || {};
+        const modules = data.modules || [];
+        const vacatedTasks = data.vacated_tasks || [];
+
+        const vacKpiEl = document.getElementById('kpiVacatedDeliverables');
+        if (vacKpiEl) {
+          const totalUnassigned = (summary.vacant_tasks || 0) + (summary.lead_takeover_tasks || 0);
+          vacKpiEl.innerText = `${totalUnassigned} Unassigned (${summary.lead_takeover_tasks || 0} Lead)`;
+        }
+
+        const summaryEl = document.getElementById('contingencySummaryNote');
+        if (summaryEl) {
+          summaryEl.innerText = `Cohort standing: ${summary.active_candidates || 0} active / ${summary.exited_candidates || 0} exited seats · ${summary.completed_tasks || 0} completed deliverables preserved · ${summary.total_work_logs || 0} logged work checkpoints.`;
+        }
+
+        const tbody = document.getElementById('contingencyMatrixBody');
+        if (tbody) {
+          if (modules.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No modules configured.</td></tr>';
+          } else {
+            tbody.innerHTML = modules.map(m => {
+              const cand = m.primary_candidate;
+              let seatHtml = '<span class="badge badge-offline" style="font-size:10px;">Seat Unprovisioned</span>';
+              if (cand) {
+                const stBadge = cand.governance_status === 'active'
+                  ? '<span class="badge badge-online" style="font-size:9px;">Active</span>'
+                  : (cand.governance_status === 'neutral_exit'
+                    ? '<span class="badge badge-high" style="font-size:9px;">Neutral Exit</span>'
+                    : '<span class="badge badge-critical" style="font-size:9px;">Adverse Log</span>');
+                seatHtml = `
+                  <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(cand.name)}</div>
+                  <div style="display:flex; align-items:center; gap:0.35rem; margin-top:2px;">
+                    ${stBadge}
+                    <span style="font-size:10px; font-family:var(--font-mono); color:var(--text-muted);">@${escapeHtml(cand.github_username || 'pending')}</span>
+                  </div>
+                `;
+              }
+
+              const ownerBadge = m.owner_mode === 'lead_takeover'
+                ? `<span class="badge badge-high" style="font-size:10px; border-color:rgba(212, 168, 83, 0.55); color:var(--accent-gold-bright);">Lead Takeover · Vijay Ukande</span>`
+                : `<span class="badge badge-online" style="font-size:10px;">Candidate Primary</span>`;
+
+              return `
+                <tr>
+                  <td>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                      <span class="telemetry-tag">${escapeHtml(m.module_code)}</span>
+                      <strong style="color:var(--text-primary); font-size:12px;">${escapeHtml(m.module_name)}</strong>
+                    </div>
+                    <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-top:3px; word-break:break-all;">${escapeHtml(m.target_path)}</div>
+                  </td>
+                  <td>${seatHtml}</td>
+                  <td>${ownerBadge}</td>
+                  <td style="font-family:var(--font-mono); font-size:11px;">
+                    <span style="color:var(--status-amber);">${m.open_tasks_count} Open</span> ·
+                    <span style="color:var(--status-green);">${m.completed_tasks_count} Done</span>
+                  </td>
+                  <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">
+                    ${m.work_logs_count} logs (${m.total_logged_minutes}m)
+                  </td>
+                  <td style="text-align:right;">
+                    <button class="btn ${m.is_deployed === 1 ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="toggleFailsafe('${escapeHtml(m.module_code)}')">
+                      ${m.is_deployed === 1 ? 'Standby' : 'Takeover Module'}
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        const vacSection = document.getElementById('contingencyVacatedSection');
+        const vacList = document.getElementById('contingencyVacatedList');
+        if (vacSection && vacList) {
+          if (vacatedTasks.length === 0) {
+            vacSection.style.display = 'none';
+            vacList.innerHTML = '';
+          } else {
+            vacSection.style.display = 'block';
+            vacList.innerHTML = vacatedTasks.map(t => `
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.5rem 0.7rem; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:4px;">
+                <div>
+                  <span style="font-family:var(--font-mono); color:var(--text-muted); font-size:11px;">#${t.id}</span>
+                  <strong style="color:var(--text-primary); font-size:12px; margin-left:0.35rem;">${escapeHtml(t.title)}</strong>
+                  <span class="badge ${t.handover_status === 'lead_takeover' ? 'badge-high' : 'badge-medium'}" style="font-size:9px; margin-left:0.4rem;">
+                    ${t.handover_status === 'lead_takeover' ? 'Lead Takeover · Vijay Ukande' : 'Unassigned Backlog'}
+                  </span>
+                  ${t.handover_from ? `<span style="font-size:11px; color:var(--text-muted); margin-left:0.45rem;">From: ${escapeHtml(t.handover_from)}</span>` : ''}
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="openReassignModal(${t.id}, null, '${escapeHtml(t.title).replace(/'/g, "\\'")}')">Assign Owner</button>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load contingency matrix:', err);
+      }
+    }
+
+    async function engageAllFailsafes() {
+      if (!confirm('Engage Full Lead Takeover across ALL 5 DO-326A modules and claim unassigned deliverables under Vijay Ukande?\n\nAll completed records and work logs remain preserved.')) return;
+      try {
+        const res = await apiFetch('/api/governance/failsafe/engage-all', { method: 'POST' });
+        alert(res.message);
+        await loadFailsafe();
+        await loadCandidates();
+        await loadTasks();
+      } catch (err) {
+        alert('Failed to engage full Lead takeover: ' + err.message);
+      }
+    }
+
+    async function redistributeVacatedTasks(mode) {
+      const promptMsg = mode === 'lead_takeover'
+        ? 'Transfer all unassigned vacated deliverables to Lead Takeover (Vijay Ukande)?'
+        : 'Distribute all unassigned vacated deliverables evenly (round-robin) across remaining active candidates?';
+      if (!confirm(promptMsg)) return;
+      try {
+        const res = await apiFetch('/api/governance/tasks/redistribute', {
+          method: 'POST',
+          body: JSON.stringify({ mode })
+        });
+        alert(res.message);
+        await loadFailsafe();
+        await loadTasks();
+        await loadCandidates();
+        await loadWorkStream();
+      } catch (err) {
+        alert('Redistribution stopped: ' + err.message);
       }
     }
 
@@ -2637,6 +2821,8 @@
         closeGovernanceModal();
         await loadCandidates();
         await loadFailsafe();
+        await loadTasks();
+        await loadWorkStream();
       } catch (err) {
         alert('Failed to update governance status: ' + err.message);
       }
@@ -2770,9 +2956,14 @@
             <td>
               ${t.assigned_to && (t.candidate_name || t.assignee_name) ? `
                 <span style="font-weight:600; color:var(--text-primary);">${escapeHtml(t.candidate_name || t.assignee_name)}</span>
+                ${t.handover_from ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Handover from: ${escapeHtml(t.handover_from)}</div>` : ''}
+              ` : (t.handover_status === 'lead_takeover' ? `
+                <span class="badge badge-high" style="font-size:10px; border-color:rgba(212, 168, 83, 0.55); color:var(--accent-gold-bright);">Lead Takeover · Vijay Ukande</span>
+                ${t.handover_from ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">From: ${escapeHtml(t.handover_from)}</div>` : ''}
               ` : `
-                <span class="badge" style="background:#f59e0b20; color:#fbbf24; border:1px solid #f59e0b50; font-size:10px;">Unassigned (Vacant)</span>
-              `}
+                <span class="badge badge-high" style="font-size:10px; color:var(--status-amber);">Unassigned (Vacant)</span>
+                ${t.handover_from ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">Vacated by: ${escapeHtml(t.handover_from)}</div>` : ''}
+              `)}
             </td>
             <td><span class="badge ${priorityClass}">${t.priority}</span></td>
             <td>
@@ -3169,7 +3360,7 @@
       sel.innerHTML = '<option value="unassigned">— Vacate to Unassigned Backlog —</option>' +
         cachedCandidates.map(c => `
           <option value="${c.id}" ${c.id === currentAssignedTo ? 'selected' : ''}>
-            ${escapeHtml(c.name)} (${formatRoleName(c.role)})
+            ${escapeHtml(c.name)} (${formatRoleName(c.role)}${c.governance_status && c.governance_status !== 'active' ? ' · ' + c.governance_status : ''})
           </option>
         `).join('');
       document.getElementById('reassignDeadline').value = '';
@@ -3197,6 +3388,7 @@
         closeReassignModal();
         await loadTasks();
         await loadCandidates();
+        await loadFailsafe();
         await loadWorkStream();
         alert(res.message || 'Task reassigned successfully.');
       } catch (err) {

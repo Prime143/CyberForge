@@ -2,11 +2,10 @@
  * CyberForge Production Database Cleanup & Hardening Sweep
  *
  * DevSecOps Sanitization:
- * 1. Purges mock/test candidate records, leaving only the authentic cohort members.
- * 2. Purges synthetic tasks from previous test runs, leaving strictly Tasks #5 to #8.
- * 3. Clears synthetic activity logs so active time begins at 0.
- * 4. Cleans audit trail, preserving authentic seed events.
- * 5. Resets is_online to 0 for all candidates.
+ * 1. Purges mock/test candidate records, leaving only the 5 authentic Sprint 1 cohort members.
+ * 2. Purges ALL tasks, work logs, tickets, notifications, telemetry, and activity logs.
+ * 3. Cleans audit trail, preserving authentic cohort seed & startup presence events.
+ * 4. Resets is_online to 0, governance_status to 'active', failsafe_active to 0, and shadow modules to standby.
  */
 
 const { run, all, close } = require('../database');
@@ -16,48 +15,44 @@ async function cleanProductionDatabase() {
   console.log('[DevSecOps] STARTING PRODUCTION DATABASE PURGE & HARDENING');
   console.log('='.repeat(80));
 
-  // 1. Delete synthetic mock candidates (e.g. 'Zara DevSec')
-  const validCohortNames = ['Kaif Pathan', 'Nadir Murudkar', 'Tejal Puthran', 'Khot Maaz'];
+  // 1. Delete synthetic/mock candidates outside the 5 real Sprint 1 cohort seats
+  const validCohortNames = ['Kaif Pathan', 'Nadir Murudkar', 'Tejal Puthran', 'Khot Maaz', 'Prarthana Shah'];
   const deletedCandidates = await run(`
     DELETE FROM candidates 
-    WHERE name NOT IN (?, ?, ?, ?)
+    WHERE name NOT IN (?, ?, ?, ?, ?)
   `, validCohortNames);
   console.log(`[CLEANUP] Deleted ${deletedCandidates.changes} mock/temporary candidate account(s).`);
 
-  // Reset online status
-  await run('UPDATE candidates SET is_online = 0');
-  console.log('[CLEANUP] Reset all cohort candidate statuses to offline (is_online = 0).');
+  // Reset online & governance status across the 5 real candidates
+  await run("UPDATE candidates SET is_online = 0, governance_status = 'active', exit_reason = NULL, exit_timestamp = NULL, failsafe_active = 0");
+  await run('UPDATE shadow_codebase SET is_deployed = 0');
+  console.log('[CLEANUP] Reset all 5 cohort seats to clean active/offline Sprint 1 baseline.');
 
-  // 2. Delete test tasks, preserving only Tasks #5, #6, #7, #8
-  const validTaskTitles = [
-    'Ingress HMAC-SHA256 Signature Middleware',
-    'Resilient Heartbeat Telemetry Client',
-    'Immutable Audit Log Streamer',
-    'API Payload Sanitization & Schema Guard'
-  ];
-  const deletedTasks = await run(`
-    DELETE FROM tasks 
-    WHERE title NOT IN (?, ?, ?, ?)
-  `, validTaskTitles);
-  console.log(`[CLEANUP] Deleted ${deletedTasks.changes} mock/test task(s).`);
+  // 2. Purge all tasks so Sprint 1 starts with an empty queue until Lead Hub assigns deliverables
+  const deletedTasks = await run('DELETE FROM tasks');
+  console.log(`[CLEANUP] Cleared ${deletedTasks.changes} task(s).`);
 
-  // 3. Clear synthetic activity logs
+  // 3. Clear work logs, support tickets, notifications, telemetry, and activity logs
+  const deletedWorkLogs = await run('DELETE FROM work_logs');
+  const deletedTickets = await run('DELETE FROM tickets');
+  const deletedNotifications = await run('DELETE FROM notifications');
+  const deletedTelemetry = await run('DELETE FROM pipeline_telemetry');
   const deletedLogs = await run('DELETE FROM activity_logs');
-  console.log(`[CLEANUP] Cleared ${deletedLogs.changes} synthetic activity log session(s).`);
+  console.log(`[CLEANUP] Cleared work_logs(${deletedWorkLogs.changes}), tickets(${deletedTickets.changes}), notifications(${deletedNotifications.changes}), telemetry(${deletedTelemetry.changes}), activity_logs(${deletedLogs.changes}).`);
 
-  // 4. Purge mock audit trail events, keeping authentic seed events
+  // 4. Purge mock/seeded audit trail events, keeping authentic cohort seed events
   const deletedAudits = await run(`
     DELETE FROM audit_trail 
-    WHERE event_type NOT IN ('COHORT_AUTO_SEEDED', 'SEED_TASK_CREATED')
+    WHERE event_type NOT IN ('COHORT_AUTO_SEEDED', 'SERVER_STARTUP_PRESENCE_RESET')
   `);
-  console.log(`[CLEANUP] Purged ${deletedAudits.changes} mock audit event(s). Preserved authentic seeds.`);
+  console.log(`[CLEANUP] Purged ${deletedAudits.changes} mock/seeded audit event(s). Preserved authentic cohort seeds.`);
 
   // 5. Run SQLite vacuum to reclaim space and optimize WAL
   await run('VACUUM');
   console.log('[CLEANUP] Executed SQLite VACUUM optimization.');
 
   console.log('\n--- SANITIZED COHORT REGISTRY ---');
-  console.table(await all('SELECT id, name, role, access_token, is_online FROM candidates ORDER BY id ASC'));
+  console.table(await all('SELECT id, name, role, github_username, governance_status, is_online FROM candidates ORDER BY id ASC'));
 
   console.log('--- SANITIZED GOVERNANCE TASKS ---');
   console.table(await all('SELECT id, title, assigned_to, deadline, status FROM tasks ORDER BY id ASC'));

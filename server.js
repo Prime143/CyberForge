@@ -713,6 +713,16 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
       ]
     );
 
+    // Fetch lifetime cumulative telemetry & work log counts so workstation preserves cross-session totals
+    const cumRow = await get(
+      'SELECT COALESCE(SUM(active_seconds), 0) AS total_active FROM activity_logs WHERE candidate_id = ?',
+      [candidate.id]
+    );
+    const wlRow = await get(
+      'SELECT COUNT(*) AS cnt FROM work_logs WHERE candidate_id = ?',
+      [candidate.id]
+    );
+
     res.status(200).json({
       message: 'Workstation session initialized.',
       session_id: sessionRes.lastID,
@@ -729,7 +739,9 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
         target_repo_path: candidate.target_repo_path || '',
         governance_status: candidate.governance_status || 'active',
         failsafe_active: candidate.failsafe_active || 0,
-        github_username: candidate.github_username || ''
+        github_username: candidate.github_username || '',
+        cumulative_active_seconds: Number(cumRow?.total_active || 0),
+        total_work_logs: Number(wlRow?.cnt || 0)
       }
     });
   } catch (err) {
@@ -879,6 +891,30 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
 app.post('/api/session/logout', requireCandidate, async (req, res) => {
   try {
     const candidate = req.candidate;
+
+    // Flush elapsed seconds since last heartbeat before closing session so partial intervals are never lost
+    const activeSession = await get(`
+      SELECT id, active_seconds, COALESCE(workstation_seconds, 0) AS workstation_seconds,
+             COALESCE(external_work_seconds, 0) AS external_work_seconds, active_task_id,
+             CAST(strftime('%s', 'now') - strftime('%s', last_heartbeat) AS INTEGER) AS delta_seconds
+      FROM activity_logs
+      WHERE candidate_id = ? AND status = 'active'
+      ORDER BY id DESC
+      LIMIT 1
+    `, [candidate.id]);
+
+    if (activeSession) {
+      const flushDelta = Math.min(Math.max(0, activeSession.delta_seconds || 0), 60);
+      await run(
+        `UPDATE activity_logs
+         SET active_seconds = active_seconds + ?,
+             workstation_seconds = workstation_seconds + ?,
+             status = 'closed',
+             last_heartbeat = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [flushDelta, flushDelta, activeSession.id]
+      );
+    }
 
     await run('UPDATE candidates SET is_online = 0 WHERE id = ?', [candidate.id]);
     await run(
@@ -2561,7 +2597,7 @@ app.get('/api/admin/work-stream', requireAdmin, async (req, res) => {
       JOIN candidates c ON wl.candidate_id = c.id
       LEFT JOIN tasks t ON wl.task_id = t.id
       ORDER BY wl.id DESC
-      LIMIT 50
+      LIMIT 200
     `);
 
     res.json({ total: stream.length, stream });
@@ -2881,7 +2917,7 @@ app.get('/api/admin/audit', requireAdmin, async (req, res) => {
       FROM audit_trail a
       LEFT JOIN candidates c ON a.candidate_id = c.id
       ORDER BY a.id DESC
-      LIMIT 250;
+      LIMIT 500;
     `);
 
     res.json({ count: logs.length, audit_trail: logs });

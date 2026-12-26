@@ -64,6 +64,12 @@ async function runPenetrationSuite() {
       taskId: null
     };
 
+    // Snapshot current max IDs so post-audit cleanup ONLY removes test rows created by this script
+    const maxAuditRow = await get("SELECT COALESCE(MAX(id), 0) AS max_id FROM audit_trail");
+    const maxActRow = await get("SELECT COALESCE(MAX(id), 0) AS max_id FROM activity_logs");
+    const preTestMaxAuditId = maxAuditRow ? maxAuditRow.max_id : 0;
+    const preTestMaxActivityId = maxActRow ? maxActRow.max_id : 0;
+
     // Dynamically provision isolated test tasks to ensure 0-pollution in production
     console.log('[AUDIT] Provisioning isolated test fixtures...');
     const t1 = await run("INSERT INTO tasks (title, description, assigned_to, deadline, status) VALUES (?, ?, ?, datetime('now', '+2 days'), 'pending')", ['Audit Test Task 1', 'Test payload target', kaif.id]);
@@ -343,16 +349,16 @@ async function runPenetrationSuite() {
     );
 
     // =========================================================================
-    // Post-Audit Database Sanitization (Preserve clean state)
+    // Post-Audit Database Sanitization (Preserve all real logs & clean test fixtures only)
     // =========================================================================
     console.log('\n[AUDIT] Restoring pristine database state post-test...');
     if (createdTaskIds.length > 0) {
       await run(`DELETE FROM tasks WHERE id IN (${createdTaskIds.join(',')})`);
     }
-    await run("DELETE FROM activity_logs WHERE candidate_id = ?", [CANDIDATE_KAIF.id]);
+    await run("DELETE FROM activity_logs WHERE id > ? AND candidate_id = ?", [preTestMaxActivityId, CANDIDATE_KAIF.id]);
     await run("UPDATE candidates SET is_online = 0 WHERE id = ?", [CANDIDATE_KAIF.id]);
-    await run("DELETE FROM audit_trail WHERE event_type NOT IN ('COHORT_AUTO_SEEDED', 'SEED_TASK_CREATED')");
-    console.log('[AUDIT] Database restored to clean production baseline (0 test tasks).');
+    await run("DELETE FROM audit_trail WHERE id > ?", [preTestMaxAuditId]);
+    console.log('[AUDIT] Database restored cleanly without erasing historical audit logs.');
 
     // =========================================================================
     // Audit Report Presentation

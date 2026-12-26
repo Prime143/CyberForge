@@ -602,6 +602,9 @@
         <span id="sessionTimerBadge" class="badge badge-medium" style="color:var(--text-primary);">
           Session: <span id="sessionTimerDisplay" style="margin-left:3px;">00:00:00</span>
         </span>
+        <span id="totalLoggedBadge" class="badge badge-medium" style="color:var(--accent-gold-bright);" title="Cumulative logged time persisted across all sessions">
+          Total: <span id="totalLoggedDisplay" style="margin-left:3px;">00:00:00</span>
+        </span>
 
         <!-- Notifications -->
         <div style="position:relative;">
@@ -802,6 +805,11 @@
 
           <div id="logTransmittedNotice" style="display:none; padding:0.75rem 1rem; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); border-radius:4px; font-size:12px; color:var(--status-green); margin-top:0.75rem;">
             Status log transmitted to Lead Command Center. All engineering activity streams are centrally monitored and audited on Lead Hub.
+          </div>
+
+          <div id="logArchiveReceipt" style="padding:0.7rem 1rem; background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; font-size:11px; color:var(--text-secondary); margin-top:0.75rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <span id="logArchiveStatusText">Lead Hub Archive: Checking stored checkpoints...</span>
+            <span style="font-family:var(--font-mono); color:var(--text-muted);">Persisted centrally on Lead Hub across sessions</span>
           </div>
         </div>
       </section>
@@ -1269,6 +1277,7 @@
     let TOKEN = sessionStorage.getItem('cyberforge_candidate_token') || '';
     let currentCandidate = null;
     let sessionSeconds = 0;
+    let baseCumulativeSeconds = 0;
     let deliverableSeconds = 0;
     let timerInterval = null;
     let deliverableTimerInterval = null;
@@ -1625,13 +1634,22 @@
       setInterval(updateSprintCountdown, 1000);
 
       sessionSeconds = 0;
+      baseCumulativeSeconds = Number(currentCandidate?.cumulative_active_seconds || 0);
+      const formatClock = (secsTotal) => {
+        const h = String(Math.floor(secsTotal / 3600)).padStart(2, '0');
+        const m = String(Math.floor((secsTotal % 3600) / 60)).padStart(2, '0');
+        const s = String(secsTotal % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      };
+      const totalInitEl = document.getElementById('totalLoggedDisplay');
+      if (totalInitEl) totalInitEl.innerText = formatClock(baseCumulativeSeconds);
+
       clearInterval(timerInterval);
       timerInterval = setInterval(() => {
         sessionSeconds++;
-        const hrs = String(Math.floor(sessionSeconds / 3600)).padStart(2, '0');
-        const mins = String(Math.floor((sessionSeconds % 3600) / 60)).padStart(2, '0');
-        const secs = String(sessionSeconds % 60).padStart(2, '0');
-        document.getElementById('sessionTimerDisplay').innerText = `${hrs}:${mins}:${secs}`;
+        document.getElementById('sessionTimerDisplay').innerText = formatClock(sessionSeconds);
+        const totalEl = document.getElementById('totalLoggedDisplay');
+        if (totalEl) totalEl.innerText = formatClock(baseCumulativeSeconds + sessionSeconds);
       }, 1000);
 
       // Start periodic 15-second heartbeat telemetry
@@ -2037,7 +2055,24 @@
     }
 
     async function loadMyWorkLogs() {
-      // Engineering activity streams are centrally routed and monitored on Lead Hub
+      // Engineering activity logs stay centralized on Lead Hub; show persistent storage receipt count only
+      if (!TOKEN) return;
+      try {
+        const res = await fetch('/api/candidate/work-logs', {
+          headers: { 'Authorization': `Bearer ${TOKEN}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const logs = data.logs || [];
+        const statusEl = document.getElementById('logArchiveStatusText');
+        if (statusEl) {
+          if (logs.length === 0) {
+            statusEl.innerHTML = 'Lead Hub Archive: <strong>0 checkpoints</strong> recorded yet.';
+          } else {
+            statusEl.innerHTML = `Lead Hub Archive: <strong>${logs.length} checkpoint(s)</strong> permanently saved · Last entry: <span style="font-family:var(--font-mono);">${formatTimestamp(logs[0].created_at)}</span>`;
+          }
+        }
+      } catch (_) {}
     }
 
     async function handleQuickCheckin(e) {
@@ -2063,6 +2098,7 @@
             notice.style.display = 'block';
             setTimeout(() => { notice.style.display = 'none'; }, 4000);
           }
+          await loadMyWorkLogs();
         }
       } catch (_) {}
     }

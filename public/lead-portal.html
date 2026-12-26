@@ -2284,6 +2284,14 @@
                 </div>
               </div>
 
+              <!-- Phone Alerts Readiness -->
+              <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:3px; padding:0.4rem 0.6rem; margin-top:0.45rem; font-size:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.3rem;">
+                <span style="color:var(--text-muted);">
+                  Phone Alerts: <strong style="color:${c.browser_push_count > 0 ? 'var(--status-green)' : 'var(--accent-gold-bright)'};">Browser (${c.browser_push_count || 0})</strong> · <strong style="color:${c.ntfy_topic ? 'var(--status-green)' : 'var(--text-muted)'};">${c.ntfy_topic ? 'ntfy Ready' : 'Pending'}</strong>
+                </span>
+                ${c.ntfy_topic ? `<button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:9px;" onclick="copyCandidateNtfy('${escapeHtml(c.ntfy_topic)}', '${escapeHtml(c.name).replace(/'/g, "\\'")}')">Copy ntfy</button>` : ''}
+              </div>
+
               <!-- Candidate Live Transmitted Status Log -->
               ${c.latest_work_log ? `
                 <div style="background:var(--bg-root); border-left:2px solid var(--accent-blue); padding:0.35rem 0.55rem; margin-top:0.4rem; border-radius:0 3px 3px 0;">
@@ -2307,6 +2315,9 @@
               <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
                 <button class="btn btn-primary btn-sm" onclick="openCreateTaskModal(${c.id})">
                   Assign Task
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="pingCandidatePhone(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}')" title="Send instant notification to candidate phone & workstation">
+                  Ping Phone
                 </button>
                 <button class="btn btn-secondary btn-sm" onclick="openGovernanceModal(${c.id})" title="Update HR Governance Status (Active, Neutral Exit, Adverse Log)">
                   HR Status
@@ -2831,6 +2842,27 @@
 
     function exportCohortCsv() {
       exportCandidatesCSV();
+    }
+
+    function copyCandidateNtfy(topic, name) {
+      if (!topic) return;
+      navigator.clipboard.writeText(topic).then(() => {
+        alert(`Copied ${name}'s private ntfy topic:\n${topic}\n\nThey can paste this in the free ntfy app (iOS/Android) to receive instant phone alerts.`);
+      }).catch(() => prompt(`Copy ntfy topic for ${name}:`, topic));
+    }
+
+    async function pingCandidatePhone(candId, candName) {
+      const msg = prompt(`Send an instant phone & workstation alert to ${candName}:`, 'Check your CyberForge Workstation for updated tasks and deadlines.');
+      if (msg === null) return;
+      try {
+        const res = await apiFetch(`/api/admin/candidates/${candId}/ping-phone`, {
+          method: 'POST',
+          body: JSON.stringify({ title: 'Lead Architect Alert', message: msg.trim() || undefined })
+        });
+        alert(res.message);
+      } catch (err) {
+        alert('Phone ping failed: ' + err.message);
+      }
     }
 
     function filterTasks(filter, btn) {

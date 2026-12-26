@@ -104,9 +104,9 @@ async function seedInitialCandidates() {
     // 1. Sync / Re-align candidates table to exact 5 CyberForge Swarm-Sec candidates with IDs 1-5
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
+      const generatedTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
       if (existingByName) {
-        // Guarantee default_token is always set to canonical credential
-        // Keep custom token if set, otherwise restore canonical default token
+        // Guarantee default_token and private ntfy_topic are always provisioned
         await run(
           `UPDATE candidates 
            SET role = 'junior',
@@ -115,15 +115,17 @@ async function seedInitialCandidates() {
                do326a_track = ?,
                target_repo_path = ?,
                github_username = ?,
-               governance_status = COALESCE(governance_status, 'active')
+               governance_status = COALESCE(governance_status, 'active'),
+               ntfy_topic = COALESCE(ntfy_topic, ?),
+               phone_push_enabled = COALESCE(phone_push_enabled, 1)
            WHERE id = ?`,
-          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, existingByName.id]
+          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, generatedTopic, existingByName.id]
         );
       } else {
         await run(
-          `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, do326a_track, target_repo_path, github_username, governance_status, is_online)
-           VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'active', 0)`,
-          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username]
+          `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, do326a_track, target_repo_path, github_username, governance_status, ntfy_topic, phone_push_enabled, is_online)
+           VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'active', ?, 1, 0)`,
+          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, generatedTopic]
         );
       }
     }

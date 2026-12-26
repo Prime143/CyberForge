@@ -3005,6 +3005,8 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
             AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
         ) THEN 1 ELSE 0 END AS is_online,
         c.access_token, c.default_token, c.custom_token_set, c.token_entropy_score,
+        c.ntfy_topic, COALESCE(c.phone_push_enabled, 1) AS phone_push_enabled,
+        (SELECT COUNT(*) FROM push_subscriptions ps WHERE ps.candidate_id = c.id) AS browser_push_count,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
         COALESCE(SUM(al.idle_seconds), 0) AS idle_seconds
       FROM candidates c
@@ -3970,6 +3972,36 @@ app.patch('/api/push/preferences', requireCandidate, async (req, res) => {
       message: enabled === 1 ? 'Phone push alerts enabled.' : 'Phone push alerts paused.'
     });
   } catch (err) {
+    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/candidates/:id/ping-phone (Admin Only)
+ * Dispatches an immediate mobile notification (Browser Push + ntfy + in-app) to a candidate.
+ */
+app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) => {
+  try {
+    const candidateId = parseInt(req.params.id, 10);
+    const candidate = await get('SELECT id, name FROM candidates WHERE id = ?', [candidateId]);
+    if (!candidate) {
+      return res.status(404).json({ error: 'Not Found', message: `Candidate #${candidateId} not found.` });
+    }
+
+    const title = (req.body && req.body.title ? String(req.body.title).trim() : '') || 'Lead Architect Check-In';
+    const message = (req.body && req.body.message ? String(req.body.message).trim() : '') ||
+      `Action required on CyberForge Workstation (${candidate.name}). Check assigned deliverables.`;
+
+    await ensureCandidateNtfyTopic(candidate.id);
+    await createNotification(candidate.id, title, message, 'urgent');
+    await logAudit(candidate.id, 'ADMIN_PHONE_PING_SENT', { title });
+
+    res.json({
+      success: true,
+      message: `Phone push & workstation alert dispatched to ${candidate.name}.`
+    });
+  } catch (err) {
+    console.error('[ERROR] [Admin::PingPhone]', err.message);
     res.status(500).json({ error: 'Internal Server Error', message: err.message });
   }
 });

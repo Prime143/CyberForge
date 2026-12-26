@@ -1746,6 +1746,7 @@
       loadMyTickets();
       loadNotifications();
       registerServiceWorkerSafe();
+      autoSyncBrowserPushIfGranted();
     }
 
     let cachedPushConfig = null;
@@ -1754,6 +1755,34 @@
       if ('serviceWorker' in navigator) {
         try {
           await navigator.serviceWorker.register('/sw.js');
+        } catch (_) {}
+      }
+    }
+
+    async function autoSyncBrowserPushIfGranted() {
+      await loadPhonePushConfig();
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+      if (Notification.permission === 'granted' && cachedPushConfig && cachedPushConfig.vapid_public_key) {
+        try {
+          const reg = await navigator.serviceWorker.register('/sw.js');
+          await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(cachedPushConfig.vapid_public_key)
+            });
+          }
+          await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${TOKEN}`
+            },
+            body: JSON.stringify({ subscription: sub.toJSON() })
+          });
+          await loadPhonePushConfig();
         } catch (_) {}
       }
     }
@@ -1786,6 +1815,13 @@
         const subCount = cachedPushConfig.browser_subscriptions_count || 0;
         countBadge.innerText = `${subCount} Device${subCount === 1 ? '' : 's'}`;
         countBadge.className = `badge ${subCount > 0 ? 'badge-online' : 'badge-medium'}`;
+
+        const headerBtn = document.getElementById('btnPhoneAlerts');
+        if (headerBtn) {
+          headerBtn.innerHTML = subCount > 0
+            ? 'Phone Alerts <span style="color:var(--status-green); margin-left:3px;">●</span>'
+            : 'Phone Alerts';
+        }
 
         const masterEl = document.getElementById('phonePushMasterStatus');
         const toggleBtn = document.getElementById('btnTogglePhonePush');

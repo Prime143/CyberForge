@@ -1786,6 +1786,456 @@ app.get('/api/admin/export/candidates-csv', requireAdmin, async (req, res) => {
   }
 });
 
+function escapeXmlHtml(val) {
+  return String(val === null || val === undefined ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildDateFilter(colExpr, startBound, endBound, params) {
+  const clauses = [];
+  if (startBound) {
+    clauses.push(`datetime(${colExpr}) >= datetime(?)`);
+    params.push(startBound);
+  }
+  if (endBound) {
+    clauses.push(`datetime(${colExpr}) <= datetime(?)`);
+    params.push(endBound);
+  }
+  return clauses.length ? clauses.join(' AND ') : '1=1';
+}
+
+function buildExcelWorksheetXml(sheetName, headers, rows) {
+  const safeName = String(sheetName).replace(/[\\/?*[\]:]/g, '').substring(0, 31) || 'Sheet';
+  let xml = `  <Worksheet ss:Name="${escapeXmlHtml(safeName)}">\n    <Table>\n      <Row ss:StyleID="Header">\n`;
+  for (const h of headers) {
+    xml += `        <Cell><Data ss:Type="String">${escapeXmlHtml(h)}</Data></Cell>\n`;
+  }
+  xml += `      </Row>\n`;
+  for (const row of rows) {
+    xml += `      <Row>\n`;
+    for (const cell of row) {
+      if (typeof cell === 'number' && Number.isFinite(cell)) {
+        xml += `        <Cell><Data ss:Type="Number">${cell}</Data></Cell>\n`;
+      } else {
+        let str = cell === null || cell === undefined ? '' : String(cell);
+        if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+        xml += `        <Cell><Data ss:Type="String">${escapeXmlHtml(str)}</Data></Cell>\n`;
+      }
+    }
+    xml += `      </Row>\n`;
+  }
+  xml += `    </Table>\n  </Worksheet>\n`;
+  return xml;
+}
+
+/**
+ * POST /api/admin/export/report (Admin Only)
+ * Generates full or custom filtered reports up to a specific date / date range
+ * in Excel (.xls), Word (.doc), CSV (.csv), or JSON (for PDF rendering).
+ */
+app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
+  try {
+    const {
+      format = 'excel',
+      start_date = null,
+      end_date = null,
+      candidate_ids = 'all',
+      sections = ['cohort', 'tasks', 'work_logs', 'tickets', 'pipeline', 'audit'],
+      report_title = 'CyberForge Swarm-Sec Governance Report'
+    } = req.body || {};
+
+    const validFormats = ['excel', 'word', 'csv', 'json'];
+    const outFormat = validFormats.includes(String(format).toLowerCase()) ? String(format).toLowerCase() : 'excel';
+
+    const startBound = start_date && /^\d{4}-\d{2}-\d{2}/.test(String(start_date))
+      ? `${String(start_date).slice(0, 10)} 00:00:00`
+      : null;
+    const endBound = end_date && /^\d{4}-\d{2}-\d{2}/.test(String(end_date))
+      ? `${String(end_date).slice(0, 10)} 23:59:59`
+      : null;
+
+    const selectedSections = Array.isArray(sections) && sections.length > 0
+      ? sections
+      : ['cohort', 'tasks', 'work_logs', 'tickets', 'pipeline', 'audit'];
+
+    // Normalize candidate filter
+    let candFilterIds = null;
+    if (Array.isArray(candidate_ids) && candidate_ids.length > 0) {
+      candFilterIds = candidate_ids.map(id => parseInt(id, 10)).filter(n => Number.isInteger(n) && n > 0);
+      if (candFilterIds.length === 0) candFilterIds = null;
+    }
+    const candWhere = (col = 'id') => candFilterIds ? `${col} IN (${candFilterIds.join(',')})` : '1=1';
+
+    const reportData = {
+      meta: {
+        title: String(report_title || 'CyberForge Swarm-Sec Governance Report').substring(0, 120),
+        generated_at: new Date().toISOString(),
+        start_date: start_date ? String(start_date).slice(0, 10) : 'Inception',
+        end_date: end_date ? String(end_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
+        candidate_scope: candFilterIds ? `${candFilterIds.length} Selected Seat(s)` : 'Full Cohort',
+        sections: selectedSections
+      }
+    };
+
+    // 1. Cohort Overview & Focus Telemetry (scoped to date range for activity_logs & tasks)
+    if (selectedSections.includes('cohort')) {
+      const logParams = [];
+      const logDateSql = buildDateFilter('al.session_start', startBound, endBound, logParams);
+      const taskParams = [];
+      const taskDateSql = buildDateFilter('t.created_at', startBound, endBound, taskParams);
+
+      const candidates = await all(`
+        SELECT 
+          c.id, c.name, c.role, c.governance_status, c.do326a_track, c.target_repo_path, c.github_username,
+          c.is_online, c.custom_token_set, c.token_entropy_score, c.created_at, c.last_login_at
+        FROM candidates c
+        WHERE ${candWhere('c.id')}
+        ORDER BY c.id ASC
+      `);
+
+      const cohortRows = [];
+      for (const c of candidates) {
+        const alAgg = await get(
+          `SELECT 
+             COALESCE(SUM(al.active_seconds), 0) AS active_sec,
+             COALESCE(SUM(al.workstation_seconds), 0) AS ws_sec,
+             COALESCE(SUM(al.external_work_seconds), 0) AS ext_sec,
+             COALESCE(SUM(al.idle_seconds), 0) AS idle_sec
+           FROM activity_logs al
+           WHERE al.candidate_id = ? AND ${logDateSql}`,
+          [c.id, ...logParams]
+        );
+        const taskAgg = await get(
+          `SELECT 
+             COUNT(*) AS total_tasks,
+             SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS completed_tasks,
+             ROUND(AVG(CASE WHEN t.status = 'completed' AND t.score IS NOT NULL THEN t.score END), 1) AS avg_score
+           FROM tasks t
+           WHERE t.assigned_to = ? AND ${taskDateSql}`,
+          [c.id, ...taskParams]
+        );
+
+        const activeSec = alAgg?.active_sec || 0;
+        const idleSec = alAgg?.idle_sec || 0;
+        const totalSec = activeSec + idleSec;
+        const focusPct = totalSec > 0 ? Math.round((activeSec / totalSec) * 100) : 0;
+        const avgScore = taskAgg?.avg_score ?? null;
+        let grade = 'N/A';
+        if (avgScore !== null) {
+          if (avgScore >= 90) grade = 'A+';
+          else if (avgScore >= 80) grade = 'A';
+          else if (avgScore >= 70) grade = 'B';
+          else if (avgScore >= 60) grade = 'C';
+          else grade = 'F';
+        }
+
+        cohortRows.push({
+          id: c.id,
+          name: c.name,
+          role: c.role,
+          github_username: c.github_username || 'N/A',
+          do326a_track: c.do326a_track || '',
+          target_repo_path: c.target_repo_path || '',
+          governance_status: c.governance_status || 'active',
+          presence: c.is_online === 1 ? 'Online' : 'Offline',
+          active_hours: Number((activeSec / 3600).toFixed(2)),
+          workstation_hours: Number(((alAgg?.ws_sec || 0) / 3600).toFixed(2)),
+          external_hours: Number(((alAgg?.ext_sec || 0) / 3600).toFixed(2)),
+          idle_hours: Number((idleSec / 3600).toFixed(2)),
+          focus_pct: focusPct,
+          total_tasks: taskAgg?.total_tasks || 0,
+          completed_tasks: taskAgg?.completed_tasks || 0,
+          avg_score: avgScore !== null ? avgScore : 'N/A',
+          overall_grade: grade,
+          last_login_at: c.last_login_at || 'Never'
+        });
+      }
+      reportData.cohort = cohortRows;
+    }
+
+    // 2. Tasks & Deliverables
+    if (selectedSections.includes('tasks')) {
+      const p = [];
+      const dateSql = buildDateFilter('t.created_at', startBound, endBound, p);
+      reportData.tasks = await all(
+        `SELECT t.id, t.title, t.task_category, t.priority, t.status, t.score, t.grade, t.deadline,
+                t.submission_url, t.review_feedback, t.created_at,
+                COALESCE(c.name, 'Unassigned') AS candidate_name
+         FROM tasks t
+         LEFT JOIN candidates c ON t.assigned_to = c.id
+         WHERE (${candFilterIds ? `t.assigned_to IN (${candFilterIds.join(',')})` : '1=1'}) AND ${dateSql}
+         ORDER BY t.id DESC`,
+        p
+      );
+    }
+
+    // 3. Work Logs
+    if (selectedSections.includes('work_logs')) {
+      const p = [];
+      const dateSql = buildDateFilter('wl.created_at', startBound, endBound, p);
+      reportData.work_logs = await all(
+        `SELECT wl.id, c.name AS candidate_name, wl.log_type, wl.task_id, wl.message, wl.created_at
+         FROM work_logs wl
+         JOIN candidates c ON wl.candidate_id = c.id
+         WHERE ${candWhere('wl.candidate_id')} AND ${dateSql}
+         ORDER BY wl.id DESC`,
+        p
+      );
+    }
+
+    // 4. Support & Escalation Tickets
+    if (selectedSections.includes('tickets')) {
+      const p = [];
+      const dateSql = buildDateFilter('tk.created_at', startBound, endBound, p);
+      reportData.tickets = await all(
+        `SELECT tk.id, c.name AS candidate_name, tk.subject, tk.category, tk.priority, tk.status, tk.description, tk.admin_notes, tk.created_at
+         FROM tickets tk
+         JOIN candidates c ON tk.candidate_id = c.id
+         WHERE ${candWhere('tk.candidate_id')} AND ${dateSql}
+         ORDER BY tk.id DESC`,
+        p
+      );
+    }
+
+    // 5. CI / Pipeline Telemetry
+    if (selectedSections.includes('pipeline')) {
+      const p = [];
+      const dateSql = buildDateFilter('pt.updated_at', startBound, endBound, p);
+      reportData.pipeline = await all(
+        `SELECT pt.id, pt.candidate_name, pt.pr_number, pt.pr_title, pt.branch, pt.target_path,
+                pt.commit_sha, pt.path_guard_status, pt.ci_status, pt.pr_url, pt.updated_at
+         FROM pipeline_telemetry pt
+         WHERE (${candFilterIds ? `pt.candidate_id IN (${candFilterIds.join(',')})` : '1=1'}) AND ${dateSql}
+         ORDER BY pt.id DESC`,
+        p
+      );
+    }
+
+    // 6. Immutable Security Audit Trail
+    if (selectedSections.includes('audit')) {
+      const p = [];
+      const dateSql = buildDateFilter('a.timestamp', startBound, endBound, p);
+      reportData.audit = await all(
+        `SELECT a.id, COALESCE(c.name, 'System / Admin') AS actor, a.candidate_id, a.event_type, a.details, a.timestamp
+         FROM audit_trail a
+         LEFT JOIN candidates c ON a.candidate_id = c.id
+         WHERE (${candFilterIds ? `(a.candidate_id IN (${candFilterIds.join(',')}) OR a.candidate_id IS NULL)` : '1=1'}) AND ${dateSql}
+         ORDER BY a.id DESC`,
+        p
+      );
+    }
+
+    await logAudit(null, 'ADMIN_CUSTOM_REPORT_EXPORTED', {
+      format: outFormat,
+      startDate: reportData.meta.start_date,
+      endDate: reportData.meta.end_date,
+      sections: selectedSections,
+      ip: req.ip || req.socket.remoteAddress
+    });
+
+    const dateTag = reportData.meta.end_date;
+
+    if (outFormat === 'json') {
+      return res.json(reportData);
+    }
+
+    if (outFormat === 'csv') {
+      let csv = '\uFEFF'; // UTF-8 BOM for clean Excel opening
+      csv += `${csvEscape(reportData.meta.title)}\r\n`;
+      csv += `${csvEscape('Generated At')},${csvEscape(reportData.meta.generated_at)},${csvEscape('Window')},${csvEscape(`${reportData.meta.start_date} to ${reportData.meta.end_date}`)},${csvEscape('Scope')},${csvEscape(reportData.meta.candidate_scope)}\r\n\r\n`;
+
+      if (reportData.cohort) {
+        csv += '=== COHORT OVERVIEW & FOCUS TELEMETRY ===\r\n';
+        csv += 'ID,Name,Role,GitHub Handle,DO-326A Track,Repo Path,Governance Status,Presence,Active Hours,Workstation Hours,External Hours,Idle Hours,Focus %,Assigned Tasks,Completed Tasks,Avg Score,Grade,Last Login\r\n';
+        for (const r of reportData.cohort) {
+          csv += [r.id, r.name, r.role, r.github_username, r.do326a_track, r.target_repo_path, r.governance_status, r.presence, r.active_hours, r.workstation_hours, r.external_hours, r.idle_hours, `${r.focus_pct}%`, r.total_tasks, r.completed_tasks, r.avg_score, r.overall_grade, r.last_login_at].map(csvEscape).join(',') + '\r\n';
+        }
+        csv += '\r\n';
+      }
+      if (reportData.tasks) {
+        csv += '=== DELIVERABLES & RUBRIC SCORES ===\r\n';
+        csv += 'Task ID,Title,Candidate,Category,Priority,Status,Score,Grade,Deadline,Submission URL,Review Feedback,Created At\r\n';
+        for (const t of reportData.tasks) {
+          csv += [t.id, t.title, t.candidate_name, t.task_category, t.priority, t.status, t.score ?? 'N/A', t.grade || 'N/A', t.deadline, t.submission_url || '', t.review_feedback || '', t.created_at].map(csvEscape).join(',') + '\r\n';
+        }
+        csv += '\r\n';
+      }
+      if (reportData.work_logs) {
+        csv += '=== CANDIDATE WORK LOGS ===\r\n';
+        csv += 'Log ID,Candidate,Type,Task ID,Message,Timestamp\r\n';
+        for (const w of reportData.work_logs) {
+          csv += [w.id, w.candidate_name, w.log_type, w.task_id ?? '', w.message, w.created_at].map(csvEscape).join(',') + '\r\n';
+        }
+        csv += '\r\n';
+      }
+      if (reportData.tickets) {
+        csv += '=== SUPPORT & ESCALATION TICKETS ===\r\n';
+        csv += 'Ticket ID,Candidate,Subject,Category,Priority,Status,Description,Admin Notes,Created At\r\n';
+        for (const tk of reportData.tickets) {
+          csv += [tk.id, tk.candidate_name, tk.subject, tk.category, tk.priority, tk.status, tk.description, tk.admin_notes || '', tk.created_at].map(csvEscape).join(',') + '\r\n';
+        }
+        csv += '\r\n';
+      }
+      if (reportData.pipeline) {
+        csv += '=== CI & PR PATH-GUARD TELEMETRY ===\r\n';
+        csv += 'ID,Contributor,PR #,Title,Branch,Target Path,Commit SHA,Path-Guard,CI Status,PR URL,Updated At\r\n';
+        for (const p of reportData.pipeline) {
+          csv += [p.id, p.candidate_name, p.pr_number || '', p.pr_title, p.branch, p.target_path, p.commit_sha, p.path_guard_status, p.ci_status, p.pr_url, p.updated_at].map(csvEscape).join(',') + '\r\n';
+        }
+        csv += '\r\n';
+      }
+      if (reportData.audit) {
+        csv += '=== IMMUTABLE SECURITY AUDIT TRAIL ===\r\n';
+        csv += 'Audit ID,Actor,Candidate ID,Event Type,Details,Timestamp\r\n';
+        for (const a of reportData.audit) {
+          csv += [a.id, a.actor, a.candidate_id ?? 'System', a.event_type, a.details || '', a.timestamp].map(csvEscape).join(',') + '\r\n';
+        }
+      }
+
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_report_${dateTag}.csv"`);
+      return res.send(csv);
+    }
+
+    if (outFormat === 'excel') {
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n`;
+      xml += `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n`;
+      xml += `  <Styles>\n    <Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1C1A17" ss:Pattern="Solid"/></Style>\n  </Styles>\n`;
+
+      xml += buildExcelWorksheetXml('Report Info', ['Field', 'Value'], [
+        ['Report Title', reportData.meta.title],
+        ['Generated At (UTC)', reportData.meta.generated_at],
+        ['Date Window Start', reportData.meta.start_date],
+        ['Date Window End (Cutoff)', reportData.meta.end_date],
+        ['Candidate Scope', reportData.meta.candidate_scope],
+        ['Included Sections', reportData.meta.sections.join(', ')]
+      ]);
+
+      if (reportData.cohort) {
+        xml += buildExcelWorksheetXml('Cohort Telemetry',
+          ['ID', 'Name', 'Role', 'GitHub', 'DO-326A Track', 'Repo Path', 'HR Standing', 'Presence', 'Active Hrs', 'Workstation Hrs', 'External Hrs', 'Idle Hrs', 'Focus %', 'Tasks', 'Completed', 'Avg Score', 'Grade', 'Last Login'],
+          reportData.cohort.map(r => [r.id, r.name, r.role, r.github_username, r.do326a_track, r.target_repo_path, r.governance_status, r.presence, r.active_hours, r.workstation_hours, r.external_hours, r.idle_hours, r.focus_pct, r.total_tasks, r.completed_tasks, r.avg_score, r.overall_grade, r.last_login_at])
+        );
+      }
+      if (reportData.tasks) {
+        xml += buildExcelWorksheetXml('Tasks & Grades',
+          ['Task ID', 'Title', 'Candidate', 'Category', 'Priority', 'Status', 'Score', 'Grade', 'Deadline', 'Submission URL', 'Feedback', 'Created At'],
+          reportData.tasks.map(t => [t.id, t.title, t.candidate_name, t.task_category, t.priority, t.status, t.score ?? 'N/A', t.grade || 'N/A', t.deadline, t.submission_url || '', t.review_feedback || '', t.created_at])
+        );
+      }
+      if (reportData.work_logs) {
+        xml += buildExcelWorksheetXml('Work Logs',
+          ['Log ID', 'Candidate', 'Type', 'Task ID', 'Message', 'Timestamp'],
+          reportData.work_logs.map(w => [w.id, w.candidate_name, w.log_type, w.task_id ?? '', w.message, w.created_at])
+        );
+      }
+      if (reportData.tickets) {
+        xml += buildExcelWorksheetXml('Escalation Tickets',
+          ['Ticket ID', 'Candidate', 'Subject', 'Category', 'Priority', 'Status', 'Description', 'Admin Notes', 'Created At'],
+          reportData.tickets.map(tk => [tk.id, tk.candidate_name, tk.subject, tk.category, tk.priority, tk.status, tk.description, tk.admin_notes || '', tk.created_at])
+        );
+      }
+      if (reportData.pipeline) {
+        xml += buildExcelWorksheetXml('CI Pipeline',
+          ['ID', 'Contributor', 'PR #', 'Title', 'Branch', 'Target Path', 'Commit SHA', 'Path-Guard', 'CI Status', 'PR URL', 'Updated At'],
+          reportData.pipeline.map(p => [p.id, p.candidate_name, p.pr_number || '', p.pr_title, p.branch, p.target_path, p.commit_sha, p.path_guard_status, p.ci_status, p.pr_url, p.updated_at])
+        );
+      }
+      if (reportData.audit) {
+        xml += buildExcelWorksheetXml('Audit Trail',
+          ['Audit ID', 'Actor', 'Candidate ID', 'Event Type', 'Details', 'Timestamp'],
+          reportData.audit.map(a => [a.id, a.actor, a.candidate_id ?? 'System', a.event_type, a.details || '', a.timestamp])
+        );
+      }
+      xml += `</Workbook>`;
+
+      res.setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_workbook_${dateTag}.xls"`);
+      return res.send(xml);
+    }
+
+    if (outFormat === 'word') {
+      const renderHtmlTable = (title, cols, rowList) => {
+        let html = `<h2>${escapeXmlHtml(title)}</h2><table><thead><tr>`;
+        for (const c of cols) html += `<th>${escapeXmlHtml(c)}</th>`;
+        html += `</tr></thead><tbody>`;
+        if (rowList.length === 0) {
+          html += `<tr><td colspan="${cols.length}" style="text-align:center;color:#666;">No records in selected period.</td></tr>`;
+        } else {
+          for (const row of rowList) {
+            html += `<tr>` + row.map(v => `<td>${escapeXmlHtml(v)}</td>`).join('') + `</tr>`;
+          }
+        }
+        html += `</tbody></table>`;
+        return html;
+      };
+
+      let doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="UTF-8"><style>
+        body { font-family: Calibri, Arial, sans-serif; color: #1a1a1a; font-size: 11pt; margin: 28px; }
+        .hdr { border-bottom: 3px solid #b8860b; padding-bottom: 10px; margin-bottom: 18px; }
+        h1 { font-size: 18pt; margin: 0 0 4px 0; color: #090908; }
+        .meta { font-size: 9.5pt; color: #555; }
+        h2 { font-size: 13pt; margin-top: 22px; margin-bottom: 8px; color: #090908; border-left: 4px solid #b8860b; padding-left: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 9pt; }
+        th { background: #1c1a17; color: #ffffff; text-align: left; padding: 6px; border: 1px solid #333; }
+        td { padding: 5px 6px; border: 1px solid #ccc; vertical-align: top; }
+        tr:nth-child(even) td { background: #faf7f2; }
+      </style></head><body>`;
+      doc += `<div class="hdr"><h1>${escapeXmlHtml(reportData.meta.title)}</h1>`;
+      doc += `<div class="meta"><strong>Lead Architect:</strong> Vijay Ukande (MSc Cybersecurity) &nbsp;|&nbsp; <strong>Window:</strong> ${escapeXmlHtml(reportData.meta.start_date)} to ${escapeXmlHtml(reportData.meta.end_date)} &nbsp;|&nbsp; <strong>Scope:</strong> ${escapeXmlHtml(reportData.meta.candidate_scope)} &nbsp;|&nbsp; <strong>Generated:</strong> ${escapeXmlHtml(reportData.meta.generated_at)}</div></div>`;
+
+      if (reportData.cohort) {
+        doc += renderHtmlTable('Cohort Overview & Focus Telemetry',
+          ['ID', 'Candidate', 'GitHub', 'DO-326A Track', 'Standing', 'Active Hrs', 'Focus %', 'Tasks (Done/Total)', 'Grade'],
+          reportData.cohort.map(r => [r.id, r.name, '@' + r.github_username, r.do326a_track, r.governance_status, r.active_hours, `${r.focus_pct}%`, `${r.completed_tasks}/${r.total_tasks}`, `${r.avg_score} (${r.overall_grade})`])
+        );
+      }
+      if (reportData.tasks) {
+        doc += renderHtmlTable('Deliverables & Evaluation Rubrics',
+          ['ID', 'Title', 'Candidate', 'Status', 'Score', 'Deadline', 'Feedback'],
+          reportData.tasks.map(t => [t.id, t.title, t.candidate_name, t.status, t.score !== null ? `${t.score} (${t.grade || ''})` : 'Unscored', t.deadline, t.review_feedback || '—'])
+        );
+      }
+      if (reportData.work_logs) {
+        doc += renderHtmlTable('Candidate Work Logs & Checkpoints',
+          ['ID', 'Candidate', 'Type', 'Message', 'Timestamp'],
+          reportData.work_logs.map(w => [w.id, w.candidate_name, w.log_type, w.message, w.created_at])
+        );
+      }
+      if (reportData.tickets) {
+        doc += renderHtmlTable('Support & Escalation Tickets',
+          ['ID', 'Candidate', 'Subject', 'Priority', 'Status', 'Guidance'],
+          reportData.tickets.map(tk => [tk.id, tk.candidate_name, tk.subject, tk.priority, tk.status, tk.admin_notes || 'Pending'])
+        );
+      }
+      if (reportData.pipeline) {
+        doc += renderHtmlTable('CI & PR Path-Guard Telemetry',
+          ['PR #', 'Contributor', 'Title', 'Target Path', 'SHA', 'Path-Guard', 'CI Status'],
+          reportData.pipeline.map(p => [p.pr_number || 'N/A', p.candidate_name, p.pr_title, p.target_path, p.commit_sha, p.path_guard_status, p.ci_status])
+        );
+      }
+      if (reportData.audit) {
+        doc += renderHtmlTable('Immutable Security & Compliance Audit Trail',
+          ['ID', 'Timestamp', 'Event Type', 'Actor', 'Details'],
+          reportData.audit.map(a => [a.id, a.timestamp, a.event_type, a.actor, a.details || '—'])
+        );
+      }
+      doc += `</body></html>`;
+
+      res.setHeader('Content-Type', 'application/msword; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_dossier_${dateTag}.doc"`);
+      return res.send(doc);
+    }
+  } catch (err) {
+    console.error('[ERROR] [Admin::CustomReport]', err.message);
+    res.status(500).json({ error: 'Report Export Error', message: err.message });
+  }
+});
+
 /**
  * GET /api/admin/backup (Admin Only)
  * Creates a point-in-time atomic SQLite database snapshot and streams it to lead.

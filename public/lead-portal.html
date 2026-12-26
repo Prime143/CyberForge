@@ -524,8 +524,8 @@
         <button class="btn btn-secondary btn-sm" onclick="openKeyModal()">
           Lead Key: <span id="keyStatusDisplay" style="font-family:var(--font-mono);">Not Set</span>
         </button>
-        <button class="btn btn-secondary btn-sm" onclick="exportCandidatesCSV()">
-          Export CSV Report
+        <button class="btn btn-secondary btn-sm" onclick="openExportModal()">
+          Export Report
         </button>
         <button class="btn btn-secondary btn-sm" onclick="triggerDatabaseBackup()">
           Atomic DB Snapshot
@@ -629,8 +629,8 @@
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
-          <button class="btn btn-secondary btn-sm" onclick="exportCohortCsv()">
-            Export Cohort Report
+          <button class="btn btn-secondary btn-sm" onclick="openExportModal()">
+            Export Custom Report
           </button>
           <button class="btn btn-primary btn-sm" onclick="openCandidateModal()">
             + Provision Seat
@@ -1389,6 +1389,97 @@
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
           <button type="button" class="btn btn-secondary" onclick="closeGovernanceModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Commit HR Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: EXPORT EXECUTIVE / CUSTOM REPORT (PDF / EXCEL / WORD / CSV)
+       ====================================================================== -->
+  <div id="exportReportModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:640px;">
+      <div class="modal-header">
+        <div class="modal-title">Generate Executive &amp; Custom Governance Report</div>
+        <button class="btn btn-secondary btn-sm" onclick="closeExportModal()">✕</button>
+      </div>
+      <form onsubmit="handleExportReportSubmit(event)">
+        <div class="form-group">
+          <label class="form-label" for="expReportTitle">Report Title</label>
+          <input type="text" id="expReportTitle" class="form-input" value="CyberForge Swarm-Sec Governance Report" required />
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
+          <div>
+            <label class="form-label" for="expFormat">Export Format</label>
+            <select id="expFormat" class="form-select" required>
+              <option value="pdf">PDF Executive Report (Print / Save as PDF)</option>
+              <option value="excel">Microsoft Excel Workbook (.xls Multi-Sheet)</option>
+              <option value="word">Microsoft Word Document (.doc Dossier)</option>
+              <option value="csv">CSV Data Bundle (.csv UTF-8)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="expDateMode">Date Cutoff / Window</label>
+            <select id="expDateMode" class="form-select" onchange="toggleExportDateMode()">
+              <option value="until_today">Full History Until Today</option>
+              <option value="until_date">Until Specific Cutoff Date</option>
+              <option value="custom_range">Custom Date Window (From – To)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="expDateInputs" style="display:none; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
+          <div id="expStartGroup">
+            <label class="form-label" for="expStartDate">Start Date (From)</label>
+            <input type="date" id="expStartDate" class="form-input form-input-mono" />
+          </div>
+          <div>
+            <label class="form-label" for="expEndDate">Cutoff Date (Until)</label>
+            <input type="date" id="expEndDate" class="form-input form-input-mono" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="form-label" style="margin-bottom:0;">Candidate Scope</label>
+            <label style="font-size:11px; color:var(--accent-cyan); cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+              <input type="checkbox" id="expSelectAllCands" checked onchange="toggleExportAllCandidates(this.checked)" />
+              All Candidates
+            </label>
+          </div>
+          <div id="expCandidateList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:0.4rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.65rem; max-height:130px; overflow-y:auto;">
+            <!-- Populated dynamically from cachedCandidates -->
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Included Report Sections (Custom Data)</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem; font-size:12px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="cohort" checked /> Cohort &amp; Focus Telemetry
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="tasks" checked /> Tasks &amp; Rubric Grades
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="work_logs" checked /> Work Logs &amp; Check-ins
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="tickets" checked /> Support &amp; Escalation Tickets
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="pipeline" checked /> CI / Pull Request Telemetry
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="expSection" value="audit" checked /> Security Audit Trail
+            </label>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeExportModal()">Cancel</button>
+          <button type="submit" id="btnExportSubmit" class="btn btn-primary">Download Report</button>
         </div>
       </form>
     </div>
@@ -3167,8 +3258,242 @@
       }
     }
 
+    function openExportModal() {
+      if (!ADMIN_KEY) { openKeyModal(); return; }
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('expEndDate').value = today;
+      document.getElementById('expStartDate').value = '';
+      document.getElementById('expDateMode').value = 'until_today';
+      toggleExportDateMode();
+
+      const candContainer = document.getElementById('expCandidateList');
+      document.getElementById('expSelectAllCands').checked = true;
+      candContainer.innerHTML = cachedCandidates.map(c => `
+        <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" class="exp-cand-cb" value="${c.id}" checked onchange="syncSelectAllCandsState()" />
+          <span>#${c.id} ${escapeHtml(c.name)}</span>
+        </label>
+      `).join('') || '<span style="font-size:11px; color:var(--text-muted);">No candidates loaded.</span>';
+
+      document.getElementById('exportReportModal').classList.add('open');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportReportModal').classList.remove('open');
+    }
+
+    function toggleExportDateMode() {
+      const mode = document.getElementById('expDateMode').value;
+      const box = document.getElementById('expDateInputs');
+      const startGrp = document.getElementById('expStartGroup');
+      if (mode === 'until_today') {
+        box.style.display = 'none';
+      } else if (mode === 'until_date') {
+        box.style.display = 'grid';
+        startGrp.style.display = 'none';
+      } else {
+        box.style.display = 'grid';
+        startGrp.style.display = 'block';
+      }
+    }
+
+    function toggleExportAllCandidates(checked) {
+      document.querySelectorAll('.exp-cand-cb').forEach(cb => { cb.checked = checked; });
+    }
+
+    function syncSelectAllCandsState() {
+      const all = [...document.querySelectorAll('.exp-cand-cb')];
+      document.getElementById('expSelectAllCands').checked = all.length > 0 && all.every(cb => cb.checked);
+    }
+
+    async function handleExportReportSubmit(e) {
+      e.preventDefault();
+      if (!ADMIN_KEY) { openKeyModal(); return; }
+
+      const format = document.getElementById('expFormat').value;
+      const mode = document.getElementById('expDateMode').value;
+      const report_title = document.getElementById('expReportTitle').value.trim() || 'CyberForge Governance Report';
+
+      let start_date = null;
+      let end_date = null;
+      if (mode === 'until_date') {
+        end_date = document.getElementById('expEndDate').value || new Date().toISOString().slice(0, 10);
+      } else if (mode === 'custom_range') {
+        start_date = document.getElementById('expStartDate').value || null;
+        end_date = document.getElementById('expEndDate').value || new Date().toISOString().slice(0, 10);
+      }
+
+      const selectedCands = [...document.querySelectorAll('.exp-cand-cb:checked')].map(cb => parseInt(cb.value, 10));
+      const candidate_ids = document.getElementById('expSelectAllCands').checked || selectedCands.length === cachedCandidates.length
+        ? 'all'
+        : selectedCands;
+      if (candidate_ids !== 'all' && candidate_ids.length === 0) {
+        alert('Please select at least one candidate or check "All Candidates".');
+        return;
+      }
+
+      const sections = [...document.querySelectorAll('input[name="expSection"]:checked')].map(cb => cb.value);
+      if (sections.length === 0) {
+        alert('Please select at least one report section to include.');
+        return;
+      }
+
+      const btn = document.getElementById('btnExportSubmit');
+      const orig = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = 'Generating...';
+
+      try {
+        const res = await fetch('/api/admin/export/report', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-admin-key': ADMIN_KEY
+          },
+          body: JSON.stringify({
+            format: format === 'pdf' ? 'json' : format,
+            start_date,
+            end_date,
+            candidate_ids,
+            sections,
+            report_title
+          })
+        });
+
+        if (res.status === 401) {
+          openKeyModal();
+          throw new Error('Unauthorized: Invalid or missing Lead Admin Key.');
+        }
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.message || `Export failed (${res.status})`);
+        }
+
+        if (format === 'pdf') {
+          const reportData = await res.json();
+          closeExportModal();
+          renderPdfReportAndPrint(reportData);
+        } else {
+          const blob = await res.blob();
+          const disp = res.headers.get('Content-Disposition') || '';
+          const match = disp.match(/filename="([^"]+)"/);
+          const extMap = { excel: 'xls', word: 'doc', csv: 'csv' };
+          const filename = match ? match[1] : `cyberforge_report_${new Date().toISOString().slice(0, 10)}.${extMap[format] || 'csv'}`;
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+          closeExportModal();
+        }
+      } catch (err) {
+        alert('Report generation failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = orig;
+      }
+    }
+
+    function renderPdfReportAndPrint(reportData) {
+      const renderTable = (title, cols, rows) => {
+        let html = `<div class="sec"><h2>${escapeHtml(title)}</h2><table><thead><tr>`;
+        cols.forEach(c => { html += `<th>${escapeHtml(c)}</th>`; });
+        html += `</tr></thead><tbody>`;
+        if (!rows || rows.length === 0) {
+          html += `<tr><td colspan="${cols.length}" style="text-align:center;color:#666;">No records in selected period.</td></tr>`;
+        } else {
+          rows.forEach(r => {
+            html += `<tr>` + r.map(v => `<td>${escapeHtml(v === null || v === undefined ? '—' : String(v))}</td>`).join('') + `</tr>`;
+          });
+        }
+        html += `</tbody></table></div>`;
+        return html;
+      };
+
+      const m = reportData.meta || {};
+      let body = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(m.title || 'CyberForge Report')}</title><style>
+        @page { size: A4 landscape; margin: 14mm; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #111; font-size: 10px; line-height: 1.4; margin: 0; padding: 12px; }
+        .hdr { border-bottom: 3px solid #b8860b; padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:flex-end; }
+        h1 { font-size: 18px; margin: 0 0 3px 0; color: #090908; }
+        .meta { font-size: 10px; color: #444; }
+        .sec { page-break-inside: avoid; margin-bottom: 16px; }
+        h2 { font-size: 12px; margin: 0 0 6px 0; color: #090908; border-left: 4px solid #b8860b; padding-left: 7px; }
+        table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+        th { background: #141210; color: #fff; text-align: left; padding: 5px 6px; border: 1px solid #333; }
+        td { padding: 4px 6px; border: 1px solid #d1d5db; vertical-align: top; word-break: break-word; }
+        tr:nth-child(even) td { background: #faf7f2; }
+      </style></head><body>`;
+
+      body += `<div class="hdr"><div><h1>${escapeHtml(m.title)}</h1>
+        <div class="meta"><strong>Lead Architect:</strong> Vijay Ukande (MSc Cybersecurity) &nbsp;|&nbsp; <strong>Window:</strong> ${escapeHtml(m.start_date)} to ${escapeHtml(m.end_date)} &nbsp;|&nbsp; <strong>Scope:</strong> ${escapeHtml(m.candidate_scope)}</div></div>
+        <div class="meta" style="text-align:right;">Generated UTC:<br><strong>${escapeHtml(m.generated_at)}</strong></div></div>`;
+
+      if (reportData.cohort) {
+        body += renderTable('Cohort Overview & Focus Telemetry',
+          ['ID', 'Candidate', 'GitHub', 'DO-326A Track', 'Standing', 'Active Hrs', 'Focus %', 'Tasks (Done/Total)', 'Avg Score / Grade'],
+          reportData.cohort.map(r => [r.id, r.name, '@' + r.github_username, r.do326a_track, r.governance_status, r.active_hours, `${r.focus_pct}%`, `${r.completed_tasks}/${r.total_tasks}`, `${r.avg_score} (${r.overall_grade})`])
+        );
+      }
+      if (reportData.tasks) {
+        body += renderTable('Deliverables & Evaluation Rubrics',
+          ['ID', 'Title', 'Candidate', 'Category', 'Status', 'Score', 'Deadline', 'Lead Feedback'],
+          reportData.tasks.map(t => [t.id, t.title, t.candidate_name, t.task_category, t.status, t.score !== null ? `${t.score} (${t.grade || ''})` : 'Unscored', t.deadline, t.review_feedback || '—'])
+        );
+      }
+      if (reportData.work_logs) {
+        body += renderTable('Candidate Work Logs & Checkpoints',
+          ['ID', 'Candidate', 'Type', 'Task #', 'Message', 'Timestamp'],
+          reportData.work_logs.map(w => [w.id, w.candidate_name, w.log_type, w.task_id ?? '—', w.message, w.created_at])
+        );
+      }
+      if (reportData.tickets) {
+        body += renderTable('Support & Escalation Tickets',
+          ['ID', 'Candidate', 'Subject', 'Priority', 'Status', 'Resolution Notes'],
+          reportData.tickets.map(tk => [tk.id, tk.candidate_name, tk.subject, tk.priority, tk.status, tk.admin_notes || 'Pending'])
+        );
+      }
+      if (reportData.pipeline) {
+        body += renderTable('CI & Pull Request Path-Guard Telemetry',
+          ['PR #', 'Contributor', 'Title', 'Target Path', 'SHA', 'Path-Guard', 'CI Status'],
+          reportData.pipeline.map(p => [p.pr_number || 'N/A', p.candidate_name, p.pr_title, p.target_path, p.commit_sha, p.path_guard_status, p.ci_status])
+        );
+      }
+      if (reportData.audit) {
+        body += renderTable('Immutable Security & Compliance Audit Trail',
+          ['ID', 'Timestamp', 'Event Type', 'Actor', 'Metadata'],
+          reportData.audit.map(a => [a.id, a.timestamp, a.event_type, a.actor, a.details || '—'])
+        );
+      }
+      body += `</body></html>`;
+
+      const oldFrame = document.getElementById('pdfPrintFrame');
+      if (oldFrame) oldFrame.remove();
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'pdfPrintFrame';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(body);
+      doc.close();
+      iframe.contentWindow.focus();
+      setTimeout(() => {
+        iframe.contentWindow.print();
+      }, 250);
+    }
+
     function exportCandidatesCSV() {
-      authenticatedDownload('/api/admin/export/candidates-csv', `cyberforge_executive_report_${new Date().toISOString().slice(0, 10)}.csv`);
+      openExportModal();
     }
 
     function triggerDatabaseBackup() {

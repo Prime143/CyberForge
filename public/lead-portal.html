@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CyberForge | Lead Operations Console</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
   <style>
     :root {
       --bg-root: #090908;
@@ -37,13 +40,35 @@
     }
 
     /* Custom Defense-Grade Scrollbars */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg-root); }
-    ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
-    * { scrollbar-width: thin; scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root); }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-root);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(230, 204, 178, 0.18);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(230, 204, 178, 0.32);
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       background-color: var(--bg-root);
       color: var(--text-primary);
@@ -55,8 +80,14 @@
     }
 
     /* Common Components */
-    a { color: var(--accent-blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
 
     .btn {
       display: inline-flex;
@@ -73,6 +104,7 @@
       white-space: nowrap;
       font-family: inherit;
     }
+
     .btn-primary {
       background: var(--accent-blue);
       color: #090908;
@@ -80,28 +112,43 @@
       border-color: var(--accent-gold-bright);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
-    .btn-primary:hover { background: var(--accent-blue-hover); }
+
+    .btn-primary:hover {
+      background: var(--accent-blue-hover);
+    }
+
     .btn-secondary {
       background: var(--bg-surface-elevated);
       color: var(--text-primary);
       border-color: var(--border-strong);
     }
-    .btn-secondary:hover { background: var(--bg-surface-hover); }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface-hover);
+    }
+
     .btn-danger {
       background: transparent;
       color: var(--status-red);
       border-color: var(--border-strong);
     }
-    .btn-danger:hover { background: var(--status-red-bg); border-color: var(--status-red); }
+
+    .btn-danger:hover {
+      background: var(--status-red-bg);
+      border-color: var(--status-red);
+    }
+
     .btn-danger-outline {
       background: transparent;
       color: var(--status-red);
       border: 1px solid rgba(244, 63, 94, 0.35);
     }
+
     .btn-danger-outline:hover {
       background: var(--status-red-bg);
       border-color: var(--status-red);
     }
+
     .status-dot {
       width: 7px;
       height: 7px;
@@ -109,20 +156,43 @@
       display: inline-block;
       flex-shrink: 0;
     }
-    .status-dot.online { background-color: var(--status-green); }
-    .status-dot.offline { background-color: var(--text-muted); }
-    .status-dot.idle { background-color: var(--status-amber); }
-    .status-dot.danger { background-color: var(--status-red); }
-    .status-dot.neutral { background-color: #e6ccb2; }
+
+    .status-dot.online {
+      background-color: var(--status-green);
+    }
+
+    .status-dot.offline {
+      background-color: var(--text-muted);
+    }
+
+    .status-dot.idle {
+      background-color: var(--status-amber);
+    }
+
+    .status-dot.danger {
+      background-color: var(--status-red);
+    }
+
+    .status-dot.neutral {
+      background-color: #e6ccb2;
+    }
+
     .btn-success {
       background: var(--status-green);
       color: #090908;
       font-weight: 600;
       border-color: var(--status-green);
     }
-    .btn-sm { padding: 0.25rem 0.5rem; font-size: 11px; }
 
-    .form-group { margin-bottom: 0.9rem; }
+    .btn-sm {
+      padding: 0.25rem 0.5rem;
+      font-size: 11px;
+    }
+
+    .form-group {
+      margin-bottom: 0.9rem;
+    }
+
     .form-label {
       display: block;
       font-size: 11px;
@@ -130,7 +200,10 @@
       color: var(--text-secondary);
       margin-bottom: 4px;
     }
-    .form-input, .form-select, .form-textarea {
+
+    .form-input,
+    .form-select,
+    .form-textarea {
       width: 100%;
       background: var(--bg-root);
       border: 1px solid var(--border-strong);
@@ -141,11 +214,17 @@
       padding: 0.45rem 0.65rem;
       transition: border-color 0.15s;
     }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
       outline: none;
       border-color: var(--border-focus);
     }
-    .form-input-mono { font-family: var(--font-mono); }
+
+    .form-input-mono {
+      font-family: var(--font-mono);
+    }
 
     .badge {
       display: inline-flex;
@@ -158,16 +237,66 @@
       font-family: var(--font-mono);
       border: 1px solid transparent;
     }
-    .badge-devsecops { background: rgba(220, 38, 38, 0.15); color: #f87171; border-color: rgba(220, 38, 38, 0.3); }
-    .badge-core { background: rgba(230, 204, 178, 0.14); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
-    .badge-junior { background: rgba(255, 255, 255, 0.08); color: #f5efe6; border-color: rgba(230, 204, 178, 0.22); }
-    .badge-online { background: var(--status-green-bg); color: #34d399; border-color: rgba(5, 150, 105, 0.3); }
-    .badge-offline { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
-    .badge-idle { background: var(--status-amber-bg); color: #f2be7e; border-color: rgba(217, 160, 91, 0.35); }
-    .badge-critical { background: var(--status-red-bg); color: #f87171; border-color: var(--status-red); }
-    .badge-high { background: var(--status-amber-bg); color: #f2be7e; border-color: var(--status-amber); }
-    .badge-medium { background: rgba(230, 204, 178, 0.12); color: #e6ccb2; border-color: var(--border-strong); }
-    .badge-low { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
+
+    .badge-devsecops {
+      background: rgba(220, 38, 38, 0.15);
+      color: #f87171;
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+
+    .badge-core {
+      background: rgba(230, 204, 178, 0.14);
+      color: #e6ccb2;
+      border-color: rgba(230, 204, 178, 0.32);
+    }
+
+    .badge-junior {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5efe6;
+      border-color: rgba(230, 204, 178, 0.22);
+    }
+
+    .badge-online {
+      background: var(--status-green-bg);
+      color: #34d399;
+      border-color: rgba(5, 150, 105, 0.3);
+    }
+
+    .badge-offline {
+      background: rgba(255, 255, 255, 0.06);
+      color: #b5ada2;
+      border-color: var(--border-strong);
+    }
+
+    .badge-idle {
+      background: var(--status-amber-bg);
+      color: #f2be7e;
+      border-color: rgba(217, 160, 91, 0.35);
+    }
+
+    .badge-critical {
+      background: var(--status-red-bg);
+      color: #f87171;
+      border-color: var(--status-red);
+    }
+
+    .badge-high {
+      background: var(--status-amber-bg);
+      color: #f2be7e;
+      border-color: var(--status-amber);
+    }
+
+    .badge-medium {
+      background: rgba(230, 204, 178, 0.12);
+      color: #e6ccb2;
+      border-color: var(--border-strong);
+    }
+
+    .badge-low {
+      background: rgba(255, 255, 255, 0.06);
+      color: #b5ada2;
+      border-color: var(--border-strong);
+    }
 
     /* Tables */
     .table-container {
@@ -176,11 +305,13 @@
       overflow-x: auto;
       background: var(--bg-surface);
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
     }
+
     th {
       background: var(--bg-surface-elevated);
       color: var(--text-secondary);
@@ -189,14 +320,21 @@
       padding: 8px 12px;
       border-bottom: 1px solid var(--border-strong);
     }
+
     td {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border-subtle);
       color: var(--text-primary);
       vertical-align: middle;
     }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: var(--bg-surface-hover); }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: var(--bg-surface-hover);
+    }
 
     /* Telemetry Horizontal Stacked Bar */
     .telemetry-bar-container {
@@ -208,9 +346,18 @@
       display: flex;
       margin-top: 4px;
     }
-    .bar-seg-ws { background: #e6ccb2; }
-    .bar-seg-ext { background: #059669; }
-    .bar-seg-idle { background: #d97706; }
+
+    .bar-seg-ws {
+      background: #e6ccb2;
+    }
+
+    .bar-seg-ext {
+      background: #059669;
+    }
+
+    .bar-seg-idle {
+      background: #d97706;
+    }
 
     /* Header & System Strip */
     .lead-header {
@@ -220,6 +367,7 @@
       top: 0;
       z-index: 50;
     }
+
     .header-primary-row {
       padding: 0.75rem 1.5rem;
       display: flex;
@@ -229,6 +377,7 @@
       gap: 1rem;
       border-bottom: 1px solid var(--border-subtle);
     }
+
     .header-system-strip {
       padding: 0.4rem 1.5rem;
       background: var(--bg-root);
@@ -241,11 +390,13 @@
       color: var(--text-secondary);
       font-family: var(--font-mono);
     }
+
     .sys-indicator {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
     }
+
     .sys-dot {
       width: 6px;
       height: 6px;
@@ -260,6 +411,7 @@
       gap: 1rem;
       margin-bottom: 1.25rem;
     }
+
     .kpi-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -267,11 +419,13 @@
       border-radius: 4px;
       padding: 1rem 1.25rem;
     }
+
     .kpi-label {
       font-size: 11px;
       font-weight: 500;
       color: var(--text-secondary);
     }
+
     .kpi-value {
       font-size: 22px;
       font-weight: 700;
@@ -295,6 +449,7 @@
       border-bottom: 1px solid var(--border-strong);
       margin-bottom: 1.25rem;
     }
+
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -310,7 +465,12 @@
       border-radius: 4px 4px 0 0;
       font-family: inherit;
     }
-    .tab-btn:hover { color: var(--text-primary); background: var(--bg-surface-elevated); }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+
     .tab-btn.active {
       color: var(--accent-gold-bright);
       background: var(--bg-surface);
@@ -319,6 +479,7 @@
       border-bottom: 1px solid var(--bg-surface);
       margin-bottom: -1px;
     }
+
     .tab-counter {
       background: var(--bg-surface-elevated);
       color: var(--text-secondary);
@@ -336,6 +497,7 @@
       padding: 1.25rem;
       margin-bottom: 1.25rem;
     }
+
     .panel-header {
       display: flex;
       justify-content: space-between;
@@ -344,6 +506,7 @@
       padding-bottom: 0.75rem;
       margin-bottom: 1rem;
     }
+
     .panel-title {
       font-size: 13px;
       font-weight: 600;
@@ -358,6 +521,7 @@
       gap: 0.5rem;
       margin-bottom: 1rem;
     }
+
     .filter-btn {
       background: var(--bg-surface-elevated);
       border: 1px solid var(--border-strong);
@@ -368,6 +532,7 @@
       border-radius: 3px;
       cursor: pointer;
     }
+
     .filter-btn.active {
       background: var(--accent-blue);
       border-color: var(--accent-blue);
@@ -382,6 +547,7 @@
       gap: 1rem;
       margin-bottom: 1.5rem;
     }
+
     .cohort-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -394,10 +560,25 @@
       transition: border-color 0.15s, box-shadow 0.15s;
       border-left: 3px solid var(--status-green);
     }
-    .cohort-card.status-active { border-left-color: var(--status-green); }
-    .cohort-card.status-neutral { border-left-color: #e6ccb2; background: rgba(230, 204, 178, 0.04); }
-    .cohort-card.status-adverse { border-left-color: var(--status-red); background: rgba(220, 38, 38, 0.04); }
-    .cohort-card:hover { border-color: var(--border-strong); background: var(--bg-surface-elevated); }
+
+    .cohort-card.status-active {
+      border-left-color: var(--status-green);
+    }
+
+    .cohort-card.status-neutral {
+      border-left-color: #e6ccb2;
+      background: rgba(230, 204, 178, 0.04);
+    }
+
+    .cohort-card.status-adverse {
+      border-left-color: var(--status-red);
+      background: rgba(220, 38, 38, 0.04);
+    }
+
+    .cohort-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-elevated);
+    }
 
     .failsafe-grid {
       display: grid;
@@ -405,6 +586,7 @@
       gap: 1rem;
       margin-bottom: 1.5rem;
     }
+
     .failsafe-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
@@ -416,6 +598,7 @@
       gap: 0.85rem;
       border-left: 3px solid #e6ccb2;
     }
+
     .failsafe-card.deployed {
       border-left-color: var(--status-amber);
       border-color: rgba(217, 160, 91, 0.4);
@@ -445,7 +628,11 @@
       z-index: 100;
       padding: 1rem;
     }
-    .modal-overlay.open { display: flex; }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
     .modal-box {
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
@@ -457,6 +644,7 @@
       overflow-y: auto;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
@@ -465,6 +653,7 @@
       padding-bottom: 0.75rem;
       margin-bottom: 1.25rem;
     }
+
     .modal-title {
       font-size: 14px;
       font-weight: 700;
@@ -473,33 +662,98 @@
 
     /* Fluid Layout & Universal Screen Size Adaptability */
     @media (max-width: 1200px) {
-      .cohort-grid { grid-template-columns: repeat(2, 1fr); }
-      .failsafe-grid { grid-template-columns: repeat(2, 1fr); }
+      .cohort-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .failsafe-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
+
     @media (max-width: 900px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
+
     @media (max-width: 768px) {
-      .lead-container { padding: 0.75rem; }
-      .header-primary-row { padding: 0.75rem 1rem; flex-direction: column; align-items: stretch; gap: 0.75rem; }
-      .header-system-strip { padding: 0.5rem 1rem; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
-      .cohort-grid { grid-template-columns: 1fr; }
-      .failsafe-grid { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-      .kpi-card { padding: 0.75rem; }
-      .kpi-value { font-size: 18px; }
-      .panel { padding: 0.85rem; }
-      .tab-bar { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-      .tab-bar::-webkit-scrollbar { display: none; }
-      .modal-box { width: 95vw !important; max-width: 95vw !important; padding: 1rem; }
+      .lead-container {
+        padding: 0.75rem;
+      }
+
+      .header-primary-row {
+        padding: 0.75rem 1rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+      }
+
+      .header-system-strip {
+        padding: 0.5rem 1rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35rem;
+      }
+
+      .cohort-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .failsafe-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+
+      .kpi-card {
+        padding: 0.75rem;
+      }
+
+      .kpi-value {
+        font-size: 18px;
+      }
+
+      .panel {
+        padding: 0.85rem;
+      }
+
+      .tab-bar {
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+      }
+
+      .tab-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .modal-box {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        padding: 1rem;
+      }
     }
+
     @media (max-width: 480px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-      .header-primary-row div { flex-wrap: wrap; }
-      .filter-bar { flex-wrap: wrap; }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header-primary-row div {
+        flex-wrap: wrap;
+      }
+
+      .filter-bar {
+        flex-wrap: wrap;
+      }
     }
   </style>
 </head>
+
 <body>
 
   <!-- ======================================================================
@@ -509,13 +763,15 @@
     <div class="header-primary-row">
       <div style="display:flex; align-items:center; gap:0.75rem;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
-          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
+          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37"
+            stroke-width="1.6" />
+          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2" />
         </svg>
         <span style="font-size:15px; font-weight:700; color:var(--text-primary); letter-spacing:0.02em;">
           CyberForge Operations Console
         </span>
-        <span style="color:var(--text-muted); font-size:12px; font-family:var(--font-mono); border-left:1px solid var(--border-strong); padding-left:0.75rem;">
+        <span
+          style="color:var(--text-muted); font-size:12px; font-family:var(--font-mono); border-left:1px solid var(--border-strong); padding-left:0.75rem;">
           Lead Governance Hub
         </span>
       </div>
@@ -536,7 +792,8 @@
         <button class="btn btn-secondary btn-sm" onclick="openCandidateModal()">
           Provision Candidate
         </button>
-        <button class="btn btn-danger btn-sm" onclick="handleAdminLogout()" title="Lock Lead Console & Clear Session Key">
+        <button class="btn btn-danger btn-sm" onclick="handleAdminLogout()"
+          title="Lock Lead Console & Clear Session Key">
           Log Out
         </button>
       </div>
@@ -554,7 +811,8 @@
         </span>
         <span style="display:inline-flex; align-items:center; gap:0.4rem;">
           Governance Daemon: <span style="color:var(--status-green);">Sweeper 60s Active</span>
-          <button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="triggerSweeper()" id="btnSweeper">Run Sweep</button>
+          <button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="triggerSweeper()"
+            id="btnSweeper">Run Sweep</button>
         </span>
         <span>
           Engine: <span style="color:var(--text-primary);">SQLite WAL (FK: ON)</span>
@@ -617,15 +875,17 @@
          TAB 1: DO-326A COHORT MATRIX (LEAD ARCHITECT CONTROL PLANE)
          ==================================================================== -->
     <section id="leadPaneCohort">
-      
+
       <!-- Cohort Matrix Top Banner -->
-      <div style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div
+        style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
         <div>
           <div style="font-size:12px; font-weight:600; color:var(--text-primary);">
             RTCA DO-326A Airworthiness Governance Cohort
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-            Mission-critical aerospace software engineering proving ground. Standardized "Fork and PR" local git workflow with automated CI telemetry and Lead Golden Master failsafe.
+            Mission-critical aerospace software engineering proving ground. Standardized "Fork and PR" local git
+            workflow with automated CI telemetry and Lead Golden Master failsafe.
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -648,7 +908,8 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Cohort Operational Telemetry & Governance Registry</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Continuous heartbeat, token entropy score, and HR standing audit</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Continuous heartbeat, token entropy
+              score, and HR standing audit</div>
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
             <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
@@ -691,19 +952,24 @@
          TAB 2: FAILSAFE PROTOCOL & SHADOW CODEBASE
          ==================================================================== -->
     <section id="leadPaneFailsafe" style="display:none;">
-      
+
       <!-- Failsafe Architecture Banner -->
-      <div style="background:rgba(230, 204, 178, 0.05); border:1px solid rgba(230, 204, 178, 0.25); border-left:4px solid var(--accent-blue); border-radius:4px; padding:1rem 1.25rem; margin-bottom:1.25rem;">
+      <div
+        style="background:rgba(230, 204, 178, 0.05); border:1px solid rgba(230, 204, 178, 0.25); border-left:4px solid var(--accent-blue); border-radius:4px; padding:1rem 1.25rem; margin-bottom:1.25rem;">
         <div style="font-weight:700; font-size:13px; color:#e6ccb2;">
           Lead Golden Master Shadow Codebase (DO-326A Section 6.2 Contingency Protocol)
         </div>
         <div style="font-size:12px; color:var(--text-secondary); margin-top:4px; line-height:1.6;">
-          To guarantee zero-downtime flight certification timelines, each candidate's module is paired with a verified <strong>Golden Master codebase</strong>. If a candidate initiates a Voluntary Exit (Neutral Log) or is decommissioned for unannounced departure (Adverse Log), the Lead Backfill engages instantly. The CI pipeline continues passing with zero dependency blockage for the remaining candidates.
+          To guarantee zero-downtime flight certification timelines, each candidate's module is paired with a verified
+          <strong>Golden Master codebase</strong>. If a candidate initiates a Voluntary Exit (Neutral Log) or is
+          decommissioned for unannounced departure (Adverse Log), the Lead Backfill engages instantly. The CI pipeline
+          continues passing with zero dependency blockage for the remaining candidates.
         </div>
       </div>
 
       <!-- Shadow Modules Metric Bar -->
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem; margin-bottom:1.25rem;">
+      <div
+        style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem; margin-bottom:1.25rem;">
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Golden Master Modules</div>
           <div class="kpi-value" style="font-size:18px;">6 Configured</div>
@@ -732,15 +998,17 @@
          TAB 3: CI/CD PIPELINE TELEMETRY & PATH-GUARDS
          ==================================================================== -->
     <section id="leadPanePipeline" style="display:none;">
-      
+
       <!-- Pipeline Governance Banner -->
-      <div style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div
+        style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
         <div>
           <div style="font-size:12px; font-weight:600; color:var(--text-primary);">
             GitHub Actions CI & DO-326A Path-Guard Telemetry
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-            Automated verification ensuring PR contributions strictly respect module boundaries (e.g., Cryptography PRs cannot modify Kinematics code).
+            Automated verification ensuring PR contributions strictly respect module boundaries (e.g., Cryptography PRs
+            cannot modify Kinematics code).
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -757,7 +1025,8 @@
       <div class="panel">
         <div class="panel-header">
           <span class="panel-title">Live Pull Request & Path-Guard Stream</span>
-          <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">Ingress Webhook: POST /api/webhooks/github</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">Ingress Webhook: POST
+            /api/webhooks/github</span>
         </div>
 
         <div class="table-container">
@@ -794,18 +1063,24 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Sprint Task Queue</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Deploy and track engineering deliverables across the candidate fleet</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Deploy and track engineering
+              deliverables across the candidate fleet</div>
           </div>
           <div style="display:flex; gap:0.5rem; align-items:center;">
             <div class="filter-bar" style="margin-bottom:0;">
               <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
               <button class="filter-btn active" id="taskFilterAll" onclick="filterTasks('all', this)">All</button>
-              <button class="filter-btn" id="taskFilterSubmitted" onclick="filterTasks('submitted', this)">Review Required</button>
-              <button class="filter-btn" id="taskFilterInProgress" onclick="filterTasks('in_progress', this)">In Progress</button>
-              <button class="filter-btn" id="taskFilterCompleted" onclick="filterTasks('completed', this)">Completed</button>
+              <button class="filter-btn" id="taskFilterSubmitted" onclick="filterTasks('submitted', this)">Review
+                Required</button>
+              <button class="filter-btn" id="taskFilterInProgress" onclick="filterTasks('in_progress', this)">In
+                Progress</button>
+              <button class="filter-btn" id="taskFilterCompleted"
+                onclick="filterTasks('completed', this)">Completed</button>
               <button class="filter-btn" id="taskFilterOverdue" onclick="filterTasks('overdue', this)">Overdue</button>
-              <button class="filter-btn" id="taskFilterUnassigned" onclick="filterTasks('unassigned', this)">Unassigned (Vacant)</button>
-              <button class="filter-btn" id="taskFilterArchived" onclick="filterTasks('archived', this)">Archived History</button>
+              <button class="filter-btn" id="taskFilterUnassigned" onclick="filterTasks('unassigned', this)">Unassigned
+                (Vacant)</button>
+              <button class="filter-btn" id="taskFilterArchived" onclick="filterTasks('archived', this)">Archived
+                History</button>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openCreateTaskModal()">
               + Assign Task
@@ -847,13 +1122,16 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Technical Blocker Triage Queue</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Respond with architectural guidance or troubleshooting steps</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Respond with architectural guidance or
+              troubleshooting steps</div>
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
             <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
             <button class="filter-btn active" id="ticketFilterAll" onclick="filterTickets('all', this)">All</button>
-            <button class="filter-btn" id="ticketFilterActive" onclick="filterTickets('active', this)">Active / Open</button>
-            <button class="filter-btn" id="ticketFilterResolved" onclick="filterTickets('resolved', this)">Resolved History</button>
+            <button class="filter-btn" id="ticketFilterActive" onclick="filterTickets('active', this)">Active /
+              Open</button>
+            <button class="filter-btn" id="ticketFilterResolved" onclick="filterTickets('resolved', this)">Resolved
+              History</button>
           </div>
         </div>
 
@@ -886,14 +1164,16 @@
          TAB 4: TELEMETRY & COMPLIANCE AUDIT
          ==================================================================== -->
     <section id="leadPaneAudit" style="display:none;">
-      
+
       <!-- Cohort Broadcast Strip -->
       <div class="panel" style="background:var(--bg-surface-elevated); margin-bottom:1.5rem;">
         <div class="panel-header">
           <span class="panel-title">Dispatch System Announcement / Operational Broadcast</span>
-          <span style="font-size:11px; color:var(--text-muted);">Delivers instant notifications to active candidate workstation HUDs</span>
+          <span style="font-size:11px; color:var(--text-muted);">Delivers instant notifications to active candidate
+            workstation HUDs</span>
         </div>
-        <form onsubmit="handleBroadcast(event)" style="display:grid; grid-template-columns: 2fr 1fr 1fr 120px; gap:0.75rem;">
+        <form onsubmit="handleBroadcast(event)"
+          style="display:grid; grid-template-columns: 2fr 1fr 1fr 120px; gap:0.75rem;">
           <div>
             <label class="form-label">Broadcast Title</label>
             <input type="text" id="bcastTitle" class="form-input" placeholder="" required />
@@ -930,7 +1210,8 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Real-Time Fleet Work Stream</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Live feed of candidate milestone checkpoints, commit SHAs, and proof-of-work</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Live feed of candidate milestone
+              checkpoints, commit SHAs, and proof-of-work</div>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="loadWorkStream()">Refresh Stream</button>
         </div>
@@ -961,7 +1242,9 @@
         <div class="panel-header">
           <span class="panel-title">Immutable System & Compliance Audit Trail</span>
           <div style="display:flex; gap:0.5rem; align-items:center;">
-            <input type="text" id="auditSearchInput" class="form-input form-input-mono" placeholder="Filter audit trail..." style="width:220px; padding:0.25rem 0.5rem; font-size:11px;" oninput="filterAuditTrail()" />
+            <input type="text" id="auditSearchInput" class="form-input form-input-mono"
+              placeholder="Filter audit trail..." style="width:220px; padding:0.25rem 0.5rem; font-size:11px;"
+              oninput="filterAuditTrail()" />
             <button class="btn btn-secondary btn-sm" onclick="loadAuditTrail()">Refresh Audit Log</button>
           </div>
         </div>
@@ -1041,18 +1324,24 @@
         </div>
 
         <!-- Task File Attachment -->
-        <div class="form-group" style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
+        <div class="form-group"
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
           <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
             <span>Attach Specification File / Asset (PDF, ZIP, DOCX, TXT, MD, Images up to 10MB)</span>
             <span style="font-size:10px; color:var(--text-muted); text-transform:none;">Optional</span>
           </label>
           <input type="file" id="taskFileInput" class="form-input" onchange="handleTaskFileSelected(event)" />
-          <div id="taskFilePreview" style="display:none; margin-top:6px; padding:4px 8px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:3px; align-items:center; justify-content:space-between;">
-            <span id="taskFileNameSize" style="font-family:var(--font-mono); font-size:11px; color:var(--accent-blue);"></span>
-            <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="clearTaskFile()">✕ Remove</button>
+          <div id="taskFilePreview"
+            style="display:none; margin-top:6px; padding:4px 8px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:3px; align-items:center; justify-content:space-between;">
+            <span id="taskFileNameSize"
+              style="font-family:var(--font-mono); font-size:11px; color:var(--accent-blue);"></span>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;"
+              onclick="clearTaskFile()">✕ Remove</button>
           </div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Or specify an external specification document / repository file URL:</div>
-          <input type="url" id="taskFileUrl" class="form-input form-input-mono" placeholder="" style="margin-top:2px;" />
+          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Or specify an external specification
+            document / repository file URL:</div>
+          <input type="url" id="taskFileUrl" class="form-input form-input-mono" placeholder=""
+            style="margin-top:2px;" />
         </div>
 
         <div class="form-group">
@@ -1080,7 +1369,9 @@
         <input type="hidden" id="reassignTaskId" />
         <div class="form-group">
           <label class="form-label">Deliverable Specification</label>
-          <div id="reassignTaskTitle" style="font-size:13px; font-weight:700; color:var(--text-primary); font-family:var(--font-mono); background:var(--bg-root); padding:0.6rem 0.75rem; border:1px solid var(--border-subtle); border-radius:4px;"></div>
+          <div id="reassignTaskTitle"
+            style="font-size:13px; font-weight:700; color:var(--text-primary); font-family:var(--font-mono); background:var(--bg-root); padding:0.6rem 0.75rem; border:1px solid var(--border-subtle); border-radius:4px;">
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Assignee Target Candidate</label>
@@ -1110,10 +1401,13 @@
       <form onsubmit="handleReviewSubmit(event)">
         <input type="hidden" id="reviewTaskId" />
 
-        <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+        <div
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
           <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Artifact submission URL:</div>
-          <div id="reviewArtifactUrl" style="font-family:var(--font-mono); font-size:12px; margin-top:2px; word-break:break-all;"></div>
-          <div style="font-size:11px; color:var(--text-muted); font-weight:500; margin-top:0.6rem;">Candidate remarks:</div>
+          <div id="reviewArtifactUrl"
+            style="font-family:var(--font-mono); font-size:12px; margin-top:2px; word-break:break-all;"></div>
+          <div style="font-size:11px; color:var(--text-muted); font-weight:500; margin-top:0.6rem;">Candidate remarks:
+          </div>
           <div id="reviewCandidateNotes" style="font-size:12px; color:var(--text-secondary); margin-top:2px;"></div>
         </div>
 
@@ -1129,7 +1423,8 @@
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
               <label class="form-label">Overall Score (0-100)</label>
-              <input type="number" id="reviewScore" class="form-input form-input-mono" min="0" max="100" placeholder="" required />
+              <input type="number" id="reviewScore" class="form-input form-input-mono" min="0" max="100" placeholder=""
+                required />
             </div>
             <div>
               <label class="form-label">Letter Grade (Auto)</label>
@@ -1143,26 +1438,31 @@
           <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.5rem; margin-bottom:1rem;">
             <div>
               <label class="form-label" style="font-size:10px;">Arch & Security</label>
-              <input type="number" id="rubricSecurity" class="form-input form-input-mono" min="0" max="25" placeholder="" oninput="autoSumScore()" />
+              <input type="number" id="rubricSecurity" class="form-input form-input-mono" min="0" max="25"
+                placeholder="" oninput="autoSumScore()" />
             </div>
             <div>
               <label class="form-label" style="font-size:10px;">Implementation</label>
-              <input type="number" id="rubricQuality" class="form-input form-input-mono" min="0" max="25" placeholder="" oninput="autoSumScore()" />
+              <input type="number" id="rubricQuality" class="form-input form-input-mono" min="0" max="25" placeholder=""
+                oninput="autoSumScore()" />
             </div>
             <div>
               <label class="form-label" style="font-size:10px;">Docs & Tests</label>
-              <input type="number" id="rubricArch" class="form-input form-input-mono" min="0" max="25" placeholder="" oninput="autoSumScore()" />
+              <input type="number" id="rubricArch" class="form-input form-input-mono" min="0" max="25" placeholder=""
+                oninput="autoSumScore()" />
             </div>
             <div>
               <label class="form-label" style="font-size:10px;">Resilience</label>
-              <input type="number" id="rubricTime" class="form-input form-input-mono" min="0" max="25" placeholder="" oninput="autoSumScore()" />
+              <input type="number" id="rubricTime" class="form-input form-input-mono" min="0" max="25" placeholder=""
+                oninput="autoSumScore()" />
             </div>
           </div>
         </div>
 
         <div class="form-group">
           <label class="form-label">Lead Technical Feedback & Recommendation</label>
-          <textarea id="reviewFeedback" class="form-textarea form-input-mono" rows="3" placeholder="" required></textarea>
+          <textarea id="reviewFeedback" class="form-textarea form-input-mono" rows="3" placeholder=""
+            required></textarea>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
@@ -1215,11 +1515,13 @@
         </div>
         <div id="promoteCustomGroup" class="form-group" style="display:none;">
           <label class="form-label">Custom Position Title</label>
-          <input type="text" id="promoteCustomRole" class="form-input" placeholder="e.g. Avionics Protocol Specialist" />
+          <input type="text" id="promoteCustomRole" class="form-input"
+            placeholder="e.g. Avionics Protocol Specialist" />
         </div>
         <div class="form-group">
           <label class="form-label">Promotion / Demotion Evaluation Remarks</label>
-          <textarea id="promoteReason" class="form-textarea" rows="3" placeholder="Provide formal engineering justification for this position transition..." required></textarea>
+          <textarea id="promoteReason" class="form-textarea" rows="3"
+            placeholder="Provide formal engineering justification for this position transition..." required></textarea>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
           <button type="button" class="btn btn-secondary" onclick="closePromoteModal()">Cancel</button>
@@ -1282,26 +1584,32 @@
         <button class="btn btn-secondary btn-sm" onclick="closeManageTokenModal()">✕</button>
       </div>
       <input type="hidden" id="manageTokenCandId" />
-      <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+      <div
+        style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
           <div style="font-weight:700; font-size:13px; color:var(--text-primary);" id="manageTokenCandName"></div>
           <span id="manageTokenTypeBadge" class="badge"></span>
         </div>
         <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Active access key:</div>
         <div style="display:flex; align-items:center; gap:0.5rem; margin-top:4px;">
-          <input type="password" id="manageTokenPlaintext" class="form-input form-input-mono" readonly style="font-size:12px; background:var(--bg-surface-elevated);" />
+          <input type="password" id="manageTokenPlaintext" class="form-input form-input-mono" readonly
+            style="font-size:12px; background:var(--bg-surface-elevated);" />
           <button type="button" class="btn btn-secondary btn-sm" onclick="toggleManageTokenMask()">Reveal</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="copyManageToken()">Copy</button>
         </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:0.6rem; font-size:11px;">
+        <div
+          style="display:flex; align-items:center; justify-content:space-between; margin-top:0.6rem; font-size:11px;">
           <span style="color:var(--text-muted);">Security Rating:</span>
           <span id="manageTokenEntropyBadge" class="badge"></span>
         </div>
-        <div id="manageTokenResetAlert" style="display:none; margin-top:0.75rem; padding:0.5rem; background:var(--status-amber-bg); border:1px solid var(--status-amber); border-radius:3px; font-size:11px; color:#fbbf24;"></div>
+        <div id="manageTokenResetAlert"
+          style="display:none; margin-top:0.75rem; padding:0.5rem; background:var(--status-amber-bg); border:1px solid var(--status-amber); border-radius:3px; font-size:11px; color:#fbbf24;">
+        </div>
       </div>
 
       <div style="font-size:12px; color:var(--text-secondary); margin-bottom:1rem; line-height:1.5;">
-        <strong>Governance Actions:</strong> Choose whether to allow the candidate to configure their own custom token on their workstation, or immediately generate a fresh cryptographic default token.
+        <strong>Governance Actions:</strong> Choose whether to allow the candidate to configure their own custom token
+        on their workstation, or immediately generate a fresh cryptographic default token.
       </div>
 
       <div style="display:flex; flex-direction:column; gap:0.6rem;">
@@ -1328,8 +1636,10 @@
         <div class="modal-title" id="candHistoryTitle">Candidate Telemetry & Lifetime Records</div>
         <button class="btn btn-secondary btn-sm" onclick="closeCandidateHistoryModal()">✕</button>
       </div>
-      <div id="candHistorySummary" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.6rem; margin-bottom:1rem;"></div>
-      <div class="panel-title" style="margin-bottom:0.5rem; font-size:12px;">Chronological Work Logs & Commit Checkpoints</div>
+      <div id="candHistorySummary"
+        style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.6rem; margin-bottom:1rem;"></div>
+      <div class="panel-title" style="margin-bottom:0.5rem; font-size:12px;">Chronological Work Logs & Commit
+        Checkpoints</div>
       <div class="table-container" style="max-height:300px; overflow-y:auto;">
         <table>
           <thead>
@@ -1340,7 +1650,10 @@
             </tr>
           </thead>
           <tbody id="candHistoryTableBody">
-            <tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading historical records...</td></tr>
+            <tr>
+              <td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading historical
+                records...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1361,29 +1674,37 @@
       </div>
       <form onsubmit="handleGovernanceSubmit(event)">
         <input type="hidden" id="govCandId" />
-        
-        <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+
+        <div
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="font-size:13px; font-weight:700; color:var(--text-primary);" id="govCandName">Candidate Name</div>
+            <div style="font-size:13px; font-weight:700; color:var(--text-primary);" id="govCandName">Candidate Name
+            </div>
             <span id="govCurrentStatusBadge" class="badge"></span>
           </div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:3px;" id="govCandTrack">Assigned Track: ...</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:3px;" id="govCandTrack">Assigned Track: ...
+          </div>
         </div>
 
         <div class="form-group">
           <label class="form-label">Update Governance Standing</label>
           <select id="govNewStatus" class="form-select" onchange="toggleGovNotice()" required>
             <option value="active">● Active Proving Ground (DO-326A In Good Standing)</option>
-            <option value="neutral_exit">◌ Voluntary Exit Protocol (Honorable Neutral Log - Engages Shadow Backfill)</option>
-            <option value="adverse_log">✕ Disciplinary / Ghosting Breach (Adverse Log - Engages Shadow Backfill)</option>
+            <option value="neutral_exit">◌ Voluntary Exit Protocol (Honorable Neutral Log - Engages Shadow Backfill)
+            </option>
+            <option value="adverse_log">✕ Disciplinary / Ghosting Breach (Adverse Log - Engages Shadow Backfill)
+            </option>
           </select>
         </div>
 
-        <div id="govNoticeBox" style="font-size:11px; padding:0.6rem; border-radius:3px; margin-bottom:1rem; display:none;"></div>
+        <div id="govNoticeBox"
+          style="font-size:11px; padding:0.6rem; border-radius:3px; margin-bottom:1rem; display:none;"></div>
 
         <div class="form-group">
           <label class="form-label">Commendation or Disciplinary Record Notes</label>
-          <textarea id="govNotes" class="form-textarea form-input-mono" rows="3" placeholder="Enter formal governance remarks (recorded permanently in the immutable audit log)..." required></textarea>
+          <textarea id="govNotes" class="form-textarea form-input-mono" rows="3"
+            placeholder="Enter formal governance remarks (recorded permanently in the immutable audit log)..."
+            required></textarea>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
@@ -1406,7 +1727,8 @@
       <form onsubmit="handleExportReportSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="expReportTitle">Report Title</label>
-          <input type="text" id="expReportTitle" class="form-input" value="CyberForge Swarm-Sec Governance Report" required />
+          <input type="text" id="expReportTitle" class="form-input" value="CyberForge Swarm-Sec Governance Report"
+            required />
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
@@ -1429,7 +1751,8 @@
           </div>
         </div>
 
-        <div id="expDateInputs" style="display:none; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
+        <div id="expDateInputs"
+          style="display:none; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
           <div id="expStartGroup">
             <label class="form-label" for="expStartDate">Start Date (From)</label>
             <input type="date" id="expStartDate" class="form-input form-input-mono" />
@@ -1443,19 +1766,23 @@
         <div class="form-group">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <label class="form-label" style="margin-bottom:0;">Candidate Scope</label>
-            <label style="font-size:11px; color:var(--accent-cyan); cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
-              <input type="checkbox" id="expSelectAllCands" checked onchange="toggleExportAllCandidates(this.checked)" />
+            <label
+              style="font-size:11px; color:var(--accent-cyan); cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+              <input type="checkbox" id="expSelectAllCands" checked
+                onchange="toggleExportAllCandidates(this.checked)" />
               All Candidates
             </label>
           </div>
-          <div id="expCandidateList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:0.4rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.65rem; max-height:130px; overflow-y:auto;">
+          <div id="expCandidateList"
+            style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:0.4rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.65rem; max-height:130px; overflow-y:auto;">
             <!-- Populated dynamically from cachedCandidates -->
           </div>
         </div>
 
         <div class="form-group">
           <label class="form-label">Included Report Sections (Custom Data)</label>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem; font-size:12px;">
+          <div
+            style="display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem; font-size:12px;">
             <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" name="expSection" value="cohort" checked /> Cohort &amp; Focus Telemetry
             </label>
@@ -1497,16 +1824,21 @@
       <form onsubmit="handleResolveTicket(event)">
         <input type="hidden" id="resolveTicketId" />
 
-        <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+        <div
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-            <div style="font-size:12px; font-weight:700; color:var(--text-primary);" id="resolveTicketCandidate">Candidate</div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-primary);" id="resolveTicketCandidate">
+              Candidate</div>
             <div style="display:flex; gap:0.4rem;">
               <span id="resolveTicketCategory" class="badge badge-medium">technical</span>
               <span id="resolveTicketPriority" class="badge badge-high">medium</span>
             </div>
           </div>
-          <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:0.35rem;" id="resolveTicketSubject">Subject</div>
-          <div style="font-size:11px; color:var(--text-secondary); max-height:140px; overflow-y:auto; font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px;" id="resolveTicketDesc">Description</div>
+          <div style="font-size:13px; font-weight:600; color:var(--text-primary); margin-bottom:0.35rem;"
+            id="resolveTicketSubject">Subject</div>
+          <div
+            style="font-size:11px; color:var(--text-secondary); max-height:140px; overflow-y:auto; font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px;"
+            id="resolveTicketDesc">Description</div>
         </div>
 
         <div class="form-group">
@@ -1740,7 +2072,7 @@
         const hrs = Math.floor(uptime / 3600);
         const mins = Math.floor((uptime % 3600) / 60);
         document.getElementById('sysUptime').innerText = `${hrs}h ${mins}m`;
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function loadCandidates() {
@@ -1800,7 +2132,7 @@
         }
 
         const failsafeActive = c.failsafe_active === 1;
-        const failsafeBadge = failsafeActive 
+        const failsafeBadge = failsafeActive
           ? '<span class="badge badge-high" style="font-size:10px;">Lead Backfill Active</span>'
           : '<span class="badge badge-online" style="font-size:10px;">Assignee Primary</span>';
 
@@ -1832,8 +2164,8 @@
                 </div>
                 <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">
                   GitHub: ${c.github_username && c.github_username !== 'PENDING_GITHUB_HANDLE'
-                    ? `<a href="https://github.com/${escapeHtml(c.github_username)}" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono); color:var(--text-primary); text-decoration:none;">@${escapeHtml(c.github_username)}</a>`
-                    : `<span style="font-family:var(--font-mono); color:var(--status-amber);">${escapeHtml(c.github_username || 'PENDING_GITHUB_HANDLE')}</span>`}
+            ? `<a href="https://github.com/${escapeHtml(c.github_username)}" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono); color:var(--text-primary); text-decoration:none;">@${escapeHtml(c.github_username)}</a>`
+            : `<span style="font-family:var(--font-mono); color:var(--status-amber);">${escapeHtml(c.github_username || 'PENDING_GITHUB_HANDLE')}</span>`}
                 </div>
               </div>
 
@@ -2249,7 +2581,7 @@
       document.getElementById('govCandId').value = c.id;
       document.getElementById('govCandName').innerText = `${c.name} (Seat #${c.id})`;
       document.getElementById('govCandTrack').innerText = `Assigned DO-326A Track: ${c.do326a_track || 'Defense Track'}`;
-      
+
       const badgeEl = document.getElementById('govCurrentStatusBadge');
       const curStatus = c.governance_status || 'active';
       badgeEl.className = 'badge ' + (curStatus === 'active' ? 'badge-online' : (curStatus === 'neutral_exit' ? 'badge-medium' : 'badge-critical'));
@@ -2445,19 +2777,19 @@
             <td><span class="badge ${priorityClass}">${t.priority}</span></td>
             <td>
               ${(() => {
-                const isPast = t.deadline && new Date(t.deadline) < now;
-                if (t.status === 'completed') {
-                  return '<span class="badge badge-online"><span class="status-dot online"></span> Completed</span>';
-                } else if (t.status === 'submitted') {
-                  return '<span class="badge badge-critical" style="background:#ef444420; color:#f87171; border:1px solid #ef444450;"><span class="status-dot danger"></span> Under Review</span>';
-                } else if (t.status === 'overdue' || (t.status !== 'completed' && isPast)) {
-                  return '<span class="badge badge-critical" style="background:#ef444420; color:#f87171; border:1px solid #ef444450;"><span class="status-dot danger"></span> Late / Overdue</span>';
-                } else if (t.status === 'in_progress') {
-                  return '<span class="badge badge-high"><span class="status-dot warning"></span> Active / In Progress</span>';
-                } else {
-                  return '<span class="badge badge-medium">Pending</span>';
-                }
-              })()}
+            const isPast = t.deadline && new Date(t.deadline) < now;
+            if (t.status === 'completed') {
+              return '<span class="badge badge-online"><span class="status-dot online"></span> Completed</span>';
+            } else if (t.status === 'submitted') {
+              return '<span class="badge badge-critical" style="background:#ef444420; color:#f87171; border:1px solid #ef444450;"><span class="status-dot danger"></span> Under Review</span>';
+            } else if (t.status === 'overdue' || (t.status !== 'completed' && isPast)) {
+              return '<span class="badge badge-critical" style="background:#ef444420; color:#f87171; border:1px solid #ef444450;"><span class="status-dot danger"></span> Late / Overdue</span>';
+            } else if (t.status === 'in_progress') {
+              return '<span class="badge badge-high"><span class="status-dot warning"></span> Active / In Progress</span>';
+            } else {
+              return '<span class="badge badge-medium">Pending</span>';
+            }
+          })()}
               ${t.score !== null && t.score !== undefined && t.status === 'completed' ? `<div style="font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">Score: ${t.score}/100</div>` : ''}
             </td>
             <td style="font-family:var(--font-mono); font-size:11px;" id="admin-countdown-${t.id}">
@@ -2592,7 +2924,7 @@
             </td>
           </tr>
         `).join('');
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function loadAuditTrail() {
@@ -2600,7 +2932,7 @@
         const data = await apiFetch('/api/admin/audit');
         cachedAuditTrail = data.audit_trail || [];
         renderAuditTrailTable();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function filterAuditTrail() {
@@ -3097,7 +3429,7 @@
       if (task.rubric_breakdown) {
         try {
           rubric = typeof task.rubric_breakdown === 'string' ? JSON.parse(task.rubric_breakdown) : task.rubric_breakdown;
-        } catch (_) {}
+        } catch (_) { }
       }
 
       document.getElementById('reviewDecision').value = task.status === 'completed' ? 'completed' : 'completed';
@@ -3558,4 +3890,5 @@
     }
   </script>
 </body>
+
 </html>

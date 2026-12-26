@@ -45,6 +45,7 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
     * { scrollbar-width: thin; scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root); }
 
+    html { overflow-x: clip; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background-color: var(--bg-root);
@@ -53,6 +54,7 @@
       font-size: 13px;
       line-height: 1.5;
       min-height: 100vh;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -305,7 +307,8 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.85rem;
     }
     .sys-brand {
       font-weight: 700;
@@ -409,6 +412,7 @@
 
     /* Panels & Cards */
     .panel {
+      min-width: 0;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: 4px;
@@ -419,6 +423,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
       border-bottom: 1px solid var(--border-subtle);
       padding-bottom: 0.75rem;
       margin-bottom: 1rem;
@@ -481,18 +487,35 @@
     }
     /* Universal Screen Responsiveness */
     @media (max-width: 768px) {
-      .top-header { flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.75rem 1rem; }
-      .header-right { justify-content: space-between; flex-wrap: wrap; }
-      .active-deliverable-bar { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.65rem 1rem; }
+      .top-header { position: static; flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.75rem 0.9rem; }
+      .header-left { gap: 0.45rem 0.65rem; }
+      .sys-tag { border-left: none; padding-left: 0; }
+      #userIdentityGroup { margin-left: 0 !important; }
+      .header-right { justify-content: flex-start; flex-wrap: wrap; gap: 0.45rem; }
+      .active-deliverable-bar { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.65rem 0.9rem; }
       .main-container { padding: 0.75rem; }
-      .tab-bar { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+      .standing-orders-deadline { align-items: flex-start !important; }
+      .panel { padding: 0.85rem; }
+      .panel-header { flex-direction: column; align-items: flex-start; }
+      .panel-header > div { width: 100%; flex-wrap: wrap; }
+      .table-container { -webkit-overflow-scrolling: touch; }
+      .table-container table { min-width: 680px; }
+      #paneCheckpoints form { grid-template-columns: 1fr !important; }
+      #paneScorecard [style*="repeat(3, 1fr)"] { grid-template-columns: 1fr !important; gap: 0.65rem !important; }
+      #scorecardList [style*="repeat(4, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+      .tab-bar { overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .tab-bar::-webkit-scrollbar { display: none; }
       .modal-box { width: 95vw !important; max-width: 95vw !important; padding: 1rem; }
+      .modal-box [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
       .footer-bar { flex-direction: column; gap: 0.5rem; text-align: center; }
     }
     @media (max-width: 480px) {
-      .login-panel { width: 95vw !important; max-width: 95vw !important; padding: 1.25rem; }
+      .sys-tag { display: none; }
+      .login-container { padding: 1rem; }
+      .login-panel { width: 100% !important; max-width: 100% !important; padding: 1.25rem; }
       .deliv-meta { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+      #notifDropdown { position: fixed !important; left: 0.75rem !important; right: 0.75rem !important; top: 4.5rem !important; width: auto !important; max-width: none !important; }
+      .form-input, .form-select, .form-textarea { font-size: 16px; }
     }
   </style>
 </head>
@@ -613,7 +636,7 @@
           <button class="btn btn-secondary btn-sm" onclick="toggleNotifMenu()">
             Alerts <span id="notifBadge" class="tab-counter" style="background:var(--accent-blue); color:#090908; font-weight:700;">0</span>
           </button>
-          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:35px; width:340px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; box-shadow:0 10px 25px rgba(0,0,0,0.5); z-index:60; max-height:400px; overflow-y:auto;">
+          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:35px; width:min(340px, calc(100vw - 1.5rem)); background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; box-shadow:0 10px 25px rgba(0,0,0,0.5); z-index:60; max-height:400px; overflow-y:auto;">
             <div style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:11px; font-weight:600;">System notifications</span>
               <button class="btn btn-secondary btn-sm" style="padding:2px 5px; font-size:10px;" onclick="markAllNotifsRead()">Mark Read</button>
@@ -675,7 +698,7 @@
             </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0.4rem;">
+          <div class="standing-orders-deadline" style="display:flex; flex-direction:column; align-items:flex-end; gap:0.4rem;">
             <div style="font-size:10px; font-weight:500; color:var(--text-muted);">Sprint cutoff:</div>
             <div id="sprintCountdownDisplay" style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#fbbf24;">
               04d 18h 32m 10s
@@ -1280,14 +1303,14 @@
   <!-- ======================================================================
        MODAL: MOBILE PHONE PUSH NOTIFICATIONS (WEB PUSH + NTFY)
        ====================================================================== -->
-  <div id="phonePushModal" class="modal-backdrop">
-    <div class="modal-content" style="max-width:560px;">
+  <div id="phonePushModal" class="modal-overlay">
+    <div class="modal-box" style="max-width:560px;">
       <div class="modal-header">
         <div>
           <span class="modal-title" style="color:var(--accent-gold-bright);">Phone Notifications (Tasks &amp; Deadlines)</span>
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Receive instant alerts on your phone whenever tasks, spec files, reviews, or broadcasts are posted</div>
         </div>
-        <button class="modal-close" onclick="closePhonePushModal()">&times;</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closePhonePushModal()">✕</button>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.65rem 0.85rem; margin-bottom:1rem;">

@@ -121,6 +121,20 @@ async function requireCandidate(req, res, next) {
       run('UPDATE candidates SET locked_until = NULL, failed_attempts = 0 WHERE id = ?', [candidate.id]).catch(() => {});
     }
 
+    // Strict Governance Access Guard: Decommissioned candidates cannot hold an active session
+    if (candidate.governance_status === 'adverse_log' || candidate.governance_status === 'neutral_exit') {
+      await logAudit(candidate.id, 'DECOMMISSIONED_ACCESS_BLOCKED', {
+        ip: req.ip || req.socket.remoteAddress,
+        governance_status: candidate.governance_status,
+        path: req.originalUrl
+      });
+      await run('UPDATE candidates SET is_online = 0 WHERE id = ?', [candidate.id]);
+      return res.status(403).json({
+        error: 'Access Decommissioned',
+        message: `Workstation access is closed (${candidate.governance_status}). Contact Lead Governance Administrators.`
+      });
+    }
+
     req.candidate = candidate;
     next();
   } catch (err) {

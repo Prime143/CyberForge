@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CyberForge | Lead Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-root: #090908;
@@ -27,8 +30,8 @@
       --status-red-bg: rgba(229, 107, 111, 0.12);
       --status-blue: #e6ccb2;
       --status-blue-bg: rgba(230, 204, 178, 0.12);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Consolas, monospace;
     }
 
     /* Custom Defense-Grade Scrollbars */
@@ -257,6 +260,7 @@
     .kpi-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
+      border-top: 2px solid var(--border-strong);
       border-radius: 4px;
       padding: 1rem 1.25rem;
     }
@@ -2503,8 +2507,9 @@
       if (q) {
         list = list.filter(a => {
           const evt = (a.event_type || '').toLowerCase();
-          const cand = (a.candidate_id ? String(a.candidate_id) : 'system').toLowerCase();
-          const meta = (typeof a.metadata === 'string' ? a.metadata : JSON.stringify(a.metadata || '')).toLowerCase();
+          const cand = `${a.candidate_name || ''} ${a.candidate_id ? '#' + a.candidate_id : 'system'}`.toLowerCase();
+          const rawDetails = a.details !== undefined ? a.details : (a.metadata || '');
+          const meta = (typeof rawDetails === 'string' ? rawDetails : JSON.stringify(rawDetails || '')).toLowerCase();
           return evt.includes(q) || cand.includes(q) || meta.includes(q);
         });
       }
@@ -2516,16 +2521,24 @@
         return;
       }
 
-      tbody.innerHTML = list.map(a => `
-        <tr>
-          <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${formatTimestamp(a.created_at)}</td>
-          <td><span class="badge badge-medium">${escapeHtml(a.event_type)}</span></td>
-          <td style="font-family:var(--font-mono); font-size:11px;">${a.candidate_id ? '#' + a.candidate_id : 'System'}</td>
-          <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); word-break:break-all;">
-            ${escapeHtml(typeof a.metadata === 'string' ? a.metadata : JSON.stringify(a.metadata))}
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = list.map(a => {
+        const ts = a.timestamp || a.created_at;
+        const actor = a.candidate_name
+          ? `${escapeHtml(a.candidate_name)} (#${a.candidate_id})`
+          : (a.candidate_id ? `#${a.candidate_id}` : 'System / Admin');
+        const rawDetails = a.details !== undefined && a.details !== null ? a.details : (a.metadata || '—');
+        const detailsText = typeof rawDetails === 'string' ? rawDetails : JSON.stringify(rawDetails);
+        return `
+          <tr>
+            <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${formatTimestamp(ts)}</td>
+            <td><span class="badge badge-medium">${escapeHtml(a.event_type)}</span></td>
+            <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-primary);">${actor}</td>
+            <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); word-break:break-all;">
+              ${escapeHtml(detailsText)}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // Modal Actions

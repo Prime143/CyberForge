@@ -20,7 +20,7 @@ require('dotenv').config();
 const { db, run, get, all, logAudit, createNotification } = require('./database');
 const { sendAlert } = require('./notifier');
 const { requireAdmin, requireCandidate } = require('./middleware/auth');
-const { startSweeper, runGovernanceSweep } = require('./services/sweeper');
+const { startSweeper, runGovernanceSweep, runSessionSweep } = require('./services/sweeper');
 const { seedInitialCandidates } = require('./services/seeder');
 
 const app = express();
@@ -174,6 +174,13 @@ app.post('/api/upload', express.json({ limit: '10mb' }), async (req, res) => {
 
     const fileUrl = `/uploads/tasks/${uniqueFilename}`;
 
+    await logAudit(null, 'FILE_UPLOADED', {
+      filename,
+      safeFilename: uniqueFilename,
+      sizeBytes: buffer.length,
+      ip: req.ip || req.socket.remoteAddress
+    });
+
     res.status(201).json({
       success: true,
       file_url: fileUrl,
@@ -203,6 +210,7 @@ app.use((req, res, next) => {
 // ============================================================================
 app.get('/api/health', async (req, res) => {
   try {
+    await runSessionSweep();
     const activeCandidates = await get('SELECT COUNT(*) AS online_count FROM candidates WHERE is_online = 1');
     const openTasks = await get("SELECT COUNT(*) AS open_count FROM tasks WHERE status IN ('pending', 'in_progress')");
 
@@ -403,6 +411,7 @@ app.delete('/api/admin/candidates/:id', requireAdmin, async (req, res) => {
  */
 app.get('/api/admin/candidates', requireAdmin, async (req, res) => {
   try {
+    await runSessionSweep();
     const candidates = await all(`
       SELECT 
         c.id,
@@ -422,7 +431,12 @@ app.get('/api/admin/candidates', requireAdmin, async (req, res) => {
         c.target_repo_path,
         c.github_username,
         c.failsafe_active,
-        c.is_online,
+        CASE WHEN c.is_online = 1 AND EXISTS (
+          SELECT 1 FROM activity_logs al_live
+          WHERE al_live.candidate_id = c.id
+            AND al_live.status = 'active'
+            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
+        ) THEN 1 ELSE 0 END AS is_online,
         c.created_at,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
         ROUND(COALESCE(SUM(al.active_seconds), 0) / 60.0, 2) AS total_active_minutes,
@@ -584,7 +598,8 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
     // 4. Record audit log
     await logAudit(candidate.id, 'CANDIDATE_SESSION_LOGIN', {
       sessionId: sessionRes.lastID,
-      ip: req.ip
+      ip: clientIp,
+      userAgent: (req.headers['user-agent'] || '').substring(0, 120)
     });
 
     // 5. Send real-time Discord lead notification
@@ -635,7 +650,9 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
 app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
   try {
     const candidate = req.candidate;
-    const isTabFocused = req.body?.is_tab_focused !== false;
+    const isTabFocused = req.body?.is_tab_focused !== undefined
+      ? req.body.is_tab_focused !== false
+      : (req.body?.is_workstation_focused !== false);
     const overrideTaskId = req.body?.active_task_id ? parseInt(req.body.active_task_id, 10) : null;
     const interactions = Math.min(Math.max(0, parseInt(req.body?.interactions || 0, 10)), 1000);
 
@@ -659,6 +676,7 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
     `, [candidate.id]);
 
     if (!activeSession) {
+      await run('UPDATE candidates SET is_online = 0 WHERE id = ?', [candidate.id]);
       return res.status(400).json({
         error: 'Bad Request',
         message: 'No active session found. Please initialize session via POST /api/session/login.'
@@ -667,14 +685,15 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
 
     const delta = Math.max(0, activeSession.delta_seconds || 0);
 
-    // Anti-tampering rule: If elapsed delta exceeds 180 seconds, transition session to idle
-    if (delta > 180) {
+    // Anti-tampering rule: If elapsed delta exceeds 60 seconds, transition session to idle/offline
+    if (delta > 60) {
       await run("UPDATE activity_logs SET status = 'idle' WHERE id = ?", [activeSession.id]);
       await run('UPDATE candidates SET is_online = 0 WHERE id = ?', [candidate.id]);
 
       await logAudit(candidate.id, 'HEARTBEAT_EXCEEDED_IDLE', {
         sessionId: activeSession.id,
-        deltaSeconds: delta
+        deltaSeconds: delta,
+        ip: req.ip || req.socket.remoteAddress
       });
 
       await sendAlert(
@@ -683,14 +702,14 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
         'warning',
         [
           { name: 'Candidate', value: candidate.name, inline: true },
-          { name: 'Status', value: 'idle', inline: true },
+          { name: 'Status', value: 'offline', inline: true },
           { name: 'Delta', value: `${delta}s`, inline: true }
         ]
       );
 
       return res.status(200).json({
         status: 'idle',
-        message: 'Heartbeat delta exceeded 180s threshold. Session transitioned to idle.',
+        message: 'Heartbeat delta exceeded 60s threshold. Session transitioned to idle/offline.',
         active_seconds: activeSession.active_seconds
       });
     }
@@ -768,7 +787,10 @@ app.post('/api/session/logout', requireCandidate, async (req, res) => {
       [candidate.id]
     );
 
-    await logAudit(candidate.id, 'CANDIDATE_LOGOUT', { ip: req.ip });
+    await logAudit(candidate.id, 'CANDIDATE_LOGOUT', {
+      ip: req.ip || req.socket.remoteAddress,
+      reason: (req.body && req.body.reason) ? String(req.body.reason).substring(0, 60) : 'manual'
+    });
 
     await sendAlert(
       'Workstation Session Ended',
@@ -827,6 +849,10 @@ app.post('/api/candidate/custom-token', requireCandidate, async (req, res) => {
 
     // NIST SP 800-63B & CIS benchmark: Minimum 12 characters for enterprise access credentials
     if (newKey.length < 12) {
+      await logAudit(candidate.id, 'CANDIDATE_WEAK_TOKEN_REJECTED', {
+        reason: 'length_under_12',
+        ip: req.ip || req.socket.remoteAddress
+      });
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Personal access key must be at least 12 characters long for cybersecurity compliance.'
@@ -839,6 +865,10 @@ app.post('/api/candidate/custom-token', requireCandidate, async (req, res) => {
       /^(password|admin|letmein|access|cyberforge|qwerty|123456)/i
     ];
     if (WEAK_PATTERNS.some(p => p.test(newKey))) {
+      await logAudit(candidate.id, 'CANDIDATE_WEAK_TOKEN_REJECTED', {
+        reason: 'predictable_pattern',
+        ip: req.ip || req.socket.remoteAddress
+      });
       return res.status(400).json({
         error: 'Validation Error',
         message: 'Access key is too predictable. Please use a unique mix of letters, numbers, and symbols.'
@@ -2239,7 +2269,7 @@ app.get('/api/admin/audit', requireAdmin, async (req, res) => {
       FROM audit_trail a
       LEFT JOIN candidates c ON a.candidate_id = c.id
       ORDER BY a.id DESC
-      LIMIT 100;
+      LIMIT 250;
     `);
 
     res.json({ count: logs.length, audit_trail: logs });
@@ -2308,11 +2338,18 @@ app.post('/api/admin/sweeper/trigger', requireAdmin, async (req, res) => {
  */
 app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
   try {
+    await runSessionSweep();
     const candidates = await all(`
       SELECT 
         c.id, c.name, c.role, c.governance_status, c.exit_reason, c.exit_timestamp,
         c.do326a_track, c.target_repo_path, c.github_username, c.failsafe_active,
-        c.is_online, c.access_token, c.default_token, c.custom_token_set, c.token_entropy_score,
+        CASE WHEN c.is_online = 1 AND EXISTS (
+          SELECT 1 FROM activity_logs al_live
+          WHERE al_live.candidate_id = c.id
+            AND al_live.status = 'active'
+            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
+        ) THEN 1 ELSE 0 END AS is_online,
+        c.access_token, c.default_token, c.custom_token_set, c.token_entropy_score,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
         COALESCE(SUM(al.idle_seconds), 0) AS idle_seconds
       FROM candidates c
@@ -2798,6 +2835,15 @@ app.post('/api/webhooks/github', async (req, res) => {
       [candidateId, candidateName, branch, targetPath, prNumber, prTitle, prUrl, commitSha, pathGuardStatus, ciStatus, ciRunUrl]
     );
 
+    await logAudit(candidateId, 'GITHUB_WEBHOOK_INGESTED', {
+      event,
+      prNumber,
+      commitSha,
+      pathGuardStatus,
+      ciStatus,
+      ip: req.ip || req.socket.remoteAddress
+    });
+
     res.status(202).json({
       success: true,
       event_type: event,
@@ -2865,6 +2911,13 @@ const server = app.listen(PORT, async () => {
 
   // Seed cohort candidates if registry is empty
   await seedInitialCandidates();
+
+  // Reconcile strict presence on startup: close any dangling sessions from previous runs
+  await run("UPDATE activity_logs SET status = 'closed' WHERE status = 'active'");
+  await run("UPDATE candidates SET is_online = 0");
+  await logAudit(null, 'SERVER_STARTUP_PRESENCE_RESET', {
+    message: 'All dangling sessions closed; all candidates reset to strict offline state on server boot.'
+  });
 
   // Start background governance sweeper (session idle & task overdue checks)
   startSweeper();

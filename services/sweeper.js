@@ -9,12 +9,13 @@
 const { run, all, logAudit } = require('../database');
 const { sendAlert } = require('../notifier');
 
-const SWEEP_INTERVAL_MS = 60 * 1000; // 60 seconds
+const SWEEP_INTERVAL_MS = 30 * 1000; // 30 seconds
+const HEARTBEAT_TIMEOUT_SECONDS = 60; // Strict 60s offline threshold (client pings every 15s)
 let sweepTimer = null;
 
 async function runSessionSweep() {
   try {
-    // Find active sessions with last heartbeat older than 180 seconds
+    // 1. Find active sessions with last heartbeat older than 60 seconds
     const staleSessions = await all(`
       SELECT 
         al.id AS session_id,
@@ -24,13 +25,13 @@ async function runSessionSweep() {
       FROM activity_logs al
       JOIN candidates c ON al.candidate_id = c.id
       WHERE al.status = 'active'
-        AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) > 180;
-    `);
+        AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) > ?;
+    `, [HEARTBEAT_TIMEOUT_SECONDS]);
 
     for (const session of staleSessions) {
       // Mark session as idle
       await run("UPDATE activity_logs SET status = 'idle' WHERE id = ?", [session.session_id]);
-      // Mark candidate as offline
+      // Mark candidate as strictly offline
       await run("UPDATE candidates SET is_online = 0 WHERE id = ?", [session.candidate_id]);
 
       // Record DevSecOps audit trail
@@ -41,18 +42,31 @@ async function runSessionSweep() {
 
       // Broadcast alert to Discord
       await sendAlert(
-        'Candidate Idle Detected',
-        `${session.candidate_name} went idle / disconnected (No heartbeat for ${session.elapsed_seconds}s)`,
+        'Candidate Idle / Offline Detected',
+        `${session.candidate_name} disconnected (No heartbeat for ${session.elapsed_seconds}s)`,
         'warning',
         [
           { name: 'Candidate', value: session.candidate_name, inline: true },
-          { name: 'Status', value: 'idle', inline: true },
+          { name: 'Status', value: 'offline', inline: true },
           { name: 'Elapsed', value: `${session.elapsed_seconds}s`, inline: true }
         ]
       );
 
-      console.log(`[INFO] [Sweeper] Marked candidate ${session.candidate_name} (ID: ${session.candidate_id}) as idle. Dispatched alert.`);
+      console.log(`[INFO] [Sweeper] Marked candidate ${session.candidate_name} (ID: ${session.candidate_id}) as offline (idle ${session.elapsed_seconds}s).`);
     }
+
+    // 2. Strict Presence Invariant: Any candidate without a live active session MUST be offline
+    await run(`
+      UPDATE candidates
+      SET is_online = 0
+      WHERE is_online = 1
+        AND NOT EXISTS (
+          SELECT 1 FROM activity_logs al
+          WHERE al.candidate_id = candidates.id
+            AND al.status = 'active'
+            AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) <= ?
+        )
+    `, [HEARTBEAT_TIMEOUT_SECONDS]);
   } catch (err) {
     console.error('[ERROR] [Sweeper] Session sweep failed:', err.message);
   }
@@ -111,7 +125,7 @@ async function runGovernanceSweep() {
 
 function startSweeper() {
   if (sweepTimer) return;
-  console.log('[INFO] [DevSecOps] Initializing Automated Background Governance Sweeper (Interval: 60s)...');
+  console.log('[INFO] [DevSecOps] Initializing Automated Background Governance Sweeper (Interval: 30s, Heartbeat TTL: 60s)...');
   sweepTimer = setInterval(runGovernanceSweep, SWEEP_INTERVAL_MS);
 }
 

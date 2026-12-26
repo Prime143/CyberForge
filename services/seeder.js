@@ -34,7 +34,7 @@ const INITIAL_COHORT = [
     default_token: 'e79155d935fb61ae6e5c4ac0f299aa28',
     do326a_track: 'Kinematics Anomaly Filter',
     target_repo_path: 'services/ingress_gateway/filters/kinematics.py',
-    github_username: 'cybernova324-commits'
+    github_username: 'PENDING_GITHUB_HANDLE'
   },
   {
     id: 4,
@@ -52,7 +52,7 @@ const INITIAL_COHORT = [
     default_token: '80766c0ceb1b07039a7ffccce3ddbaa4',
     do326a_track: 'Anti-Replay Guard',
     target_repo_path: 'services/ingress_gateway/filters/replay_guard.py',
-    github_username: 'PENDING_GITHUB_HANDLE'
+    github_username: 'cybernova324-commits'
   }
 ];
 

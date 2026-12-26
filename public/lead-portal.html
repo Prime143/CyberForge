@@ -731,7 +731,7 @@
           <button class="btn btn-secondary btn-sm" onclick="triggerMockPipelineIngress()">
             Ingest Test PR Telemetry
           </button>
-          <a href="https://github.com/CyberForge/internship-core" target="_blank" class="btn btn-primary btn-sm">
+          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" class="btn btn-primary btn-sm">
             Open GitHub Repository
           </a>
         </div>
@@ -1719,7 +1719,9 @@
                   Path: <a href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
                 </div>
                 <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">
-                  GitHub: <a href="https://github.com/${escapeHtml(c.github_username || 'Prime143')}" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono); color:var(--text-primary); text-decoration:none;">@${escapeHtml(c.github_username || 'candidate')}</a>
+                  GitHub: ${c.github_username && c.github_username !== 'PENDING_GITHUB_HANDLE'
+                    ? `<a href="https://github.com/${escapeHtml(c.github_username)}" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono); color:var(--text-primary); text-decoration:none;">@${escapeHtml(c.github_username)}</a>`
+                    : `<span style="font-family:var(--font-mono); color:var(--status-amber);">${escapeHtml(c.github_username || 'PENDING_GITHUB_HANDLE')}</span>`}
                 </div>
               </div>
 
@@ -1762,18 +1764,18 @@
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <span style="color:var(--text-muted); font-size:10px; font-weight:500;">CI path-guard:</span>
                   ${latestPr ? `
-                    <span class="badge ${latestPr.path_guard_status === 'passed' ? 'badge-online' : 'badge-high'}" style="font-size:9px;">
+                    <span class="badge ${latestPr.path_guard_status === 'passed' ? 'badge-online' : (latestPr.path_guard_status === 'failed' ? 'badge-critical' : 'badge-high')}" style="font-size:9px;">
                       ${latestPr.path_guard_status.toUpperCase()}
                     </span>
                   ` : '<span class="badge badge-offline" style="font-size:9px;">No PR Dispatched</span>'}
                 </div>
                 ${latestPr ? `
                   <div style="margin-top:4px; display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:11px;">
-                    <a href="${latestPr.pr_url || '#'}" target="_blank" style="color:var(--text-primary); text-decoration:none; font-weight:600;">
-                      PR #${latestPr.pr_number}
+                    <a href="${latestPr.pr_url || '#'}" target="_blank" rel="noopener noreferrer" style="color:var(--text-primary); text-decoration:none; font-weight:600;">
+                      ${latestPr.pr_number ? `PR #${latestPr.pr_number}` : 'CI Run'}
                     </a>
                     <span class="telemetry-tag">${latestPr.commit_sha || 'HEAD'}</span>
-                    <span class="badge ${latestPr.ci_status === 'passed' ? 'badge-online' : (latestPr.ci_status === 'running' ? 'badge-high' : 'badge-critical')}" style="font-size:9px;">
+                    <span class="badge ${latestPr.ci_status === 'passed' ? 'badge-online' : (latestPr.ci_status === 'running' || latestPr.ci_status === 'pending' ? 'badge-high' : 'badge-critical')}" style="font-size:9px;">
                       ${latestPr.ci_status}
                     </span>
                   </div>
@@ -2049,8 +2051,8 @@
         }
 
         tbody.innerHTML = list.map(p => {
-          const pathGuardClass = p.path_guard_status === 'passed' ? 'badge-online' : (p.path_guard_status === 'warning' ? 'badge-high' : 'badge-critical');
-          const ciClass = p.ci_status === 'passed' ? 'badge-online' : (p.ci_status === 'running' ? 'badge-high' : 'badge-critical');
+          const pathGuardClass = p.path_guard_status === 'passed' ? 'badge-online' : (p.path_guard_status === 'failed' ? 'badge-critical' : 'badge-high');
+          const ciClass = p.ci_status === 'passed' ? 'badge-online' : (p.ci_status === 'running' || p.ci_status === 'pending' ? 'badge-high' : 'badge-critical');
 
           return `
             <tr>
@@ -2103,13 +2105,17 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            candidate_id: 2,
-            branch: 'feature/ed25519-core-verification',
-            target_path: 'src/crypto/ed25519_verifier.rs',
-            pr_number: 107,
-            pr_title: 'feat(crypto): add scalar multiplication validation tests',
-            pr_url: 'https://github.com/CyberForge/core/pull/107',
-            commit_sha: 'e1d849a',
+            action: 'opened',
+            pull_request: {
+              number: 107,
+              title: 'feat(crypto): add Ed25519 signature verification boundary tests',
+              html_url: 'https://github.com/Prime143/cyberforge-swarm-sec/pull/107',
+              user: { login: 'NadirMurudkar' },
+              head: {
+                ref: 'feature/ed25519-verifier',
+                sha: 'e1d849a7f32c19b0'
+              }
+            },
             path_guard_status: 'passed',
             ci_status: 'passed'
           })

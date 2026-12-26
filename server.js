@@ -2646,8 +2646,22 @@ app.post('/api/candidate/voluntary-exit', requireCandidate, async (req, res) => 
 });
 
 /**
+ * Normalize external CI / Path-Guard status strings into the SQLite CHECK enum:
+ * ('passed', 'failed', 'running', 'pending').
+ */
+function normalizePipelineStatus(raw, fallback = 'pending') {
+  const val = String(raw || '').trim().toLowerCase();
+  if (['passed', 'pass', 'success', 'passing', 'verified'].includes(val)) return 'passed';
+  if (['failed', 'fail', 'failure', 'error', 'timed_out', 'cancelled'].includes(val)) return 'failed';
+  if (['running', 'in_progress', 'queued', 'active'].includes(val)) return 'running';
+  if (['pending', 'waiting'].includes(val)) return 'pending';
+  return fallback;
+}
+
+/**
  * POST /api/webhooks/github (Public Ingress)
  * Ingests GitHub Webhooks (pull_request, check_run) without altering local Git CLI workflow.
+ * Matches payload.pull_request.user.login (case-insensitive) against candidates.github_username.
  */
 app.post('/api/webhooks/github', async (req, res) => {
   try {
@@ -2660,54 +2674,120 @@ app.post('/api/webhooks/github', async (req, res) => {
     let targetPath = 'src/';
     let prNumber = null;
     let prTitle = 'GitHub CI Telemetry Event';
-    let prUrl = 'https://github.com/CyberForge/internship-core';
+    let prUrl = 'https://github.com/Prime143/cyberforge-swarm-sec';
     let commitSha = 'HEAD';
-    let pathGuardStatus = 'verified';
-    let ciStatus = 'passing';
+    let pathGuardStatus = 'pending';
+    let ciStatus = 'pending';
     let ciRunUrl = null;
 
     if (body.pull_request) {
       prNumber = body.pull_request.number;
-      prTitle = body.pull_request.title;
-      prUrl = body.pull_request.html_url;
+      prTitle = body.pull_request.title || `PR #${prNumber}`;
+      prUrl = body.pull_request.html_url || prUrl;
       branch = body.pull_request.head ? body.pull_request.head.ref : 'feature/patch';
       commitSha = body.pull_request.head && body.pull_request.head.sha ? body.pull_request.head.sha.substring(0, 7) : 'HEAD';
-      
-      const githubUsername = body.pull_request.user ? body.pull_request.user.login : '';
-      
-      const matched = await get(
-        'SELECT id, name, target_repo_path FROM candidates WHERE github_username = ? OR ? LIKE "%" || name || "%"',
-        [githubUsername, branch]
-      );
+
+      const githubUsername = body.pull_request.user && body.pull_request.user.login
+        ? String(body.pull_request.user.login).trim()
+        : '';
+
+      let matched = null;
+      if (githubUsername) {
+        matched = await get(
+          'SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
+          [githubUsername]
+        );
+      }
+      if (!matched && branch) {
+        matched = await get(
+          'SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(?) LIKE "%" || LOWER(name) || "%"',
+          [branch]
+        );
+      }
+
       if (matched) {
         candidateId = matched.id;
         candidateName = matched.name;
-        targetPath = matched.target_repo_path;
+        targetPath = matched.target_repo_path || targetPath;
+      } else if (githubUsername) {
+        candidateName = `@${githubUsername}`;
       }
-      
-      if (body.action === 'opened' || body.action === 'synchronize') {
-        ciStatus = 'in_progress';
+
+      if (body.action === 'opened' || body.action === 'reopened' || body.action === 'synchronize') {
+        ciStatus = normalizePipelineStatus(body.ci_status, 'running');
+        pathGuardStatus = normalizePipelineStatus(body.path_guard_status, 'running');
+      } else if (body.action === 'closed') {
+        ciStatus = body.pull_request.merged ? 'passed' : normalizePipelineStatus(body.ci_status, 'failed');
+        pathGuardStatus = body.pull_request.merged ? 'passed' : normalizePipelineStatus(body.path_guard_status, 'pending');
+      } else {
+        ciStatus = normalizePipelineStatus(body.ci_status, 'pending');
+        pathGuardStatus = normalizePipelineStatus(body.path_guard_status, 'pending');
       }
     } else if (body.check_run) {
-      ciStatus = body.check_run.conclusion === 'success' ? 'passing' : (body.check_run.conclusion === 'failure' ? 'failed' : 'in_progress');
+      ciStatus = normalizePipelineStatus(body.check_run.conclusion || body.check_run.status, 'running');
       commitSha = body.check_run.head_sha ? body.check_run.head_sha.substring(0, 7) : 'HEAD';
-      ciRunUrl = body.check_run.html_url;
+      ciRunUrl = body.check_run.html_url || null;
       prTitle = body.check_run.name || 'CI Check Run';
-    } else if (body.candidate_id) {
-      candidateId = body.candidate_id;
-      const matched = await get('SELECT name, target_repo_path FROM candidates WHERE id = ?', [candidateId]);
+
+      if (Array.isArray(body.check_run.pull_requests) && body.check_run.pull_requests.length > 0) {
+        prNumber = body.check_run.pull_requests[0].number || prNumber;
+        if (body.check_run.pull_requests[0].head && body.check_run.pull_requests[0].head.ref) {
+          branch = body.check_run.pull_requests[0].head.ref;
+        }
+      }
+
+      const prevRow = commitSha !== 'HEAD'
+        ? await get('SELECT * FROM pipeline_telemetry WHERE commit_sha = ? ORDER BY id DESC LIMIT 1', [commitSha])
+        : null;
+
+      if (prevRow) {
+        candidateId = prevRow.candidate_id;
+        candidateName = prevRow.candidate_name;
+        targetPath = prevRow.target_path || targetPath;
+        prNumber = prNumber || prevRow.pr_number;
+        prUrl = prevRow.pr_url || prUrl;
+        branch = prevRow.branch || branch;
+        pathGuardStatus = prevRow.path_guard_status || 'pending';
+      } else if (body.sender && body.sender.login) {
+        const senderLogin = String(body.sender.login).trim();
+        const matched = await get(
+          'SELECT id, name, target_repo_path FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
+          [senderLogin]
+        );
+        if (matched) {
+          candidateId = matched.id;
+          candidateName = matched.name;
+          targetPath = matched.target_repo_path || targetPath;
+        }
+      }
+
+      if (/path[-_\s]?guard|blast|boundary/i.test(prTitle)) {
+        pathGuardStatus = ciStatus;
+      }
+    } else if (body.candidate_id || body.github_username || body.actor) {
+      let matched = null;
+      if (body.candidate_id) {
+        matched = await get('SELECT id, name, target_repo_path FROM candidates WHERE id = ?', [body.candidate_id]);
+      } else {
+        const handle = String(body.github_username || body.actor || '').trim();
+        matched = await get(
+          'SELECT id, name, target_repo_path FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
+          [handle]
+        );
+      }
       if (matched) {
+        candidateId = matched.id;
         candidateName = matched.name;
-        targetPath = matched.target_repo_path;
+        targetPath = matched.target_repo_path || targetPath;
       }
       branch = body.branch || branch;
       targetPath = body.target_path || targetPath;
       prNumber = body.pr_number || prNumber;
       prTitle = body.pr_title || prTitle;
       prUrl = body.pr_url || prUrl;
-      commitSha = body.commit_sha || commitSha;
-      pathGuardStatus = body.path_guard_status || pathGuardStatus;
-      ciStatus = body.ci_status || ciStatus;
+      commitSha = body.commit_sha ? String(body.commit_sha).substring(0, 7) : commitSha;
+      pathGuardStatus = normalizePipelineStatus(body.path_guard_status, 'passed');
+      ciStatus = normalizePipelineStatus(body.ci_status, 'passed');
       ciRunUrl = body.ci_run_url || ciRunUrl;
     }
 
@@ -2721,6 +2801,8 @@ app.post('/api/webhooks/github', async (req, res) => {
     res.status(202).json({
       success: true,
       event_type: event,
+      matched_candidate_id: candidateId,
+      matched_candidate_name: candidateName,
       message: 'Telemetry ingress recorded in pipeline audit stream.'
     });
   } catch (err) {

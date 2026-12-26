@@ -16,7 +16,7 @@ const INITIAL_COHORT = [
     default_token: '04521968ccdc2d5bc71066dd3aed7f82',
     do326a_track: 'Distroless Docker Infrastructure',
     target_repo_path: 'infra/docker/Dockerfile.gateway',
-    github_username: 'kaif-pathan'
+    github_username: 'Kaif2470'
   },
   {
     id: 2,
@@ -25,7 +25,7 @@ const INITIAL_COHORT = [
     default_token: '1f4297bf57f572146c5281df4db52c6d',
     do326a_track: 'Ed25519 Cryptographic Verifier',
     target_repo_path: 'services/ingress_gateway/crypto/verifier.py',
-    github_username: 'nadir-m'
+    github_username: 'NadirMurudkar'
   },
   {
     id: 3,
@@ -34,7 +34,7 @@ const INITIAL_COHORT = [
     default_token: 'e79155d935fb61ae6e5c4ac0f299aa28',
     do326a_track: 'Kinematics Anomaly Filter',
     target_repo_path: 'services/ingress_gateway/filters/kinematics.py',
-    github_username: 'tejal-p'
+    github_username: 'cybernova324-commits'
   },
   {
     id: 4,
@@ -43,7 +43,7 @@ const INITIAL_COHORT = [
     default_token: '2e16602939e3e77a4ea4e9b263ce6885',
     do326a_track: 'Adversary MITM Proxy',
     target_repo_path: 'services/adversary_harness/mitm_proxy.py',
-    github_username: 'khot-maaz'
+    github_username: 'MaazKhot'
   },
   {
     id: 5,
@@ -52,7 +52,7 @@ const INITIAL_COHORT = [
     default_token: '80766c0ceb1b07039a7ffccce3ddbaa4',
     do326a_track: 'Anti-Replay Guard',
     target_repo_path: 'services/ingress_gateway/filters/replay_guard.py',
-    github_username: 'prarthana-s'
+    github_username: 'PENDING_GITHUB_HANDLE'
   }
 ];
 
@@ -163,8 +163,9 @@ async function seedInitialCandidates() {
       }
     }
 
-    // 3. Clear all fake/mock PR telemetry so every candidate starts with NO PR DISPATCHED
+    // 3. Clear all fake/mock PR telemetry & legacy test task so every candidate starts with clean Sprint 1 slate
     await run('DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE "%CyberForge/core%"');
+    await run("DELETE FROM tasks WHERE title = 'Checking if the task get to you or not'");
 
     console.log('[DevSecOps] CyberForge Swarm-Sec Cohort Matrix and Shadow Codebase synchronized.');
   } catch (err) {

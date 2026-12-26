@@ -13,19 +13,21 @@
       --bg-surface: #121110;
       --bg-surface-elevated: #1c1a17;
       --bg-surface-hover: #26231f;
-      --border-subtle: rgba(230, 204, 178, 0.10);
-      --border-strong: rgba(230, 204, 178, 0.22);
-      --border-focus: #e6ccb2;
+      --border-subtle: rgba(230, 204, 178, 0.11);
+      --border-strong: rgba(212, 175, 55, 0.24);
+      --border-focus: #d4af37;
       --text-primary: #ffffff;
       --text-secondary: #d6cec2;
       --text-muted: #968d81;
-      --accent-blue: #e6ccb2;
-      --accent-blue-hover: #d4b28f;
+      --accent-gold: #d4af37;
+      --accent-gold-bright: #e6c67c;
+      --accent-blue: #deb866;
+      --accent-blue-hover: #cfa348;
       --accent-cyan: #e6ccb2;
       --status-green: #34d399;
       --status-green-bg: rgba(16, 185, 129, 0.12);
-      --status-amber: #d9a05b;
-      --status-amber-bg: rgba(217, 160, 91, 0.12);
+      --status-amber: #d4af37;
+      --status-amber-bg: rgba(212, 175, 55, 0.12);
       --status-red: #e56b6f;
       --status-red-bg: rgba(229, 107, 111, 0.12);
       --status-blue: #e6ccb2;
@@ -75,7 +77,8 @@
       background: var(--accent-blue);
       color: #090908;
       font-weight: 600;
-      border-color: var(--accent-blue);
+      border-color: var(--accent-gold-bright);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
     .btn-primary:hover { background: var(--accent-blue-hover); }
     .btn-secondary {
@@ -260,7 +263,7 @@
     .kpi-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
-      border-top: 2px solid var(--border-strong);
+      border-top: 2px solid var(--accent-gold);
       border-radius: 4px;
       padding: 1rem 1.25rem;
     }
@@ -273,6 +276,7 @@
       font-size: 22px;
       font-weight: 700;
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       color: var(--text-primary);
       margin-top: 0.35rem;
     }
@@ -308,9 +312,10 @@
     }
     .tab-btn:hover { color: var(--text-primary); background: var(--bg-surface-elevated); }
     .tab-btn.active {
-      color: var(--text-primary);
+      color: var(--accent-gold-bright);
       background: var(--bg-surface);
       border-color: var(--border-strong);
+      border-top: 2px solid var(--accent-gold);
       border-bottom: 1px solid var(--bg-surface);
       margin-bottom: -1px;
     }
@@ -503,6 +508,10 @@
   <header class="lead-header">
     <div class="header-primary-row">
       <div style="display:flex; align-items:center; gap:0.75rem;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
+          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
+        </svg>
         <span style="font-size:15px; font-weight:700; color:var(--text-primary); letter-spacing:0.02em;">
           CyberForge Operations Console
         </span>

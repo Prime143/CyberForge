@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
 const { getCompanyProfile } = require('../config/company');
+const { getProgramRoadmap } = require('../config/program');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -201,6 +202,19 @@ async function runTestSuite() {
       assert(secTxt.includes('Canonical: https://tomos.example.com/.well-known/security.txt'));
       assert(secTxt.includes('Policy: https://tomos.example.com/security'));
       console.log(' -> [PASS] Legal pages (/compliance, /privacy, /terms, /security) & RFC 9116 security.txt verified.');
+
+      // Test 6: config/program.js Canonical Roadmap & Non-Leak Check
+      const rm = getProgramRoadmap();
+      assert.strictEqual(rm.kickoffDate, '2027-01-01');
+      assert.strictEqual(rm.internalCompletionDate, '2027-01-25');
+      assert.strictEqual(rm.hardPublicCutoffDate, '2027-01-31');
+      assert.strictEqual(rm.activeSprint.targetTag, 'v0.1.0-alpha');
+      const tags = rm.milestones.map((m) => m.targetTag);
+      assert(tags.includes('v0.1.0-alpha') && tags.includes('v0.2.0-rc1') && tags.includes('v1.0.0'));
+      assert.deepStrictEqual(rm.activeSprint.activeSquadHandles, ['Prime143', 'Kaif2470', 'NadirMurudkar', 'MaazKhot']);
+      const serialized = JSON.stringify(rm);
+      assert(!serialized.includes('Tejal') && !serialized.includes('Prarthana') && !serialized.includes('access_token'));
+      console.log(' -> [PASS] Program roadmap config & KPI targets verified (zero leaks or departed seats).');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

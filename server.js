@@ -19,6 +19,7 @@ require('dotenv').config();
 
 const { db, run, get, all, logAudit, createNotification, registerNotificationHook } = require('./database');
 const { getCompanyProfile } = require('./config/company');
+const { getProgramRoadmap } = require('./config/program');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -4083,6 +4084,11 @@ app.post('/api/push/test', requireCandidate, async (req, res) => {
 app.get('/api/public/company-profile', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json(getCompanyProfile());
+});
+
+app.get('/api/public/roadmap', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(getProgramRoadmap());
 });
 
 app.get('/compliance', (req, res) => {

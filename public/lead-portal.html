@@ -948,6 +948,19 @@
          ==================================================================== -->
     <section id="leadPaneCohort">
 
+      <!-- Active Sprint Program Context Strip (Synced from /api/public/roadmap) -->
+      <div id="leadSprintContextBar"
+        style="background:rgba(212, 175, 55, 0.06); border:1px solid rgba(212, 175, 55, 0.30); border-left:3px solid var(--accent-gold); border-radius:4px; padding:0.75rem 1.05rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem;">
+          <span class="badge badge-high" id="sprintWindowBadge">Sprint 1: Jan 1 – Jan 10, 2027</span>
+          <span class="badge badge-online" id="sprintTagBadge">Target Tag: v0.1.0-alpha</span>
+          <span class="badge badge-critical" id="sprintSlaBadge">SLA: 72-Hour Non-Response Escalation</span>
+        </div>
+        <div id="sprintSquadText" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">
+          Active Squad: Kaif2470 &middot; NadirMurudkar &middot; MaazKhot &middot; Lead Lanes (@Prime143): kinematics.py, replay_guard.py
+        </div>
+      </div>
+
       <!-- Cohort Matrix Top Banner -->
       <div
         style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
@@ -985,7 +998,7 @@
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
             <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
-            <button class="filter-btn active" onclick="filterCandidates('all', this)">All (6)</button>
+            <button class="filter-btn active" onclick="filterCandidates('all', this)">All</button>
             <button class="filter-btn" onclick="filterCandidates('active', this)">Active</button>
             <button class="filter-btn" onclick="filterCandidates('neutral', this)">Neutral Log</button>
             <button class="filter-btn" onclick="filterCandidates('adverse', this)">Adverse Log</button>
@@ -2179,6 +2192,26 @@
       await loadTickets();
       await loadWorkStream();
       await loadAuditTrail();
+      loadSprintProgramContext();
+    }
+
+    async function loadSprintProgramContext() {
+      try {
+        const res = await fetch('/api/public/roadmap');
+        if (!res.ok) return;
+        const rm = await res.json();
+        const s = rm.activeSprint || {};
+        const winEl = document.getElementById('sprintWindowBadge');
+        const tagEl = document.getElementById('sprintTagBadge');
+        const slaEl = document.getElementById('sprintSlaBadge');
+        const sqEl = document.getElementById('sprintSquadText');
+        if (winEl && s.windowLabel) winEl.innerText = `Sprint 1: ${s.windowLabel}`;
+        if (tagEl && s.targetTag) tagEl.innerText = `Target Tag: ${s.targetTag}`;
+        if (slaEl && rm.slaPolicyHours) slaEl.innerText = `SLA: ${rm.slaPolicyHours}-Hour Non-Response Escalation`;
+        if (sqEl && Array.isArray(s.activeSquadHandles)) {
+          sqEl.innerText = `Active Squad: ${s.activeSquadHandles.join(' · ')} | Lead Lanes: kinematics.py, replay_guard.py`;
+        }
+      } catch (_) {}
     }
 
     async function loadHealth() {

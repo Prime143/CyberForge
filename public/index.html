@@ -416,6 +416,78 @@
       color: var(--text-secondary);
     }
 
+    /* Roadmap & KPI Section */
+    .roadmap-timeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .milestone-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-top: 2px solid var(--accent-cyan);
+      border-radius: 6px;
+      padding: 1.1rem;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .milestone-card.active {
+      border-top-color: var(--accent-gold);
+      border-color: var(--border-strong);
+      background: var(--bg-surface-elevated);
+    }
+    .milestone-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .milestone-phase {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+    .milestone-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--accent-gold-bright);
+      border: 1px solid rgba(212, 175, 55, 0.30);
+    }
+    .milestone-window {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .kpi-targets-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+    .kpi-target-box {
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--accent-red);
+      border-radius: 4px;
+      padding: 0.75rem 0.9rem;
+    }
+    .kpi-target-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--status-green);
+      margin: 2px 0;
+    }
+
     /* Project Teaser Banner */
     .project-teaser {
       background: var(--bg-surface);
@@ -688,8 +760,100 @@
       </div>
     </section>
 
-    <!-- Section 4: Link to Dedicated Projects Page -->
-    <section class="content-section" style="margin-bottom:1.5rem;">
+    <!-- Section 4: Project Swarm-Sec Engineering Roadmap & Delivery Targets -->
+    <section class="content-section" id="roadmap">
+      <div class="section-header">
+        <div>
+          <div class="section-pretitle">// FLAGSHIP PROGRAM SCHEDULE</div>
+          <h2 class="section-title">Project Swarm-Sec &mdash; Engineering Roadmap &amp; Delivery Targets</h2>
+          <p id="roadmapGoalText" class="section-subtitle">
+            Deliver a verified, fail-closed zero-trust ingress security gateway for autonomous and drone telemetry links under RTCA DO-326A / ED-202A controls.
+          </p>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:var(--accent-gold-bright);">
+          Kickoff: Jan 1, 2027 &middot; Internal GA: Jan 25 &middot; Hard Cutoff: Jan 31
+        </div>
+      </div>
+
+      <div id="roadmapTimelineGrid" class="roadmap-timeline">
+        <div class="milestone-card active">
+          <div>
+            <div class="milestone-meta">
+              <span class="milestone-phase">PHASE 0</span>
+              <span class="milestone-tag">Pre-Launch</span>
+            </div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Pre-Launch Readiness</div>
+            <div class="milestone-window">Dec 27 – Dec 31, 2026</div>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Active 4-person squad confirmed, contracts frozen, CI Path-Guards bound, Sprint 1 issues staged.</p>
+          </div>
+        </div>
+        <div class="milestone-card">
+          <div>
+            <div class="milestone-meta">
+              <span class="milestone-phase">SPRINT 1</span>
+              <span class="milestone-tag">v0.1.0-alpha</span>
+            </div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Isolated Module Execution</div>
+            <div class="milestone-window">Jan 1 – Jan 10, 2027</div>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Protected single-lane defense modules &amp; unit tests + Demo Clip 1.</p>
+          </div>
+        </div>
+        <div class="milestone-card">
+          <div>
+            <div class="milestone-meta">
+              <span class="milestone-phase">SPRINT 2</span>
+              <span class="milestone-tag">v0.2.0-rc1</span>
+            </div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">E2E Wiring &amp; Attack Stress</div>
+            <div class="milestone-window">Jan 11 – Jan 18, 2027</div>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Sequential verifier pipeline, 4-vector MITM attack suite (100% drop rate) &amp; Demo Clip 2.</p>
+          </div>
+        </div>
+        <div class="milestone-card">
+          <div>
+            <div class="milestone-meta">
+              <span class="milestone-phase">SPRINT 3</span>
+              <span class="milestone-tag">v1.0.0</span>
+            </div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Security Audit &amp; GA Release</div>
+            <div class="milestone-window">Jan 19 – Jan 25, 2027</div>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Static/container scans, security audit dossier, release notes &amp; Demo Clip 3 (Jan 26–31 stabilization buffer).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pillars-grid" style="margin-bottom:1.25rem;">
+        <div class="card">
+          <div class="card-num">STRICT v1.0.0 SCOPE &amp; COMPLIANCE</div>
+          <div class="card-title" style="font-size:15px;">Zero Feature Creep &amp; Standards Alignment</div>
+          <p id="roadmapScopeText" class="card-body" style="font-size:12.5px;">
+            Frozen around <code>verifier.py</code>, <code>replay_guard.py</code>, <code>kinematics.py</code>, <code>mitm_proxy.py</code>, <code>Dockerfile.gateway</code>, and <code>contracts/telemetry_frame.py</code>. Aligned with RTCA DO-326A / ED-202A, CI Path-Guards, CERT-In 2022, and DPDP Act 2023.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-num">VERIFIED DELIVERY METRICS</div>
+          <div class="card-title" style="font-size:15px;">Target Release KPI Benchmarks</div>
+          <div id="roadmapKpiStrip" class="kpi-targets-strip">
+            <div class="kpi-target-box">
+              <div style="font-size:10.5px; color:var(--text-muted);">Attack Drop Rate</div>
+              <div class="kpi-target-val">100%</div>
+            </div>
+            <div class="kpi-target-box">
+              <div style="font-size:10.5px; color:var(--text-muted);">False Positives</div>
+              <div class="kpi-target-val">0%</div>
+            </div>
+            <div class="kpi-target-box">
+              <div style="font-size:10.5px; color:var(--text-muted);">CI Path-Guard</div>
+              <div class="kpi-target-val">100%</div>
+            </div>
+            <div class="kpi-target-box">
+              <div style="font-size:10.5px; color:var(--text-muted);">Container Posture</div>
+              <div class="kpi-target-val" style="font-size:13px;">Non-Root Distroless</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="project-teaser">
         <div>
           <div class="section-pretitle" style="margin-bottom:0.2rem;">// ACTIVE TECHNICAL INITIATIVES</div>
@@ -746,6 +910,43 @@
         if (fMeta) {
           fMeta.innerHTML =
             `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
+        }
+      })
+      .catch(() => {});
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    fetch('/api/public/roadmap')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rm) => {
+        if (!rm) return;
+        const goalEl = document.getElementById('roadmapGoalText');
+        if (goalEl && rm.goal) goalEl.innerText = rm.goal;
+        const gridEl = document.getElementById('roadmapTimelineGrid');
+        if (gridEl && Array.isArray(rm.milestones)) {
+          gridEl.innerHTML = rm.milestones.map((m) => `
+            <div class="milestone-card ${m.status === 'in_progress' ? 'active' : ''}">
+              <div>
+                <div class="milestone-meta">
+                  <span class="milestone-phase">${esc(m.phase).toUpperCase()}</span>
+                  <span class="milestone-tag">${esc(m.targetTag)}</span>
+                </div>
+                <div class="card-title" style="font-size:15px; margin-top:0.4rem;">${esc(m.title)}</div>
+                <div class="milestone-window">${esc(m.window)}</div>
+                <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">${esc(m.summary)}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+        const kpiEl = document.getElementById('roadmapKpiStrip');
+        if (kpiEl && Array.isArray(rm.kpiTargets)) {
+          kpiEl.innerHTML = rm.kpiTargets.map((k) => `
+            <div class="kpi-target-box">
+              <div style="font-size:10.5px; color:var(--text-muted);">${esc(k.label)}</div>
+              <div class="kpi-target-val" style="font-size:14px;">${esc(k.target)}</div>
+            </div>
+          `).join('');
         }
       })
       .catch(() => {});

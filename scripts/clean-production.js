@@ -15,21 +15,19 @@ async function cleanProductionDatabase() {
   console.log('[DevSecOps] STARTING PRODUCTION DATABASE PURGE & HARDENING');
   console.log('='.repeat(80));
 
-  // 1. Delete synthetic/mock candidates outside the 5 real Sprint 1 cohort seats
-  const validCohortNames = ['Kaif Pathan', 'Nadir Murudkar', 'Tejal Puthran', 'Khot Maaz', 'Prarthana Shah'];
+  // 1. Delete synthetic/mock/purged candidates outside the 3 active Sprint 1 cohort seats
+  const validCohortNames = ['Kaif Pathan', 'Nadir Murudkar', 'Khot Maaz'];
   const deletedCandidates = await run(`
     DELETE FROM candidates 
-    WHERE name NOT IN (?, ?, ?, ?, ?)
+    WHERE name NOT IN (?, ?, ?)
   `, validCohortNames);
-  console.log(`[CLEANUP] Deleted ${deletedCandidates.changes} mock/temporary candidate account(s).`);
+  console.log(`[CLEANUP] Deleted ${deletedCandidates.changes} mock/purged candidate account(s).`);
 
-  // Reset online & governance status across active seats (1,2,4) while keeping revoked seats (3,5) locked & backfilled
-  await run("UPDATE candidates SET is_online = 0, governance_status = 'active', exit_reason = NULL, exit_timestamp = NULL, failsafe_active = 0 WHERE id NOT IN (3, 5)");
-  await run("UPDATE candidates SET is_online = 0, governance_status = 'adverse_log', failsafe_active = 1, default_token = NULL, ntfy_topic = NULL, phone_push_enabled = 0 WHERE id IN (3, 5)");
-  await run('DELETE FROM push_subscriptions WHERE candidate_id IN (3, 5)');
+  // Reset online & governance status across active seats (#1, #2, #4) and maintain Lead backfill on quitted modules (MOD-03, MOD-05)
+  await run("UPDATE candidates SET is_online = 0, governance_status = 'active', exit_reason = NULL, exit_timestamp = NULL, failsafe_active = 0");
   await run("UPDATE shadow_codebase SET is_deployed = 0, lead_backfilled_at = NULL WHERE module_code NOT IN ('MOD-03', 'MOD-05')");
   await run("UPDATE shadow_codebase SET is_deployed = 1, lead_backfilled_at = COALESCE(lead_backfilled_at, CURRENT_TIMESTAMP) WHERE module_code IN ('MOD-03', 'MOD-05')");
-  console.log('[CLEANUP] Reset active cohort seats (#1, #2, #4) and enforced Lead backfill on revoked seats (#3, #5).');
+  console.log('[CLEANUP] Reset active cohort seats (#1, #2, #4) and enforced Lead backfill on quitted candidate slots (MOD-03, MOD-05).');
 
   // 2. Purge all tasks so Sprint 1 starts with an empty queue until Lead Hub assigns deliverables
   const deletedTasks = await run('DELETE FROM tasks');
@@ -43,10 +41,10 @@ async function cleanProductionDatabase() {
   const deletedLogs = await run('DELETE FROM activity_logs');
   console.log(`[CLEANUP] Cleared work_logs(${deletedWorkLogs.changes}), tickets(${deletedTickets.changes}), notifications(${deletedNotifications.changes}), telemetry(${deletedTelemetry.changes}), activity_logs(${deletedLogs.changes}).`);
 
-  // 4. Purge mock/seeded audit trail events, keeping authentic cohort seed events
+  // 4. Purge mock/seeded audit trail events, preserving cohort seed, startup, and corporate attrition records
   const deletedAudits = await run(`
     DELETE FROM audit_trail 
-    WHERE event_type NOT IN ('COHORT_AUTO_SEEDED', 'SERVER_STARTUP_PRESENCE_RESET')
+    WHERE event_type NOT IN ('COHORT_AUTO_SEEDED', 'SERVER_STARTUP_PRESENCE_RESET', 'CANDIDATE_ATTRITION_OFFBOARDED')
   `);
   console.log(`[CLEANUP] Purged ${deletedAudits.changes} mock/seeded audit event(s). Preserved authentic cohort seeds.`);
 

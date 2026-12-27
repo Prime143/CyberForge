@@ -2569,7 +2569,9 @@
           } else {
             tbody.innerHTML = modules.map(m => {
               const cand = m.primary_candidate;
-              let seatHtml = '<span class="badge badge-offline" style="font-size:10px;">Seat Unprovisioned</span>';
+              let seatHtml = m.is_deployed === 1
+                ? '<span class="badge badge-critical" style="font-size:10px;">Quitted Candidate (Purged)</span>'
+                : '<span class="badge badge-offline" style="font-size:10px;">Seat Unprovisioned</span>';
               if (cand) {
                 const stBadge = cand.governance_status === 'active'
                   ? '<span class="badge badge-online" style="font-size:9px;">Active</span>'

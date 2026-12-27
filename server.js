@@ -3294,13 +3294,14 @@ app.get('/api/governance/contingency', requireAdmin, async (req, res) => {
       }));
 
     const activeFailsafes = modules.filter(m => m.is_deployed === 1).length;
+    const exitedSeatsCount = matrixModules.filter(m => !m.primary_candidate || m.primary_candidate.governance_status !== 'active').length;
     const totalWorkLogs = workLogStats.reduce((sum, w) => sum + Number(w.log_count || 0), 0);
 
     res.json({
       summary: {
         total_modules: modules.length,
         active_candidates: activeCandidates.length,
-        exited_candidates: candidates.length - activeCandidates.length,
+        exited_candidates: exitedSeatsCount,
         active_failsafes: activeFailsafes,
         vacant_tasks: vacatedTasks.filter(t => t.handover_status !== 'lead_takeover').length,
         lead_takeover_tasks: vacatedTasks.filter(t => t.handover_status === 'lead_takeover').length,

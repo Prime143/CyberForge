@@ -4,7 +4,6 @@
  * Populates interdependent security governance tasks for cohort candidates:
  * - Kaif Pathan (core)
  * - Nadir Murudkar (core)
- * - Tejal Puthran (core)
  * - Khot Maaz (junior)
  *
  * Features:
@@ -27,12 +26,6 @@ const COHORT_TASKS = [
     title: 'Resilient Heartbeat Telemetry Client',
     description: 'Build a fault-tolerant client-side script that sends telemetry heartbeats every 60s, queues failed attempts during disconnections, and reconnects seamlessly.',
     deadline: '2026-11-11T18:00:00Z'
-  },
-  {
-    candidateName: 'Tejal Puthran',
-    title: 'Immutable Audit Log Streamer',
-    description: 'Design an append-only logging pipeline for security events that records timestamp, actor ID, and action hash to prevent log tampering.',
-    deadline: '2026-11-12T12:00:00Z'
   },
   {
     candidateName: 'Khot Maaz',

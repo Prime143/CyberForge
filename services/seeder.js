@@ -28,17 +28,6 @@ const INITIAL_COHORT = [
     github_username: 'NadirMurudkar'
   },
   {
-    id: 3,
-    name: 'Tejal Puthran',
-    role: 'junior',
-    default_token: null,
-    do326a_track: 'Kinematics Anomaly Filter',
-    target_repo_path: 'services/ingress_gateway/filters/kinematics.py',
-    github_username: 'REVOKED',
-    revoked: true,
-    exit_reason: 'Withdrew commitment prior to Sprint 1 launch — access revoked and Lead Golden Master backfill engaged.'
-  },
-  {
     id: 4,
     name: 'Khot Maaz',
     role: 'junior',
@@ -46,17 +35,6 @@ const INITIAL_COHORT = [
     do326a_track: 'Adversary MITM Proxy',
     target_repo_path: 'services/adversary_harness/mitm_proxy.py',
     github_username: 'MaazKhot'
-  },
-  {
-    id: 5,
-    name: 'Prarthana Shah',
-    role: 'junior',
-    default_token: null,
-    do326a_track: 'Anti-Replay Guard',
-    target_repo_path: 'services/ingress_gateway/filters/replay_guard.py',
-    github_username: 'REVOKED',
-    revoked: true,
-    exit_reason: 'Withdrew commitment prior to Sprint 1 launch — access revoked and Lead Golden Master backfill engaged.'
   }
 ];
 
@@ -105,46 +83,21 @@ const INITIAL_SHADOW_MODULES = [
 
 async function seedInitialCandidates() {
   try {
-    // 1. Sync / Re-align candidates table to exact 5 CyberForge Swarm-Sec seats with IDs 1-5
+    // 0. Ensure decommissioned/attrited pre-launch quitters remain permanently expunged
+    const purgedRows = await all("SELECT id FROM candidates WHERE name IN ('Tejal Puthran', 'Prarthana Shah')");
+    for (const p of purgedRows) {
+      await run('DELETE FROM push_subscriptions WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM activity_logs WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM work_logs WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM tickets WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM notifications WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM pipeline_telemetry WHERE candidate_id = ?', [p.id]);
+      await run('DELETE FROM candidates WHERE id = ?', [p.id]);
+    }
+
+    // 1. Sync / Re-align active CyberForge Swarm-Sec candidates
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
-      if (member.revoked) {
-        const revokedToken = existingByName && existingByName.access_token && existingByName.access_token.startsWith('REVOKED_')
-          ? existingByName.access_token
-          : `REVOKED_${crypto.randomBytes(16).toString('hex')}`;
-        if (existingByName) {
-          await run(
-            `UPDATE candidates
-             SET role = 'junior',
-                 default_token = NULL,
-                 access_token = ?,
-                 custom_token_set = 1,
-                 must_change_token = 0,
-                 do326a_track = ?,
-                 target_repo_path = ?,
-                 github_username = 'REVOKED',
-                 governance_status = 'adverse_log',
-                 exit_reason = COALESCE(exit_reason, ?),
-                 exit_timestamp = COALESCE(exit_timestamp, CURRENT_TIMESTAMP),
-                 failsafe_active = 1,
-                 is_online = 0,
-                 ntfy_topic = NULL,
-                 phone_push_enabled = 0
-             WHERE id = ?`,
-            [revokedToken, member.do326a_track, member.target_repo_path, member.exit_reason, existingByName.id]
-          );
-          await run('DELETE FROM push_subscriptions WHERE candidate_id = ?', [existingByName.id]);
-          await run("UPDATE activity_logs SET status = 'closed', active_task_id = NULL WHERE candidate_id = ? AND status != 'closed'", [existingByName.id]);
-        } else {
-          await run(
-            `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, must_change_token, do326a_track, target_repo_path, github_username, governance_status, exit_reason, exit_timestamp, failsafe_active, ntfy_topic, phone_push_enabled, is_online)
-             VALUES (?, ?, 'junior', ?, NULL, 1, 0, ?, ?, 'REVOKED', 'adverse_log', ?, CURRENT_TIMESTAMP, 1, NULL, 0, 0)`,
-            [member.id, member.name, revokedToken, member.do326a_track, member.target_repo_path, member.exit_reason]
-          );
-        }
-        continue;
-      }
-
       const generatedTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
       if (existingByName) {
         // Guarantee default_token and private ntfy_topic are always provisioned
@@ -186,14 +139,17 @@ async function seedInitialCandidates() {
       }
     }
 
-    // 2. Sync Shadow Codebase entries to match the 5 real Swarm-Sec modules (engage failsafe for revoked seats)
-    const revokedPaths = new Set(INITIAL_COHORT.filter(m => m.revoked).map(m => m.target_repo_path));
+    // 2. Sync Shadow Codebase entries to match the 5 real Swarm-Sec modules (keep Lead backfill engaged on MOD-03 & MOD-05)
+    const attritionPaths = new Set([
+      'services/ingress_gateway/filters/kinematics.py',
+      'services/ingress_gateway/filters/replay_guard.py'
+    ]);
     await run('DELETE FROM shadow_codebase WHERE module_code NOT IN ("MOD-01", "MOD-02", "MOD-03", "MOD-04", "MOD-05")');
     for (const mod of INITIAL_SHADOW_MODULES) {
       const existing = await get('SELECT id FROM shadow_codebase WHERE module_code = ?', [mod.module_code]);
-      const deployed = revokedPaths.has(mod.target_path) ? 1 : 0;
+      const deployed = attritionPaths.has(mod.target_path) ? 1 : 0;
       const notes = deployed
-        ? `${mod.notes} [Lead Golden Master Backfill Engaged — Access Revoked]`
+        ? `${mod.notes} [Quitted Candidate Purged — Pre-Launch Attrition Lead Backfill Active]`
         : mod.notes;
       if (existing) {
         await run(

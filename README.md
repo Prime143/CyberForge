@@ -42,9 +42,9 @@ The active CyberForge cohort operates across specialized engineering disciplines
 |:------------:|:---------------|:------------|:----------------------------------|:-------------------------|
 | `1` | **Kaif Pathan** | Junior Systems Developer (Active) | Distroless Docker Infrastructure | `infra/docker/Dockerfile.gateway` |
 | `2` | **Nadir Murudkar** | Junior Systems Developer (Active) | Ed25519 Cryptographic Verifier | `services/ingress_gateway/crypto/verifier.py` |
-| `3` | **Seat 03 — Revoked / Lead Backfill** (`@Prime143`) | Decommissioned Pre-Launch | Kinematics Anomaly Filter | `services/ingress_gateway/filters/kinematics.py` |
+| `3` | **Quitted Candidate (Purged)** · Lead Backfill (`@Prime143`) | Offboarded (Pre-Launch Attrition) | Kinematics Anomaly Filter | `services/ingress_gateway/filters/kinematics.py` |
 | `4` | **Khot Maaz** | Junior Systems Developer (Active) | Adversary MITM Proxy | `services/adversary_harness/mitm_proxy.py` |
-| `5` | **Seat 05 — Revoked / Lead Backfill** (`@Prime143`) | Decommissioned Pre-Launch | Anti-Replay Guard | `services/ingress_gateway/filters/replay_guard.py` |
+| `5` | **Quitted Candidate (Purged)** · Lead Backfill (`@Prime143`) | Offboarded (Pre-Launch Attrition) | Anti-Replay Guard | `services/ingress_gateway/filters/replay_guard.py` |
 
 ---
 

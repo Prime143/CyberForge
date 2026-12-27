@@ -23,10 +23,13 @@ async function cleanProductionDatabase() {
   `, validCohortNames);
   console.log(`[CLEANUP] Deleted ${deletedCandidates.changes} mock/temporary candidate account(s).`);
 
-  // Reset online & governance status across the 5 real candidates
-  await run("UPDATE candidates SET is_online = 0, governance_status = 'active', exit_reason = NULL, exit_timestamp = NULL, failsafe_active = 0");
-  await run('UPDATE shadow_codebase SET is_deployed = 0');
-  console.log('[CLEANUP] Reset all 5 cohort seats to clean active/offline Sprint 1 baseline.');
+  // Reset online & governance status across active seats (1,2,4) while keeping revoked seats (3,5) locked & backfilled
+  await run("UPDATE candidates SET is_online = 0, governance_status = 'active', exit_reason = NULL, exit_timestamp = NULL, failsafe_active = 0 WHERE id NOT IN (3, 5)");
+  await run("UPDATE candidates SET is_online = 0, governance_status = 'adverse_log', failsafe_active = 1, default_token = NULL, ntfy_topic = NULL, phone_push_enabled = 0 WHERE id IN (3, 5)");
+  await run('DELETE FROM push_subscriptions WHERE candidate_id IN (3, 5)');
+  await run("UPDATE shadow_codebase SET is_deployed = 0, lead_backfilled_at = NULL WHERE module_code NOT IN ('MOD-03', 'MOD-05')");
+  await run("UPDATE shadow_codebase SET is_deployed = 1, lead_backfilled_at = COALESCE(lead_backfilled_at, CURRENT_TIMESTAMP) WHERE module_code IN ('MOD-03', 'MOD-05')");
+  console.log('[CLEANUP] Reset active cohort seats (#1, #2, #4) and enforced Lead backfill on revoked seats (#3, #5).');
 
   // 2. Purge all tasks so Sprint 1 starts with an empty queue until Lead Hub assigns deliverables
   const deletedTasks = await run('DELETE FROM tasks');

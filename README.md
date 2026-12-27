@@ -40,11 +40,11 @@ The active CyberForge cohort operates across specialized engineering disciplines
 
 | Candidate ID | Candidate Name | Role / Rank | CyberForge Swarm-Sec Domain Track | Target Repository Module |
 |:------------:|:---------------|:------------|:----------------------------------|:-------------------------|
-| `1` | **Kaif Pathan** | DevSecOps & Cloud Security | Distroless Docker Infrastructure | `infra/docker/Dockerfile.gateway` |
-| `2` | **Nadir Murudkar** | Core Proving Ground Developer | Ed25519 Cryptographic Verifier | `services/ingress_gateway/crypto/verifier.py` |
-| `3` | **Tejal Puthran** | Core Proving Ground Developer | Kinematics Anomaly Filter | `services/ingress_gateway/filters/kinematics.py` |
-| `4` | **Khot Maaz** | Junior Systems Developer | Adversary MITM Proxy | `services/adversary_harness/mitm_proxy.py` |
-| `5` | **Prarthana Shah** | Core Proving Ground Developer | Anti-Replay Guard | `services/ingress_gateway/filters/replay_guard.py` |
+| `1` | **Kaif Pathan** | Junior Systems Developer (Active) | Distroless Docker Infrastructure | `infra/docker/Dockerfile.gateway` |
+| `2` | **Nadir Murudkar** | Junior Systems Developer (Active) | Ed25519 Cryptographic Verifier | `services/ingress_gateway/crypto/verifier.py` |
+| `3` | **Seat 03 — Revoked / Lead Backfill** (`@Prime143`) | Decommissioned Pre-Launch | Kinematics Anomaly Filter | `services/ingress_gateway/filters/kinematics.py` |
+| `4` | **Khot Maaz** | Junior Systems Developer (Active) | Adversary MITM Proxy | `services/adversary_harness/mitm_proxy.py` |
+| `5` | **Seat 05 — Revoked / Lead Backfill** (`@Prime143`) | Decommissioned Pre-Launch | Anti-Replay Guard | `services/ingress_gateway/filters/replay_guard.py` |
 
 ---
 

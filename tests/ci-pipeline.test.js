@@ -209,12 +209,15 @@ async function runTestSuite() {
       assert.strictEqual(rm.internalCompletionDate, '2027-01-25');
       assert.strictEqual(rm.hardPublicCutoffDate, '2027-01-31');
       assert.strictEqual(rm.activeSprint.targetTag, 'v0.1.0-alpha');
+      assert(rm.headline.includes('MAVLink v2 Zero-Trust Telemetry Sidecar'));
+      assert(rm.techStackTags.includes('MAVLink v2') && rm.techStackTags.includes('ArduPilot SITL'));
+      assert(rm.validationStack.includes('pymavlink') && rm.validationStack.includes('QGroundControl'));
       const tags = rm.milestones.map((m) => m.targetTag);
       assert(tags.includes('v0.1.0-alpha') && tags.includes('v0.2.0-rc1') && tags.includes('v1.0.0'));
       assert.deepStrictEqual(rm.activeSprint.activeSquadHandles, ['Prime143', 'Kaif2470', 'NadirMurudkar', 'MaazKhot']);
       const serialized = JSON.stringify(rm);
       assert(!serialized.includes('Tejal') && !serialized.includes('Prarthana') && !serialized.includes('access_token'));
-      console.log(' -> [PASS] Program roadmap config & KPI targets verified (zero leaks or departed seats).');
+      console.log(' -> [PASS] Program roadmap config, MAVLink v2 positioning & KPI targets verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

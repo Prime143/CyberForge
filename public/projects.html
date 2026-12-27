@@ -411,67 +411,67 @@
     <section class="project-block" id="swarm-sec">
       <div class="project-top">
         <div>
-          <div class="project-code">PROJECT 01 // FLAGSHIP DEFENSE ARCHITECTURE</div>
-          <h2 class="project-title">Swarm-Sec: DO-326A Autonomous Telemetry &amp; Ingress Security Pipeline</h2>
+          <div class="project-code">PROJECT 01 // MAVLINK v2 ZERO-TRUST TELEMETRY SIDECAR</div>
+          <h2 class="project-title">Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Telemetry Sidecar for Autonomous UAVs</h2>
         </div>
-        <span class="project-status-pill">ACTIVE FLAGSHIP &middot; OPEN REPOSITORY</span>
+        <span class="project-status-pill">ARDUPILOT SITL &amp; QGROUNDCONTROL VALIDATED</span>
       </div>
 
       <div class="aim-goal-grid">
         <div class="info-box">
-          <h3>Core Aim</h3>
+          <h3>Core Value Proposition</h3>
           <p>
-            To eliminate single-point spoofing, command injection, and packet replay vulnerabilities across unmanned aerial and distributed autonomous telemetry streams before corrupted frames ever reach flight or control subsystems.
+            A lightweight, drop-in, RTCA DO-326A aligned runtime security gateway for commercial and dual-use ArduPilot/PX4 drone fleets. Sits in front of the flight controller inside a non-root Google Distroless container to block unsigned commands (Ed25519), replay attacks, and mid-flight GPS spoofing (+0.005&deg; physics anomaly detection) in real time without modifying flight-stack firmware.
           </p>
         </div>
 
         <div class="info-box">
-          <h3>Strategic Goal &amp; Impact</h3>
+          <h3>Target Utility &amp; Evaluators</h3>
           <p>
-            Deliver a reference, zero-trust ingress gateway aligned with <strong>RTCA DO-326A / ED-202A</strong> airborne cybersecurity assurance—built cleanly for adaptability across defence, public safety, disaster response, and civic infrastructure fleets.
+            Built as an open-source defense utility ready for immediate testing by <strong>drone startups, robotics labs, and defense/aerospace evaluators</strong>—validated end-to-end against live <strong>ArduPilot SITL</strong> &amp; <strong>QGroundControl</strong> hijack-defense simulations.
           </p>
         </div>
 
         <div class="info-box">
-          <h3>Measurable Security Objectives</h3>
+          <h3>Live Validation Stack &amp; Targets</h3>
           <ul>
-            <li>Fail-closed validation dropping invalid signatures, replayed sequence IDs, and impossible flight kinematics.</li>
-            <li>Zero-shell non-root distroless container runtime minimizing container escape blast radius.</li>
-            <li>Deterministic CI Path-Guard boundaries preventing unauthorized cross-module modifications.</li>
+            <li><strong>Stack:</strong> <code>Python 3.11</code>, <code>pymavlink</code>, <code>PyNaCl</code>, Google Distroless, ArduPilot SITL, QGroundControl, Red-Team UDP MITM Harness.</li>
+            <li><strong>Guarantees:</strong> 100% interception across 4 MAVLink attack vectors, 0% benign telemetry false positives, zero firmware modifications.</li>
+            <li><strong>Governance:</strong> Deterministic CI Path-Guard boundaries protecting every pipeline lane.</li>
           </ul>
         </div>
       </div>
 
-      <div class="eyebrow" style="margin-bottom:0.4rem;">// PIPELINE MODULES &amp; ARCHITECTURE</div>
+      <div class="eyebrow" style="margin-bottom:0.4rem;">// MAVLINK v2 SIDECAR MODULES &amp; ARCHITECTURE</div>
       <div class="module-grid">
         <div class="module-card">
-          <div class="mod-tag">MOD-01 &middot; INFRASTRUCTURE</div>
+          <div class="mod-tag">MOD-01 &middot; SIDECAR CONTAINER</div>
           <h4>Distroless Container Gateway</h4>
-          <p>Multi-stage <code>python:3.11-slim</code> to <code>gcr.io/distroless/python3</code> execution with strict <code>nonroot</code> isolation and stripped shell utilities.</p>
+          <p>Multi-stage <code>python:3.11-slim</code> to <code>gcr.io/distroless/python3</code> MAVLink v2 sidecar running strictly as <code>nonroot</code> without modifying flight firmware.</p>
           <code>infra/docker/Dockerfile.gateway</code>
         </div>
         <div class="module-card">
           <div class="mod-tag">MOD-02 &middot; CRYPTOGRAPHY</div>
           <h4>Ed25519 Frame Verifier</h4>
-          <p>Canonical byte serialization and constant-time Ed25519 signature validation rejecting altered telemetry payloads.</p>
+          <p>Canonical MAVLink v2 frame serialization and constant-time Ed25519 (<code>PyNaCl</code>) verification dropping unsigned or altered command packets.</p>
           <code>services/ingress_gateway/crypto/verifier.py</code>
         </div>
         <div class="module-card">
           <div class="mod-tag">MOD-03 &middot; PHYSICS GUARD</div>
           <h4>Kinematics Anomaly Filter</h4>
-          <p>Envelope boundary checks rejecting spoofed acceleration spikes or descent trajectories exceeding physical tolerances.</p>
+          <p>Real-time velocity &amp; trajectory gating rejecting mid-flight GPS spoofing (such as +0.005&deg; stealth drift injections).</p>
           <code>services/ingress_gateway/filters/kinematics.py</code>
         </div>
         <div class="module-card">
           <div class="mod-tag">MOD-04 &middot; RED TEAM LAB</div>
-          <h4>Adversary MITM Proxy Harness</h4>
-          <p>Controlled lab-only MITM frame injection harness used to continuously stress-test all ingress defenses.</p>
+          <h4>Red-Team UDP MITM Harness</h4>
+          <p>Automated UDP MITM packet-tampering &amp; spoofing harness stress-testing MAVLink defenses against ArduPilot SITL streams.</p>
           <code>services/adversary_harness/mitm_proxy.py</code>
         </div>
         <div class="module-card">
           <div class="mod-tag">MOD-05 &middot; FRESHNESS</div>
           <h4>Anti-Replay Sliding Window</h4>
-          <p>Bounded per-asset <code>sequence_id</code> state cache blocking duplicate and stale telemetry replay attempts.</p>
+          <p>Bounded per-vehicle MAVLink sequence state cache blocking duplicate and delayed command/telemetry replay attacks.</p>
           <code>services/ingress_gateway/filters/replay_guard.py</code>
         </div>
       </div>

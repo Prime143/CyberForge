@@ -42,42 +42,42 @@ const INITIAL_SHADOW_MODULES = [
   {
     module_code: 'MOD-01',
     module_name: 'Distroless Docker Infrastructure',
-    do326a_track: 'Minimal Container Hardening & Ingress Gateway',
+    do326a_track: 'Minimal Container Hardening & MAVLink v2 Sidecar',
     target_path: 'infra/docker/Dockerfile.gateway',
     readiness_pct: 100,
-    notes: 'Golden Master distroless multi-stage hardened build with non-root runtime.'
+    notes: 'Golden Master non-root Google Distroless multi-stage sidecar blocking unsafe firmware bypass.'
   },
   {
     module_code: 'MOD-02',
     module_name: 'Ed25519 Cryptographic Verifier',
-    do326a_track: 'Zero-Trust Ingress & Signature Verification',
+    do326a_track: 'Zero-Trust MAVLink v2 Ingress & PyNaCl Verification',
     target_path: 'services/ingress_gateway/crypto/verifier.py',
     readiness_pct: 100,
-    notes: 'Constant-time Ed25519 signature verification engine with memory zeroization.'
+    notes: 'Constant-time Ed25519 verification dropping unsigned ArduPilot/PX4 telemetry commands.'
   },
   {
     module_code: 'MOD-03',
     module_name: 'Kinematics Anomaly Filter',
-    do326a_track: 'Flight Kinematics & Attitude Estimation',
+    do326a_track: 'MAVLink v2 Physics & +0.005° GPS Spoof Guard',
     target_path: 'services/ingress_gateway/filters/kinematics.py',
     readiness_pct: 100,
-    notes: 'State-space covariance boundary checking and trajectory rate-of-climb anomaly rejection.'
+    notes: 'State-space trajectory checking detecting mid-flight +0.005° GPS coordinate spoofing.'
   },
   {
     module_code: 'MOD-04',
     module_name: 'Adversary MITM Proxy',
-    do326a_track: 'Offensive Adversary Emulation & Proxy',
+    do326a_track: 'Red-Team UDP MITM & MAVLink Spoofing Harness',
     target_path: 'services/adversary_harness/mitm_proxy.py',
     readiness_pct: 100,
-    notes: 'Simulated packet alteration and adversary MITM injection harness.'
+    notes: 'Automated UDP MITM packet-injection harness validating defenses against ArduPilot SITL streams.'
   },
   {
     module_code: 'MOD-05',
     module_name: 'Anti-Replay Guard',
-    do326a_track: 'Deterministic Timestamp Window & Nonce Verification',
+    do326a_track: 'MAVLink v2 Sequence Window & Anti-Replay Guard',
     target_path: 'services/ingress_gateway/filters/replay_guard.py',
     readiness_pct: 100,
-    notes: 'Sliding window nonce cache preventing replay attacks within 60s flight windows.'
+    notes: 'Sliding window nonce/sequence cache dropping replayed MAVLink v2 telemetry frames.'
   }
 ];
 

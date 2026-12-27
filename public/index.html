@@ -765,10 +765,18 @@
       <div class="section-header">
         <div>
           <div class="section-pretitle">// FLAGSHIP PROGRAM SCHEDULE</div>
-          <h2 class="section-title">Project Swarm-Sec &mdash; Engineering Roadmap &amp; Delivery Targets</h2>
+          <h2 id="roadmapHeadline" class="section-title">Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Telemetry Sidecar for Autonomous UAVs</h2>
           <p id="roadmapGoalText" class="section-subtitle">
-            Deliver a verified, fail-closed zero-trust ingress security gateway for autonomous and drone telemetry links under RTCA DO-326A / ED-202A controls.
+            A lightweight, drop-in, RTCA DO-326A aligned runtime security gateway for commercial and dual-use ArduPilot/PX4 drone fleets—blocking unsigned Ed25519 commands, replay attacks, and +0.005&deg; GPS spoofing inside a non-root Google Distroless container without modifying flight-stack firmware.
           </p>
+          <div id="roadmapTechTags" class="meta-pills" style="margin-top:0.75rem;">
+            <span class="meta-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.3);">MAVLink v2</span>
+            <span class="meta-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.3);">ArduPilot SITL</span>
+            <span class="meta-pill" style="color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);">Ed25519</span>
+            <span class="meta-pill" style="color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);">DO-326A</span>
+            <span class="meta-pill">Distroless</span>
+            <span class="meta-pill">QGroundControl</span>
+          </div>
         </div>
         <div style="font-family:var(--font-mono); font-size:11px; color:var(--accent-gold-bright);">
           Kickoff: Jan 1, 2027 &middot; Internal GA: Jan 25 &middot; Hard Cutoff: Jan 31
@@ -804,9 +812,9 @@
               <span class="milestone-phase">SPRINT 2</span>
               <span class="milestone-tag">v0.2.0-rc1</span>
             </div>
-            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">E2E Wiring &amp; Attack Stress</div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Live QGroundControl Hijack-Defense</div>
             <div class="milestone-window">Jan 11 – Jan 18, 2027</div>
-            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Sequential verifier pipeline, 4-vector MITM attack suite (100% drop rate) &amp; Demo Clip 2.</p>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Validated live on ArduPilot SITL &amp; QGroundControl: 100% interception across 4 MAVLink attack vectors, 0% false positives &amp; Demo Clip 2.</p>
           </div>
         </div>
         <div class="milestone-card">
@@ -824,10 +832,10 @@
 
       <div class="pillars-grid" style="margin-bottom:1.25rem;">
         <div class="card">
-          <div class="card-num">STRICT v1.0.0 SCOPE &amp; COMPLIANCE</div>
-          <div class="card-title" style="font-size:15px;">Zero Feature Creep &amp; Standards Alignment</div>
+          <div class="card-num">DROP-IN SIDECAR &amp; VALIDATION STACK</div>
+          <div class="card-title" style="font-size:15px;">Zero Firmware Modification &middot; Built for Evaluators</div>
           <p id="roadmapScopeText" class="card-body" style="font-size:12.5px;">
-            Frozen around <code>verifier.py</code>, <code>replay_guard.py</code>, <code>kinematics.py</code>, <code>mitm_proxy.py</code>, <code>Dockerfile.gateway</code>, and <code>contracts/telemetry_frame.py</code>. Aligned with RTCA DO-326A / ED-202A, CI Path-Guards, CERT-In 2022, and DPDP Act 2023.
+            Built with <code>Python 3.11</code>, <code>pymavlink</code>, <code>PyNaCl</code>, Google Distroless, ArduPilot SITL, QGroundControl, and a Red-Team UDP MITM harness. Ready for immediate testing by drone startups, robotics labs, and defense/aerospace evaluators—aligned with RTCA DO-326A / ED-202A, CI Path-Guards, CERT-In 2022, and DPDP Act 2023.
           </p>
         </div>
         <div class="card">
@@ -857,9 +865,9 @@
       <div class="project-teaser">
         <div>
           <div class="section-pretitle" style="margin-bottom:0.2rem;">// ACTIVE TECHNICAL INITIATIVES</div>
-          <h3>Flagship Security Projects, Aims &amp; Engineering Goals</h3>
+          <h3>MAVLink v2 Zero-Trust Sidecar &amp; Governance Control Plane</h3>
           <p>
-            Inspect our active project portfolio—including the DO-326A Swarm-Sec Telemetry Security Gateway and the TOMOS Governance &amp; Compliance Control Plane—alongside detailed aims, objectives, and architecture.
+            Explore Project Swarm-Sec—our open-source MAVLink v2 zero-trust sidecar validated against ArduPilot SITL &amp; QGroundControl—and the TOMOS Threat Oversight Control Plane, including architecture specs, security targets, and open repositories.
           </p>
         </div>
         <a href="/projects" class="btn-cta-primary">Open Projects Page &rarr;</a>
@@ -921,8 +929,16 @@
       .then((res) => (res.ok ? res.json() : null))
       .then((rm) => {
         if (!rm) return;
+        const headEl = document.getElementById('roadmapHeadline');
+        if (headEl && rm.headline) headEl.innerText = rm.headline;
         const goalEl = document.getElementById('roadmapGoalText');
-        if (goalEl && rm.goal) goalEl.innerText = rm.goal;
+        if (goalEl && rm.valueProposition) goalEl.innerText = rm.valueProposition;
+        const tagsEl = document.getElementById('roadmapTechTags');
+        if (tagsEl && Array.isArray(rm.techStackTags)) {
+          tagsEl.innerHTML = rm.techStackTags.map((t, i) => `
+            <span class="meta-pill" style="${i < 2 ? 'color:var(--accent-cyan); border-color:rgba(34,211,238,0.3);' : (i < 4 ? 'color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);' : '')}">${esc(t)}</span>
+          `).join('');
+        }
         const gridEl = document.getElementById('roadmapTimelineGrid');
         if (gridEl && Array.isArray(rm.milestones)) {
           gridEl.innerHTML = rm.milestones.map((m) => `

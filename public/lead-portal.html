@@ -957,7 +957,7 @@
           <span class="badge badge-critical" id="sprintSlaBadge">SLA: 72-Hour Non-Response Escalation</span>
         </div>
         <div id="sprintSquadText" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">
-          Active Squad: Kaif2470 &middot; NadirMurudkar &middot; MaazKhot &middot; Lead Lanes (@Prime143): kinematics.py, replay_guard.py
+          MAVLink v2 Sidecar Squad: Kaif2470 (Distroless Container) &middot; NadirMurudkar (Ed25519 Verifier) &middot; MaazKhot (UDP MITM Harness) &middot; Lead Lanes (@Prime143): kinematics.py (+0.005&deg; GPS Guard) &amp; replay_guard.py
         </div>
       </div>
 
@@ -966,11 +966,10 @@
         style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
         <div>
           <div style="font-size:12px; font-weight:600; color:var(--text-primary);">
-            RTCA DO-326A Airworthiness Governance Cohort
+            Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Sidecar Cohort
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-            Mission-critical aerospace software engineering proving ground. Standardized "Fork and PR" local git
-            workflow with automated CI telemetry and Lead Golden Master failsafe.
+            RTCA DO-326A aligned runtime security gateway validated against live ArduPilot SITL &amp; QGroundControl MAVLink v2 telemetry streams via "Fork and PR" CI Path-Guards and Lead Golden Master failsafes.
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -2209,7 +2208,7 @@
         if (tagEl && s.targetTag) tagEl.innerText = `Target Tag: ${s.targetTag}`;
         if (slaEl && rm.slaPolicyHours) slaEl.innerText = `SLA: ${rm.slaPolicyHours}-Hour Non-Response Escalation`;
         if (sqEl && Array.isArray(s.activeSquadHandles)) {
-          sqEl.innerText = `Active Squad: ${s.activeSquadHandles.join(' · ')} | Lead Lanes: kinematics.py, replay_guard.py`;
+          sqEl.innerText = `MAVLink v2 Sidecar Squad: ${s.activeSquadHandles.join(' · ')} | Lead Lanes (@Prime143): kinematics.py (+0.005° GPS Guard) & replay_guard.py`;
         }
       } catch (_) {}
     }

@@ -345,6 +345,22 @@
       border-color: var(--border-subtle);
       border-top: 2px solid rgba(230, 204, 178, 0.4);
     }
+    .person-header-flex {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      margin-bottom: 0.9rem;
+    }
+    .founder-portrait {
+      width: 88px;
+      height: 104px;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: top center;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: var(--bg-root);
+      flex-shrink: 0;
+    }
     .person-role-pill {
       display: inline-block;
       font-family: var(--font-mono);
@@ -482,6 +498,9 @@
       .section-title { font-size: 20px; }
       footer.bottom-footer { padding: 1.5rem 1rem; }
     }
+    @media (max-width: 420px) {
+      .person-header-flex { flex-direction: column; align-items: flex-start; }
+    }
   </style>
 </head>
 <body>
@@ -610,9 +629,18 @@
       <!-- Owner / Founder & Co-Founder -->
       <div class="leadership-featured">
         <article class="person-card">
-          <span class="person-role-pill">OWNER &amp; FOUNDER &middot; CEO &amp; LEAD ARCHITECT</span>
-          <h3 class="person-name">Vijay Ukande</h3>
-          <div class="person-subtitle">MSc Cybersecurity &middot; Executive Leadership &amp; Systems Architecture</div>
+          <div class="person-header-flex">
+            <img
+              src="/images/founder-vijay-ukande.jpg"
+              alt="Vijay Ukande — Owner & Founder, TOMOS Corporation"
+              class="founder-portrait"
+            />
+            <div>
+              <span class="person-role-pill">OWNER &amp; FOUNDER &middot; CEO &amp; LEAD ARCHITECT</span>
+              <h3 class="person-name">Vijay Ukande</h3>
+              <div class="person-subtitle" style="margin-bottom:0;">MSc Cybersecurity &middot; Executive Leadership &amp; Systems Architecture</div>
+            </div>
+          </div>
           <p class="person-bio">
             Owner and Founder of TOMOS Corporation, responsible for company direction, system architecture, zero-trust platform engineering, cryptographic governance standards, and public-interest security strategy.
           </p>

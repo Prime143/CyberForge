@@ -1,5 +1,5 @@
 /**
- * CyberForge Governance Engine - Automated Background Governance Worker
+ * TOMOS Corporation Governance Engine - Automated Background Governance Worker
  *
  * Runs scheduled sweep tasks:
  * 1. Active Session Timeout Sweeper (Detects dropped heartbeats > 180s)

@@ -1,7 +1,7 @@
 {
   "name": "cyberforge-backend",
   "version": "1.0.0",
-  "description": "Corporate-grade candidate activity tracking and task governance backend",
+  "description": "TOMOS Corporation (Threat Oversight, Monitoring & Open Security) — Candidate Activity Tracking & Governance Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -18,7 +18,7 @@
     "discord-webhook",
     "sqlite"
   ],
-  "author": "CyberForge DevSecOps Team",
+  "author": "TOMOS Corporation (TOMOS Security Operations Private Limited)",
   "license": "ISC",
   "dependencies": {
     "axios": "^1.7.9",

@@ -1,7 +1,7 @@
 /**
- * CyberForge Cohort Initial Seeder & Repository Sync
+ * TOMOS Corporation Cohort Initial Seeder & Repository Sync
  *
- * Automatically provisions 5-candidate CyberForge Swarm-Sec cohort,
+ * Automatically provisions active Swarm-Sec cohort,
  * Golden Master Shadow Codebase records, and verifies clean PR telemetry baseline.
  */
 
@@ -95,7 +95,7 @@ async function seedInitialCandidates() {
       await run('DELETE FROM candidates WHERE id = ?', [p.id]);
     }
 
-    // 1. Sync / Re-align active CyberForge Swarm-Sec candidates
+    // 1. Sync / Re-align active TOMOS Swarm-Sec candidates
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
       const generatedTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
@@ -174,7 +174,7 @@ async function seedInitialCandidates() {
     await run('DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE "%CyberForge/core%"');
     await run("DELETE FROM tasks WHERE title = 'Checking if the task get to you or not'");
 
-    console.log('[DevSecOps] CyberForge Swarm-Sec Cohort Matrix and Shadow Codebase synchronized.');
+    console.log('[DevSecOps] TOMOS Corporation Swarm-Sec Cohort Matrix and Shadow Codebase synchronized.');
   } catch (err) {
     console.error('[ERROR] [Seeder] Failed to seed Swarm-Sec cohort / failsafe:', err.message);
   }

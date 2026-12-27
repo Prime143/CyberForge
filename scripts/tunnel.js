@@ -1,5 +1,5 @@
 /**
- * CyberForge DevSecOps - Automated Cloudflare Quick Tunnel Provisioner
+ * TOMOS Corporation DevSecOps - Automated Cloudflare Quick Tunnel Provisioner
  *
  * Provides instant zero-cost TLS (HTTPS) tunnel to local port 4000
  * without router configuration, port-forwarding, or public IP exposure.
@@ -159,8 +159,8 @@ async function startTunnel() {
 
       // Automated URL Broadcast to Discord
       await sendAlert(
-        'CyberForge Workstation is Online',
-        `CyberForge Workstation is Online: **${workstationUrl}**\n\nCandidate workstation gateway is accessible over secure HTTPS.`,
+        'TOMOS Engineering Workstation is Online',
+        `TOMOS Engineering Workstation is Online: **${workstationUrl}**\n\nCandidate workstation gateway is accessible over secure HTTPS.`,
         'success',
         [
           { name: 'Candidate Portal URL', value: workstationUrl, inline: false },

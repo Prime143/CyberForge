@@ -1,5 +1,5 @@
 /**
- * CyberForge Zero-Dependency Automated Security Verification & Pen-Test Harness
+ * TOMOS Corporation Zero-Dependency Automated Security Verification & Pen-Test Harness
  *
  * Validates 8 Critical Industry Compliance & Security Controls against http://localhost:4000:
  * 1. RBAC & Unauthorized Access (OWASP A01: Broken Access Control)
@@ -33,7 +33,7 @@ function recordResult(controlId, name, owasp, status, details) {
 
 async function runPenetrationSuite() {
   console.log('\n' + '='.repeat(85));
-  console.log(' CYBERFORGE DEVSECOPS COMPLIANCE & PENETRATION TEST HARNESS');
+  console.log(' TOMOS CORPORATION DEVSECOPS COMPLIANCE & PENETRATION TEST HARNESS');
   console.log(' Target Ingress: ' + BASE_URL);
   console.log(' Local Time:     ' + new Date().toISOString());
   console.log('='.repeat(85) + '\n');
@@ -364,7 +364,7 @@ async function runPenetrationSuite() {
     // Audit Report Presentation
     // =========================================================================
     console.log('\n' + '='.repeat(85));
-    console.log('             CYBERFORGE DEVSECOPS PENETRATION & AUDIT REPORT');
+    console.log('             TOMOS CORPORATION DEVSECOPS PENETRATION & AUDIT REPORT');
     console.log('='.repeat(85));
     console.table(auditResults);
 

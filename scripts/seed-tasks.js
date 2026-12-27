@@ -1,5 +1,5 @@
 /**
- * CyberForge Cohort Task Seeder
+ * TOMOS Corporation Cohort Task Seeder
  *
  * Populates interdependent security governance tasks for cohort candidates:
  * - Kaif Pathan (core)

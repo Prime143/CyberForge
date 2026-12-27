@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090908">
   <link rel="manifest" href="/manifest.json">
-  <title>CyberForge | Candidate Engineering Workstation</title>
+  <title>TOMOS Corporation | Candidate Engineering Workstation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -532,7 +532,7 @@
             <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
             <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
           </svg>
-          <div class="login-title">CyberForge Proving Ground</div>
+          <div class="login-title">TOMOS Corporation Proving Ground</div>
         </div>
         <div class="login-subtitle">Student Engineering Incubator // Workstation Ingress</div>
       </div>
@@ -602,8 +602,8 @@
           <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
           <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
         </svg>
-        <div class="sys-brand">CyberForge</div>
-        <div class="sys-tag">National Engineering Proving Ground</div>
+        <div class="sys-brand">TOMOS Corporation</div>
+        <div class="sys-tag">Threat Oversight, Monitoring &amp; Open Security</div>
         <div id="userIdentityGroup" style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem; flex-wrap:wrap;">
           <span id="userNameLabel" style="font-weight:600; color:var(--text-primary); font-size:12px;">Candidate</span>
           <span id="userRoleBadge" class="badge badge-junior">Junior</span>
@@ -686,7 +686,7 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:0.85rem;">
           <div>
             <div style="font-size:10px; font-weight:500; color:var(--text-muted);">
-              Current Standing Orders · CyberForge Swarm-Sec Track
+              Current Standing Orders · TOMOS Swarm-Sec Track
             </div>
             <div style="font-size:16px; font-weight:700; color:var(--text-primary); margin-top:2px;" id="orderTrackTitle">
               Distroless Docker Infrastructure
@@ -925,15 +925,25 @@
 
     </main>
 
-    <!-- Operational Footer -->
-    <footer class="footer-bar">
-      <div>
-        CyberForge Open Incubator — Engineering Proving Ground for Public Utility & Resilient Systems
+    <!-- Operational Footer (Companies Act Section 12(3) & Rule 26) -->
+    <footer class="footer-bar" style="flex-direction:column; align-items:stretch; gap:0.55rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div id="wsFooterBrand">
+          TOMOS Corporation &middot; Threat Oversight, Monitoring &amp; Open Security
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.85rem; align-items:center;">
+          <a href="/compliance">Compliance</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/security">Security</a>
+          <a href="/.well-known/security.txt">security.txt</a>
+          <a href="javascript:void(0)" onclick="openDirectiveModal()" style="color:var(--text-secondary); font-weight:500;">
+            System Directive &amp; Rules of Engagement
+          </a>
+        </div>
       </div>
-      <div>
-        <a href="javascript:void(0)" onclick="openDirectiveModal()" style="color:var(--text-secondary); font-weight:500;">
-          System Directive & Rules of Engagement
-        </a>
+      <div id="wsFooterMeta" style="font-size:10.5px; color:var(--text-muted); line-height:1.5;">
+        Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE] &middot; Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Grievance Officer: Vijay Bhagwat Ukande &middot; &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
       </div>
     </footer>
   </div>
@@ -944,7 +954,7 @@
   <div id="directiveModal" class="modal-overlay">
     <div class="modal-box" style="max-width:680px;">
       <div class="modal-header">
-        <div class="modal-title">CyberForge Operational Directive // Standards of Engagement</div>
+        <div class="modal-title">TOMOS Corporation Operational Directive // Standards of Engagement</div>
         <button class="btn btn-secondary btn-sm" onclick="closeDirectiveModal()">✕</button>
       </div>
 
@@ -954,7 +964,7 @@
             Section A — Strategic Purpose
           </h4>
           <p>
-            CyberForge operates as an open, student-led national engineering proving ground and skills incubator. The facility bridges theoretical computer science education into disciplined, production-grade engineering practice through live-infrastructure sprints. Candidates build defensive tooling, security verification suites, and fault-tolerant software engineered for public utility, civic governance, and national infrastructure.
+            TOMOS Corporation operates an open engineering proving ground and threat oversight platform. The facility bridges theoretical computer science education into disciplined, production-grade engineering practice through live-infrastructure sprints. Candidates build defensive tooling, security verification suites, and fault-tolerant software engineered for public utility, civic governance, and national infrastructure.
           </p>
         </div>
 
@@ -1288,7 +1298,7 @@
         <div class="form-group" style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
           <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:11px; color:var(--text-primary); cursor:pointer;">
             <input type="checkbox" id="exitAckCheckbox" required style="margin-top:2px;" />
-            <span>I confirm that I am respectfully withdrawing from the CyberForge proving ground. I acknowledge that my access credential will be decommissioned and my module transferred to Lead Golden Master backfill.</span>
+            <span>I confirm that I am respectfully withdrawing from the TOMOS Corporation proving ground. I acknowledge that my access credential will be decommissioned and my module transferred to Lead Golden Master backfill.</span>
           </label>
         </div>
 
@@ -1573,11 +1583,11 @@
       // Update DO-326A Track & Target Path
       const trackBadge = document.getElementById('userTrackBadge');
       if (trackBadge) {
-        trackBadge.innerText = currentCandidate.do326a_track || 'CyberForge Swarm-Sec Track';
+        trackBadge.innerText = currentCandidate.do326a_track || 'TOMOS Swarm-Sec Track';
       }
       const orderTrackTitle = document.getElementById('orderTrackTitle');
       if (orderTrackTitle) {
-        orderTrackTitle.innerText = currentCandidate.do326a_track || 'CyberForge Swarm-Sec Module';
+        orderTrackTitle.innerText = currentCandidate.do326a_track || 'TOMOS Swarm-Sec Module';
       }
       const orderTargetPath = document.getElementById('orderTargetPath');
       if (orderTargetPath) {
@@ -3036,6 +3046,13 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+    fetch('/api/public/company-profile').then(r => r.ok ? r.json() : null).then(p => {
+      if (!p) return;
+      const b = document.getElementById('wsFooterBrand');
+      const m = document.getElementById('wsFooterMeta');
+      if (b) b.innerText = `${p.brandAttribution} · ${p.tagline}`;
+      if (m) m.innerText = `${p.entityStatusLine} · Registered Office: ${p.registeredOffice} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
+    }).catch(() => {});
   </script>
 </body>
 </html>

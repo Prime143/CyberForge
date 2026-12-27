@@ -1,4 +1,4 @@
-// CyberForge Workstation Service Worker — Native Browser Web Push Handler
+// TOMOS Corporation Workstation Service Worker — Native Browser Web Push Handler
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -10,10 +10,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'CyberForge Notification',
-    body: 'You have a new update on your CyberForge Workstation.',
+    title: 'TOMOS Corporation Alert',
+    body: 'You have a new update on your TOMOS Engineering Workstation.',
     url: '/workstation',
-    tag: 'cyberforge-alert'
+    tag: 'tomos-alert'
   };
 
   if (event.data) {

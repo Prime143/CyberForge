@@ -1,5 +1,5 @@
 /**
- * CyberForge DevSecOps - Authentication & Governance Middlewares
+ * TOMOS Corporation DevSecOps - Authentication & Governance Middlewares
  * 
  * Security hardening per OWASP ASVS & CIS Benchmark controls:
  * - CWE-208: Timing-safe credential comparison (crypto.timingSafeEqual)

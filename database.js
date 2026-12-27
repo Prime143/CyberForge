@@ -1,5 +1,5 @@
 /**
- * CyberForge Governance Engine - Database Subsystem
+ * TOMOS Corporation Governance Engine - Database Subsystem
  *
  * DevSecOps Hardened SQLite Configuration:
  * - WAL (Write-Ahead Logging) for high-concurrency read/write throughput
@@ -385,9 +385,30 @@ function exec(sql) {
   });
 }
 
+const SENSITIVE_AUDIT_KEYS = /^(access_?token|default_?token|password|passphrase|secret|api_?key|admin_?key|private_?key|auth_?header|authorization|ntfy_?topic)$/i;
+
+function sanitizeAuditValue(value, depth = 0) {
+  if (depth > 4 || value === null || value === undefined) return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeAuditValue(item, depth + 1));
+  }
+  if (typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (SENSITIVE_AUDIT_KEYS.test(k) && v) {
+        out[k] = '[REDACTED]';
+      } else {
+        out[k] = sanitizeAuditValue(v, depth + 1);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 /**
  * Dedicated DevSecOps Audit Trail Recorder
- * Automatically persists governance events with immutable timestamps.
+ * Automatically persists governance events with ISO-8601 UTC timestamps and redacted secrets.
  *
  * @param {number|null} candidateId - Associated candidate ID
  * @param {string} eventType - Event category (e.g., 'AUTH_LOGIN', 'TASK_SUBMISSION')
@@ -395,9 +416,17 @@ function exec(sql) {
  * @returns {Promise<{lastID: number, changes: number}>}
  */
 async function logAudit(candidateId, eventType, details = null) {
-  const serializedDetails = typeof details === 'object' && details !== null
-    ? JSON.stringify(details)
-    : (details || null);
+  const utcTimestamp = new Date().toISOString();
+  let serializedDetails;
+
+  if (typeof details === 'object' && details !== null) {
+    const sanitized = sanitizeAuditValue(details);
+    serializedDetails = JSON.stringify({ utcTimestamp, ...sanitized });
+  } else if (details) {
+    serializedDetails = JSON.stringify({ utcTimestamp, message: String(details) });
+  } else {
+    serializedDetails = JSON.stringify({ utcTimestamp });
+  }
 
   const sql = `
     INSERT INTO audit_trail (candidate_id, event_type, details)

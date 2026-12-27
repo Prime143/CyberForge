@@ -1,5 +1,5 @@
 /**
- * CyberForge Governance Engine - Discord Webhook Notifier
+ * TOMOS Corporation - Discord Webhook & Mobile Notification Notifier
  *
  * Real-time DevSecOps Alerting Channel:
  * - Emits security, candidate activity, and governance alerts to designated lead Discord channels
@@ -28,7 +28,7 @@ function getVapidKeys() {
 
   const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
   const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = (process.env.VAPID_SUBJECT || 'mailto:lead@cyberforge.local').trim();
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:security@tomoscorp.in').trim();
 
   if (envPub && envPriv) {
     cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject };
@@ -92,7 +92,7 @@ async function sendNtfyPush(topic, title, message, type = 'info') {
   const tagMap = { urgent: 'rotating_light', warning: 'warning', success: 'white_check_mark', info: 'bell' };
 
   const headers = {
-    'Title': String(title || 'CyberForge Alert').slice(0, 120),
+    'Title': String(title || 'TOMOS Corporation Alert').slice(0, 120),
     'Priority': priorityMap[type] || '3',
     'Tags': tagMap[type] || 'bell'
   };
@@ -126,11 +126,11 @@ async function sendWebPushToCandidate(candidateId, title, message, type = 'info'
   if (!subs || subs.length === 0) return { sentCount: 0, total: 0 };
 
   const payload = JSON.stringify({
-    title: String(title || 'CyberForge Workstation').slice(0, 120),
+    title: String(title || 'TOMOS Engineering Workstation').slice(0, 120),
     body: String(message || '').slice(0, 400),
     type,
     url: '/workstation',
-    tag: `cyberforge-${candidateId}-${type}`
+    tag: `tomos-${candidateId}-${type}`
   });
 
   let sentCount = 0;
@@ -244,11 +244,11 @@ async function sendAlert(title, message, color = 'info', fields = []) {
   }
 
   // Ensure title and description fit within Discord limits
-  const safeTitle = (title || 'CyberForge Governance Alert').substring(0, 256);
+  const safeTitle = (title || 'TOMOS Corporation Governance Alert').substring(0, 256);
   const safeMessage = (message || '').substring(0, 4000);
 
   const payload = {
-    username: 'CyberForge Lead Bot',
+    username: 'TOMOS Lead Governance Bot',
     avatar_url: 'https://cdn-icons-png.flaticon.com/512/9440/9440539.png',
     embeds: [
       {
@@ -258,7 +258,7 @@ async function sendAlert(title, message, color = 'info', fields = []) {
         fields: Array.isArray(fields) ? fields.slice(0, 25) : [],
         timestamp: new Date().toISOString(),
         footer: {
-          text: 'CyberForge Candidate Governance & Activity Engine'
+          text: 'TOMOS Corporation · Governance & Activity Engine'
         }
       }
     ]

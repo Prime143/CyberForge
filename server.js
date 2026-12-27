@@ -1,8 +1,8 @@
 /**
- * CyberForge Primary Governance & Candidate Activity Tracking Server
+ * TOMOS Corporation Governance & Candidate Activity Tracking Server
  *
  * DevSecOps Hardened Core:
- * - Express HTTP runtime with strict CORS & JSON limits
+ * - Express HTTP runtime with strict CORS, CSP, HSTS & JSON limits
  * - Parameterized SQLite database integration (Zero SQLi)
  * - Anti-tampering heartbeat & session telemetry
  * - Real-time Discord alerts for candidate lifecycle and task milestones
@@ -18,6 +18,14 @@ const os = require('os');
 require('dotenv').config();
 
 const { db, run, get, all, logAudit, createNotification, registerNotificationHook } = require('./database');
+const { getCompanyProfile } = require('./config/company');
+const {
+  renderCompliancePage,
+  renderPrivacyPage,
+  renderTermsPage,
+  renderSecurityPage,
+  renderSecurityTxt
+} = require('./services/legal-pages');
 const {
   sendAlert,
   getVapidPublicKey,
@@ -32,7 +40,16 @@ const { startSweeper, runGovernanceSweep, runSessionSweep } = require('./service
 const { seedInitialCandidates } = require('./services/seeder');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
+
+function safeClientErrorMessage(err, fallback = 'An internal server error occurred.') {
+  if (process.env.NODE_ENV === 'production') {
+    return fallback;
+  }
+  return err && err.message ? err.message : fallback;
+}
 
 // Ensure upload directory exists for task specifications & candidate deliverables
 let UPLOADS_BASE = path.join(__dirname, 'uploads');
@@ -157,12 +174,32 @@ app.use(cors({
 
 // OWASP ASVS & CIS benchmark response security headers
 app.use((req, res, next) => {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+  if (isHttps) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-XSS-Protection', '1; mode=block');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://ntfy.sh; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+  );
   res.removeHeader('X-Powered-By');
+  next();
+});
+
+// General API / portal anti-abuse rate bounding (300 req/min per IP)
+app.use('/api', (req, res, next) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (checkRateLimit(`api:${clientIp}`, 300, 60 * 1000)) {
+    return res.status(429).json({
+      error: 'Too Many Requests',
+      message: 'API rate limit exceeded. Please wait briefly before retrying.'
+    });
+  }
   next();
 });
 
@@ -713,7 +750,7 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
     // 5. Send real-time Discord lead notification
     await sendAlert(
       'Workstation Session Started',
-      `**${candidate.name}** logged into CyberForge Workstation`,
+      `**${candidate.name}** logged into TOMOS Engineering Workstation`,
       'success',
       [
         { name: 'Candidate', value: candidate.name, inline: true },
@@ -763,7 +800,7 @@ app.post('/api/session/login', requireCandidate, async (req, res) => {
  * POST /api/session/heartbeat
  * Heartbeat telemetry ping with external tab tracking and anti-tampering guards.
  * Distinguishes between:
- * 1. Direct CyberForge Workstation focus (is_tab_focused = true)
+ * 1. Direct TOMOS Engineering Workstation focus (is_tab_focused = true)
  * 2. External task work (is_tab_focused = false + active_task_id set: working on GitHub/Docs/IDE on assigned task)
  * 3. Background idle (is_tab_focused = false + no active task)
  */
@@ -938,7 +975,7 @@ app.post('/api/session/logout', requireCandidate, async (req, res) => {
 
     await sendAlert(
       'Workstation Session Ended',
-      `**${candidate.name}** logged out of CyberForge Workstation`,
+      `**${candidate.name}** logged out of TOMOS Engineering Workstation`,
       'info',
       [
         { name: 'Candidate', value: candidate.name, inline: true },
@@ -1006,7 +1043,7 @@ app.post('/api/candidate/custom-token', requireCandidate, async (req, res) => {
     // Reject trivially predictable patterns
     const WEAK_PATTERNS = [
       /^(.)\1+$/, // All same character (e.g. 'aaaaaaaaaaaa')
-      /^(password|admin|letmein|access|cyberforge|qwerty|123456)/i
+      /^(password|admin|letmein|access|tomos|cyberforge|qwerty|123456)/i
     ];
     if (WEAK_PATTERNS.some(p => p.test(newKey))) {
       await logAudit(candidate.id, 'CANDIDATE_WEAK_TOKEN_REJECTED', {
@@ -1890,11 +1927,11 @@ app.get('/api/admin/export/candidates-csv', requireAdmin, async (req, res) => {
     });
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="cyberforge_executive_report_${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="tomos_executive_report_${new Date().toISOString().slice(0, 10)}.csv"`);
     res.send(csv);
   } catch (err) {
     console.error('[ERROR] [Admin::ExportCSV]', err.message);
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+    res.status(500).json({ error: 'Internal Server Error', message: safeClientErrorMessage(err) });
   }
 });
 
@@ -1957,7 +1994,7 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
       end_date = null,
       candidate_ids = 'all',
       sections = ['cohort', 'tasks', 'work_logs', 'tickets', 'pipeline', 'audit'],
-      report_title = 'CyberForge Swarm-Sec Governance Report'
+      report_title = 'TOMOS Corporation Swarm-Sec Governance Report'
     } = req.body || {};
 
     const validFormats = ['excel', 'word', 'csv', 'json'];
@@ -1984,7 +2021,7 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
 
     const reportData = {
       meta: {
-        title: String(report_title || 'CyberForge Swarm-Sec Governance Report').substring(0, 120),
+        title: String(report_title || 'TOMOS Corporation Swarm-Sec Governance Report').substring(0, 120),
         generated_at: new Date().toISOString(),
         start_date: start_date ? String(start_date).slice(0, 10) : 'Inception',
         end_date: end_date ? String(end_date).slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -2209,7 +2246,7 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
       }
 
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_report_${dateTag}.csv"`);
+      res.setHeader('Content-Disposition', `attachment; filename="tomos_report_${dateTag}.csv"`);
       return res.send(csv);
     }
 
@@ -2266,7 +2303,7 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
       xml += `</Workbook>`;
 
       res.setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_workbook_${dateTag}.xls"`);
+      res.setHeader('Content-Disposition', `attachment; filename="tomos_workbook_${dateTag}.xls"`);
       return res.send(xml);
     }
 
@@ -2339,12 +2376,12 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
       doc += `</body></html>`;
 
       res.setHeader('Content-Type', 'application/msword; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="cyberforge_dossier_${dateTag}.doc"`);
+      res.setHeader('Content-Disposition', `attachment; filename="tomos_dossier_${dateTag}.doc"`);
       return res.send(doc);
     }
   } catch (err) {
     console.error('[ERROR] [Admin::CustomReport]', err.message);
-    res.status(500).json({ error: 'Report Export Error', message: err.message });
+    res.status(500).json({ error: 'Report Export Error', message: safeClientErrorMessage(err) });
   }
 });
 
@@ -2358,7 +2395,7 @@ app.get('/api/admin/backup', requireAdmin, async (req, res) => {
     if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const backupFilename = `cyberforge-snapshot-${timestamp}.db`;
+    const backupFilename = `tomos-snapshot-${timestamp}.db`;
     const backupPath = path.join(backupDir, backupFilename);
 
     await run(`VACUUM INTO ?`, [backupPath]);
@@ -3652,6 +3689,14 @@ function normalizePipelineStatus(raw, fallback = 'pending') {
  */
 app.post('/api/webhooks/github', async (req, res) => {
   try {
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (checkRateLimit(`webhook:${clientIp}`, 120, 60 * 1000)) {
+      return res.status(429).json({
+        error: 'Too Many Requests',
+        message: 'Webhook rate limit exceeded.'
+      });
+    }
+
     const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
     const adminKey = req.headers['x-admin-key'];
     const configuredAdminKey = process.env.ADMIN_API_KEY;
@@ -3659,10 +3704,10 @@ app.post('/api/webhooks/github', async (req, res) => {
 
     if (webhookSecret && !isAdminTrigger) {
       const sigHeader = req.headers['x-hub-signature-256'] || '';
-      const rawPayload = req.rawBody || JSON.stringify(req.body || {});
+      const rawPayload = req.rawBody !== undefined ? req.rawBody : JSON.stringify(req.body || {});
       const expectedSig = 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(rawPayload).digest('hex');
       if (!safeCompare(String(sigHeader), expectedSig)) {
-        await logAudit(null, 'WEBHOOK_SIGNATURE_REJECTED', { ip: req.ip || req.socket.remoteAddress });
+        await logAudit(null, 'WEBHOOK_SIGNATURE_REJECTED', { ip: clientIp });
         return res.status(401).json({ error: 'Unauthorized', message: 'Invalid GitHub webhook HMAC signature.' });
       }
     }
@@ -3991,7 +4036,7 @@ app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) 
 
     const title = (req.body && req.body.title ? String(req.body.title).trim() : '') || 'Lead Architect Check-In';
     const message = (req.body && req.body.message ? String(req.body.message).trim() : '') ||
-      `Action required on CyberForge Workstation (${candidate.name}). Check assigned deliverables.`;
+      `Action required on TOMOS Engineering Workstation (${candidate.name}). Check assigned deliverables.`;
 
     await ensureCandidateNtfyTopic(candidate.id);
     await createNotification(candidate.id, title, message, 'urgent');
@@ -4017,7 +4062,7 @@ app.post('/api/push/test', requireCandidate, async (req, res) => {
     await ensureCandidateNtfyTopic(candidate.id);
     const result = await dispatchPhoneNotification(
       candidate.id,
-      'CyberForge Phone Alert Test',
+      'TOMOS Phone Alert Test',
       `Live phone notification verified for ${candidate.name}. You will receive alerts when tasks or specs are uploaded.`,
       'info'
     );
@@ -4030,6 +4075,35 @@ app.post('/api/push/test', requireCandidate, async (req, res) => {
     console.error('[ERROR] [Push::Test]', err.message);
     res.status(500).json({ error: 'Internal Server Error', message: err.message });
   }
+});
+
+// ============================================================================
+// Public Corporate Identity & Legal / Compliance Routes
+// ============================================================================
+app.get('/api/public/company-profile', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(getCompanyProfile());
+});
+
+app.get('/compliance', (req, res) => {
+  res.type('html').send(renderCompliancePage());
+});
+
+app.get('/privacy', (req, res) => {
+  res.type('html').send(renderPrivacyPage());
+});
+
+app.get('/terms', (req, res) => {
+  res.type('html').send(renderTermsPage());
+});
+
+app.get('/security', (req, res) => {
+  res.type('html').send(renderSecurityPage());
+});
+
+app.get('/.well-known/security.txt', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.send(renderSecurityTxt(req));
 });
 
 // ============================================================================
@@ -4069,9 +4143,12 @@ app.use((err, req, res, next) => {
   if (statusCode >= 500) {
     console.error('[CRITICAL] Unhandled Server Exception:', err);
   }
+  const clientMessage = statusCode >= 500 && process.env.NODE_ENV === 'production'
+    ? 'An internal server error occurred.'
+    : (err.message || 'Request failed.');
   res.status(statusCode).json({
-    error: statusCode === 413 ? 'Payload Too Large' : (err.name || 'Error'),
-    message: err.message
+    error: statusCode === 413 ? 'Payload Too Large' : (statusCode >= 500 ? 'Internal Server Error' : (err.name || 'Error')),
+    message: clientMessage
   });
 });
 
@@ -4079,10 +4156,16 @@ app.use((err, req, res, next) => {
 // Server Bootstrap & Lifecycle
 // ============================================================================
 const server = app.listen(PORT, async () => {
+  const profile = getCompanyProfile();
   console.log(`\n================================================================`);
-  console.log(`[DevSecOps] CyberForge Governance Server listening on port ${PORT}`);
+  console.log(`[DevSecOps] ${profile.displayName} Governance Server listening on port ${PORT}`);
   console.log(`[DevSecOps] Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`[DevSecOps] Entity Mode: ${profile.incorporationStatus ? 'Incorporated (' + profile.cin + ')' : 'Pre-Incorporation (' + profile.registeredName + ')'}`);
   console.log(`================================================================`);
+
+  if (process.env.NODE_ENV === 'production' && !process.env.GITHUB_WEBHOOK_SECRET) {
+    console.warn('[WARN] [Security] GITHUB_WEBHOOK_SECRET is unset in production; GitHub webhook HMAC signature verification is disabled.');
+  }
 
   // Seed cohort candidates if registry is empty
   await seedInitialCandidates();

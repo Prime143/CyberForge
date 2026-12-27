@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CyberForge | Lead Operations Console</title>
+  <title>TOMOS Corporation | Lead Operations Console</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -840,7 +840,7 @@
           <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2" />
         </svg>
         <span style="font-size:15px; font-weight:700; color:var(--text-primary); letter-spacing:0.02em;">
-          CyberForge Operations Console
+          TOMOS Operations Console
         </span>
         <span
           style="color:var(--text-muted); font-size:12px; font-family:var(--font-mono); border-left:1px solid var(--border-strong); padding-left:0.75rem;">
@@ -1845,7 +1845,7 @@
       <form onsubmit="handleExportReportSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="expReportTitle">Report Title</label>
-          <input type="text" id="expReportTitle" class="form-input" value="CyberForge Swarm-Sec Governance Report"
+          <input type="text" id="expReportTitle" class="form-input" value="TOMOS Corporation Swarm-Sec Governance Report"
             required />
         </div>
 
@@ -2277,7 +2277,7 @@
               <!-- DO-326A Track & Target Path -->
               <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.6rem 0.75rem; margin-bottom:0.75rem;">
                 <div style="font-size:10px; font-weight:500; color:var(--text-muted);">Assigned module</div>
-                <div style="font-size:12px; font-weight:600; color:#e6ccb2; margin-top:2px;">${escapeHtml(c.do326a_track || 'CyberForge Swarm-Sec Module')}</div>
+                <div style="font-size:12px; font-weight:600; color:#e6ccb2; margin-top:2px;">${escapeHtml(c.do326a_track || 'TOMOS Swarm-Sec Module')}</div>
                 <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-top:3px; word-break:break-all;">
                   Path: <a href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#e6ccb2; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
                 </div>
@@ -2926,7 +2926,7 @@
     }
 
     async function pingCandidatePhone(candId, candName) {
-      const msg = prompt(`Send an instant phone & workstation alert to ${candName}:`, 'Check your CyberForge Workstation for updated tasks and deadlines.');
+      const msg = prompt(`Send an instant phone & workstation alert to ${candName}:`, 'Check your TOMOS Engineering Workstation for updated tasks and deadlines.');
       if (msg === null) return;
       try {
         const res = await apiFetch(`/api/admin/candidates/${candId}/ping-phone`, {
@@ -3943,7 +3943,7 @@
 
       const format = document.getElementById('expFormat').value;
       const mode = document.getElementById('expDateMode').value;
-      const report_title = document.getElementById('expReportTitle').value.trim() || 'CyberForge Governance Report';
+      const report_title = document.getElementById('expReportTitle').value.trim() || 'TOMOS Corporation Governance Report';
 
       let start_date = null;
       let end_date = null;
@@ -4009,7 +4009,7 @@
           const disp = res.headers.get('Content-Disposition') || '';
           const match = disp.match(/filename="([^"]+)"/);
           const extMap = { excel: 'xls', word: 'doc', csv: 'csv' };
-          const filename = match ? match[1] : `cyberforge_report_${new Date().toISOString().slice(0, 10)}.${extMap[format] || 'csv'}`;
+          const filename = match ? match[1] : `tomos_report_${new Date().toISOString().slice(0, 10)}.${extMap[format] || 'csv'}`;
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);
           link.download = filename;
@@ -4044,7 +4044,7 @@
       };
 
       const m = reportData.meta || {};
-      let body = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(m.title || 'CyberForge Report')}</title><style>
+      let body = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(m.title || 'TOMOS Corporation Report')}</title><style>
         @page { size: A4 landscape; margin: 14mm; }
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #111; font-size: 10px; line-height: 1.4; margin: 0; padding: 12px; }
         .hdr { border-bottom: 3px solid #b8860b; padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:flex-end; }
@@ -4098,7 +4098,31 @@
           reportData.audit.map(a => [a.id, a.timestamp, a.event_type, a.actor, a.details || '—'])
         );
       }
-      body += `</body></html>`;
+      body += `  <footer id="tomosStatutoryFooter" style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:1rem 1.25rem; font-size:11px; color:var(--text-muted); margin-top:2rem;">
+    <div style="max-width:1440px; margin:0 auto; display:flex; flex-direction:column; gap:0.45rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <span id="leadFooterEntity" style="color:var(--text-secondary);">TOMOS Corporation &middot; Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+        <span style="display:flex; flex-wrap:wrap; gap:0.85rem;">
+          <a href="/compliance">Compliance</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/security">Security</a>
+          <a href="/.well-known/security.txt">security.txt</a>
+        </span>
+      </div>
+      <div id="leadFooterMeta">Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Grievance Officer: Vijay Bhagwat Ukande &middot; &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.</div>
+    </div>
+  </footer>
+  <script>
+    fetch('/api/public/company-profile').then(r => r.ok ? r.json() : null).then(p => {
+      if (!p) return;
+      const e = document.getElementById('leadFooterEntity');
+      const m = document.getElementById('leadFooterMeta');
+      if (e) e.innerText = `${p.brandAttribution} · ${p.entityStatusLine}`;
+      if (m) m.innerText = `Registered Office: ${p.registeredOffice} · Jurisdiction: ${p.jurisdiction} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
+    }).catch(() => {});
+  </script>
+</body></html>`;
 
       const oldFrame = document.getElementById('pdfPrintFrame');
       if (oldFrame) oldFrame.remove();
@@ -4128,7 +4152,7 @@
     }
 
     function triggerDatabaseBackup() {
-      authenticatedDownload('/api/admin/backup', `cyberforge-snapshot-${new Date().toISOString().slice(0, 10)}.db`);
+      authenticatedDownload('/api/admin/backup', `tomos-snapshot-${new Date().toISOString().slice(0, 10)}.db`);
     }
 
     function copyCandidateToken(token, btn) {
@@ -4187,6 +4211,30 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+  </script>
+  <footer id="tomosStatutoryFooter" style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:1rem 1.25rem; font-size:11px; color:var(--text-muted); margin-top:2rem;">
+    <div style="max-width:1440px; margin:0 auto; display:flex; flex-direction:column; gap:0.45rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <span id="leadFooterEntity" style="color:var(--text-secondary);">TOMOS Corporation &middot; Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+        <span style="display:flex; flex-wrap:wrap; gap:0.85rem;">
+          <a href="/compliance">Compliance</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/security">Security</a>
+          <a href="/.well-known/security.txt">security.txt</a>
+        </span>
+      </div>
+      <div id="leadFooterMeta">Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Grievance Officer: Vijay Bhagwat Ukande &middot; &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.</div>
+    </div>
+  </footer>
+  <script>
+    fetch('/api/public/company-profile').then(r => r.ok ? r.json() : null).then(p => {
+      if (!p) return;
+      const e = document.getElementById('leadFooterEntity');
+      const m = document.getElementById('leadFooterMeta');
+      if (e) e.innerText = `${p.brandAttribution} · ${p.entityStatusLine}`;
+      if (m) m.innerText = `Registered Office: ${p.registeredOffice} · Jurisdiction: ${p.jurisdiction} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
+    }).catch(() => {});
   </script>
 </body>
 

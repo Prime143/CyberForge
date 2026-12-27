@@ -1,14 +1,23 @@
 /**
- * CyberForge CI/CD Isolated Integration Test
+ * TOMOS Corporation CI/CD Isolated Integration Test
  *
  * STRICT DEVSECOPS SAFETY RULE:
  * This test suite operates strictly on an isolated temporary test database ('test-sandbox.db').
  * It is completely isolated from the live 'cyberforge.db' production database.
  */
 
+const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
+const { getCompanyProfile } = require('../config/company');
+const {
+  renderCompliancePage,
+  renderPrivacyPage,
+  renderTermsPage,
+  renderSecurityPage,
+  renderSecurityTxt
+} = require('../services/legal-pages');
 
 const TEST_DB_PATH = path.resolve(__dirname, 'test-sandbox.db');
 
@@ -150,6 +159,54 @@ async function runTestSuite() {
       [cand.lastID, 'active']
     );
     console.log(' -> [PASS] Activity session logging, ID:', session.lastID);
+
+    // Test 4: config/company.js Pre-Incorporation vs Post-Incorporation Toggle (Companies Act Sec 453)
+    const prevInc = process.env.COMPANY_INCORPORATED;
+    const prevCin = process.env.COMPANY_CIN;
+    try {
+      process.env.COMPANY_INCORPORATED = 'false';
+      delete process.env.COMPANY_CIN;
+      const pre = getCompanyProfile();
+      assert.strictEqual(pre.displayName, 'TOMOS Corporation');
+      assert.strictEqual(pre.incorporationStatus, false);
+      assert.strictEqual(pre.cin, '[PENDING_MCA_ISSUANCE]');
+      assert(pre.entityStatusLine.includes('Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited'));
+      assert(!pre.entityStatusLine.includes('Incorporated Legal Entity:'));
+
+      process.env.COMPANY_INCORPORATED = 'true';
+      process.env.COMPANY_CIN = 'U72900PN2026PTC000001';
+      const post = getCompanyProfile();
+      assert.strictEqual(post.incorporationStatus, true);
+      assert.strictEqual(post.cin, 'U72900PN2026PTC000001');
+      assert.strictEqual(post.brandAttribution, 'TOMOS Corporation — A brand of TOMOS Security Operations Private Limited');
+      assert(post.entityStatusLine.includes('CIN: U72900PN2026PTC000001'));
+      console.log(' -> [PASS] Company identity config pre/post-incorporation toggle verified.');
+
+      // Test 5: Legal Pages & RFC 9116 security.txt Rendering
+      process.env.COMPANY_INCORPORATED = 'false';
+      const compHtml = renderCompliancePage();
+      const privHtml = renderPrivacyPage();
+      const termsHtml = renderTermsPage();
+      const secHtml = renderSecurityPage();
+      assert(compHtml.includes('TOMOS Corporation') && compHtml.includes('Companies Act'));
+      assert(privHtml.includes('Data Protection Board of India') && privHtml.includes('72 hours'));
+      assert(termsHtml.includes('Pune, Maharashtra, India') && termsHtml.includes('mitm_proxy.py'));
+      assert(secHtml.includes('Safe Harbor') && secHtml.includes('security@tomoscorp.in'));
+
+      const fakeReq = { headers: { 'x-forwarded-proto': 'https' }, protocol: 'https', get: () => 'tomos.example.com' };
+      const secTxt = renderSecurityTxt(fakeReq);
+      assert(secTxt.includes('Contact: mailto:security@tomoscorp.in'));
+      assert(/Expires:\s+\d{4}-\d{2}-\d{2}T/.test(secTxt));
+      assert(secTxt.includes('Preferred-Languages: en'));
+      assert(secTxt.includes('Canonical: https://tomos.example.com/.well-known/security.txt'));
+      assert(secTxt.includes('Policy: https://tomos.example.com/security'));
+      console.log(' -> [PASS] Legal pages (/compliance, /privacy, /terms, /security) & RFC 9116 security.txt verified.');
+    } finally {
+      if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
+      else process.env.COMPANY_INCORPORATED = prevInc;
+      if (prevCin === undefined) delete process.env.COMPANY_CIN;
+      else process.env.COMPANY_CIN = prevCin;
+    }
 
     // Cleanup & Tear Down Sandbox
     db.close(() => {

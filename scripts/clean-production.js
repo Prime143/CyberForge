@@ -1,5 +1,5 @@
 /**
- * CyberForge Production Database Cleanup & Hardening Sweep
+ * TOMOS Corporation Production Database Cleanup & Hardening Sweep
  *
  * DevSecOps Sanitization:
  * 1. Purges mock/test candidate records, leaving only the 5 authentic Sprint 1 cohort members.

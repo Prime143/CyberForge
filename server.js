@@ -4126,7 +4126,11 @@ app.get(['/admin', '/administrator', '/admin-panel', '/wp-admin'], (req, res) =>
   res.status(404).json({ error: 'Not Found' });
 });
 
-// Default gateway root
+// Default gateway root & dedicated public project portfolio page
+app.get('/projects', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'projects.html'));
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });

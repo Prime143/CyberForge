@@ -13,44 +13,33 @@
       --bg-surface: #121110;
       --bg-surface-elevated: #1c1a17;
       --bg-surface-hover: #26231f;
-      --border-subtle: rgba(230, 204, 178, 0.11);
-      --border-strong: rgba(212, 175, 55, 0.24);
-      --border-accent: rgba(212, 175, 55, 0.48);
+      --border-subtle: rgba(230, 204, 178, 0.12);
+      --border-strong: rgba(212, 175, 55, 0.28);
       --text-primary: #ffffff;
       --text-secondary: #d6cec2;
       --text-muted: #968d81;
       --accent-gold: #d4af37;
       --accent-gold-bright: #e6c67c;
-      --accent-blue: #deb866;
-      --accent-blue-hover: #cfa348;
-      --accent-cyan: #e6ccb2;
+      --accent-cyan: #22d3ee;
+      --accent-red: #e56b6f;
       --status-green: #34d399;
-      --status-green-bg: rgba(16, 185, 129, 0.12);
-      --status-amber: #d4af37;
-      --status-amber-bg: rgba(212, 175, 55, 0.12);
-      --status-red: #e56b6f;
-      --status-red-bg: rgba(229, 107, 111, 0.12);
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html {
-      scroll-behavior: smooth;
-      overflow-x: clip;
-    }
+    html { scroll-behavior: smooth; overflow-x: clip; }
 
     body {
       background-color: var(--bg-root);
-      background-image: 
-        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.08), transparent 48%),
-        radial-gradient(circle, rgba(230, 204, 178, 0.045) 1px, transparent 1px);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.06), transparent 46%),
+        radial-gradient(circle, rgba(230, 204, 178, 0.04) 1px, transparent 1px);
       background-size: 100% 100%, 28px 28px;
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.65;
       min-height: 100vh;
       overflow-x: clip;
       -webkit-font-smoothing: antialiased;
@@ -58,23 +47,21 @@
       flex-direction: column;
     }
 
-    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-root); }
     ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
 
-    /* Top Sticky Navigation */
     header.top-nav {
-      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
-      background: rgba(9, 9, 8, 0.92);
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.94);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
       z-index: 100;
     }
     .nav-inner {
-      max-width: 1240px;
+      max-width: 1200px;
       margin: 0 auto;
       padding: 0.85rem 1.5rem;
       display: flex;
@@ -85,8 +72,9 @@
     .brand-group {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.7rem;
       text-decoration: none;
+      min-width: 0;
     }
     .brand-mark {
       font-family: var(--font-mono);
@@ -94,592 +82,67 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--text-primary);
+      white-space: nowrap;
     }
     .brand-tag {
       font-family: var(--font-mono);
       font-size: 10px;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(212, 175, 55, 0.10);
-      border: 1px solid rgba(212, 175, 55, 0.34);
-      color: var(--accent-gold-bright);
+      background: rgba(34, 211, 238, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      color: var(--accent-cyan);
+      white-space: nowrap;
     }
     .nav-menu {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-    }
-    @media (max-width: 900px) {
-      .nav-menu { display: none; }
+      gap: 0.35rem;
     }
     .nav-link {
       font-size: 12px;
       color: var(--text-secondary);
       text-decoration: none;
-      padding: 0.4rem 0.65rem;
+      padding: 0.4rem 0.7rem;
       border-radius: 4px;
       transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
     }
-    .nav-link:hover {
+    .nav-link:hover, .nav-link.active {
       color: var(--text-primary);
       background: var(--bg-surface-elevated);
     }
-
-    .nav-portals {
+    .nav-actions {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
+      gap: 0.5rem;
     }
-    .btn-portal-cand {
-      background: var(--accent-blue);
+    .btn-primary-nav {
+      background: var(--accent-gold);
       color: #090908;
       border: 1px solid var(--accent-gold-bright);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
       font-size: 12px;
       font-weight: 600;
-      padding: 0.45rem 0.85rem;
+      padding: 0.45rem 0.9rem;
       border-radius: 4px;
       text-decoration: none;
-      transition: background 0.15s;
       white-space: nowrap;
+      transition: filter 0.15s;
     }
-    .btn-portal-cand:hover {
-      background: var(--accent-blue-hover);
-    }
-    .btn-portal-lead {
-      background: var(--bg-surface-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 0.45rem 0.85rem;
-      border-radius: 4px;
-      text-decoration: none;
-      transition: background 0.15s, border-color 0.15s;
-      white-space: nowrap;
-    }
-    .btn-portal-lead:hover {
-      background: var(--bg-surface-hover);
-      border-color: var(--text-secondary);
-    }
+    .btn-primary-nav:hover { filter: brightness(1.08); }
 
-    /* Container */
-    .container {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 2.5rem 1.5rem;
-      width: 100%;
-      flex: 1;
-    }
-
-    /* Hero Section */
-    .hero-section {
-      padding: 3rem 0 3.5rem;
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 3.5rem;
-    }
-    .hero-badge-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      background: rgba(230, 204, 178, 0.08);
-      border: 1px solid rgba(230, 204, 178, 0.25);
-      color: var(--accent-cyan);
-      padding: 4px 10px;
-      border-radius: 4px;
-      margin-bottom: 1.25rem;
-    }
-    .hero-badge-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--status-green);
-    }
-    .hero-title {
-      font-size: 34px;
-      font-weight: 700;
-      line-height: 1.2;
-      color: var(--text-primary);
-      max-width: 900px;
-      margin-bottom: 1.25rem;
-      letter-spacing: -0.02em;
-    }
-    .hero-lead {
-      font-size: 16px;
-      line-height: 1.7;
-      color: var(--text-secondary);
-      max-width: 820px;
-      margin-bottom: 2.25rem;
-    }
-    .hero-lead strong {
-      color: var(--text-primary);
-      font-weight: 600;
-    }
-
-    /* Hero Quick Cards */
-    .hero-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-      gap: 1.25rem;
-      max-width: 980px;
-      margin-bottom: 2rem;
-    }
-    .portal-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.15s, border-color 0.15s, background 0.15s;
-      text-decoration: none;
-      color: inherit;
-    }
-    .portal-card:hover {
-      background: var(--bg-surface-elevated);
-      border-color: var(--accent-cyan);
-      transform: translateY(-2px);
-    }
-    .portal-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.75rem;
-    }
-    .portal-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 3px;
-    }
-    .tag-cand {
-      background: rgba(230, 204, 178, 0.12);
-      border: 1px solid rgba(230, 204, 178, 0.30);
-      color: var(--accent-cyan);
-    }
-    .tag-lead {
-      background: rgba(217, 160, 91, 0.12);
-      border: 1px solid rgba(217, 160, 91, 0.32);
-      color: var(--status-amber);
-    }
-    .portal-title {
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 0.4rem;
-    }
-    .portal-desc {
-      font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.55;
-      margin-bottom: 1.25rem;
-    }
-    .portal-action {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--accent-cyan);
-      font-family: var(--font-mono);
-    }
-
-    /* Section Styles */
-    section.content-section {
-      margin-bottom: 4rem;
-    }
-    .section-header {
-      margin-bottom: 1.75rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    .section-pretitle {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent-cyan);
-      letter-spacing: 0.05em;
-      margin-bottom: 0.25rem;
-    }
-    .section-title {
-      font-size: 22px;
-      font-weight: 600;
-      color: var(--text-primary);
-      letter-spacing: -0.01em;
-    }
-    .section-subtitle {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    /* 3-Column Pillars Grid */
-    .pillars-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-      gap: 1.25rem;
-    }
-    .pillar-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-    }
-    .pillar-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--accent-cyan);
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
-    .pillar-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 0.6rem;
-    }
-    .pillar-body {
-      font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.6;
-    }
-
-    /* Interactive Topology Matrix */
-    .topology-container {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-    }
-    @media (max-width: 900px) {
-      .topology-container { grid-template-columns: 1fr; }
-    }
-
-    .node-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    .node-item {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 5px;
-      padding: 1rem 1.15rem;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .node-item:hover, .node-item.selected {
-      background: var(--bg-surface-elevated);
-      border-color: var(--accent-gold);
-    }
-    .node-item.selected {
-      border-left: 3px solid var(--accent-gold);
-    }
-    .node-meta-left {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .node-header-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .node-code {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent-cyan);
-      font-weight: 600;
-    }
-    .node-name {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .node-assignee {
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-    .node-target-file {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* Inspector Detail Box */
-    .inspector-box {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-top: 2px solid var(--accent-gold);
-      border-radius: 6px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .inspector-header {
-      border-bottom: 1px solid var(--border-subtle);
-      padding-bottom: 1rem;
-      margin-bottom: 1.15rem;
-    }
-    .inspector-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent-cyan);
-      margin-bottom: 0.35rem;
-    }
-    .inspector-title {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 0.25rem;
-    }
-    .inspector-assignee {
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
-    .inspector-field {
-      margin-bottom: 1.1rem;
-    }
-    .inspector-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 500;
-      margin-bottom: 4px;
-    }
-    .inspector-value {
-      font-size: 13px;
-      color: var(--text-primary);
-      line-height: 1.55;
-    }
-    .inspector-path-box {
-      background: var(--bg-root);
-      border: 1px solid var(--border-subtle);
-      border-radius: 4px;
-      padding: 0.65rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--accent-cyan);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      word-break: break-all;
-      gap: 0.5rem;
-    }
-    .copy-btn {
-      background: var(--bg-surface-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text-secondary);
-      padding: 3px 8px;
-      border-radius: 3px;
-      font-size: 11px;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      flex-shrink: 0;
-    }
-    .copy-btn:hover {
-      color: var(--text-primary);
-      background: var(--bg-surface-hover);
-    }
-    .inspector-actions {
-      display: flex;
-      gap: 0.75rem;
-      margin-top: 1.25rem;
-      border-top: 1px solid var(--border-subtle);
-      padding-top: 1.25rem;
-      flex-wrap: wrap;
-    }
-    .btn-github {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--bg-surface-elevated);
-      color: var(--text-primary);
-      border: 1px solid var(--border-strong);
-      padding: 0.5rem 0.9rem;
-      border-radius: 4px;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 500;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .btn-github:hover {
-      background: var(--bg-surface-hover);
-      border-color: var(--text-secondary);
-    }
-
-    /* Compliance Table */
-    .table-container {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      overflow-x: auto;
-    }
-    table.compliance-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      text-align: left;
-    }
-    table.compliance-table th {
-      background: var(--bg-surface-elevated);
-      color: var(--text-secondary);
-      padding: 0.65rem 1rem;
-      border-bottom: 1px solid var(--border-strong);
-      font-weight: 600;
-    }
-    table.compliance-table td {
-      padding: 0.75rem 1rem;
-      border-bottom: 1px solid var(--border-subtle);
-      vertical-align: top;
-      color: var(--text-secondary);
-    }
-    table.compliance-table tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
-    }
-    .code-cell {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .status-pass {
-      color: var(--status-green);
-      font-family: var(--font-mono);
-      font-weight: 600;
-    }
-
-    /* Founder Profile Card */
-    .founder-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-top: 2px solid var(--accent-gold);
-      border-radius: 6px;
-      padding: 2rem;
-      display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 2rem;
-      align-items: center;
-    }
-    @media (max-width: 800px) {
-      .founder-card { grid-template-columns: 1fr; }
-    }
-    .founder-info h3 {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 0.25rem;
-    }
-    .founder-title {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--accent-cyan);
-      margin-bottom: 1rem;
-    }
-    .founder-quote {
-      font-size: 14px;
-      color: var(--text-secondary);
-      line-height: 1.7;
-    }
-    .founder-meta-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 1rem;
-    }
-    .meta-pill {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 3px;
-      background: var(--bg-root);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-secondary);
-    }
-
-    /* Live Telemetry Ribbon */
-    .telemetry-strip {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-top: 2px solid var(--accent-gold);
-      border-radius: 6px;
-      padding: 1.25rem 1.75rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1.25rem;
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-    .telemetry-item {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .telemetry-item .label {
-      color: var(--text-muted);
-      font-size: 10px;
-      letter-spacing: 0.04em;
-    }
-    .telemetry-item .val {
-      color: var(--text-primary);
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    /* Footer */
-    footer.bottom-footer {
-      border-top: 1px solid var(--border-subtle);
-      background: rgba(9, 9, 8, 0.96);
-      padding: 2.25rem 1.5rem;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: auto;
-    }
-    .footer-inner {
-      max-width: 1240px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1.25rem;
-    }
-    .footer-links {
-      display: flex;
-      gap: 1.25rem;
-    }
-    .footer-links a {
-      color: var(--text-secondary);
-      text-decoration: none;
-    }
-    .footer-links a:hover {
-      color: var(--accent-cyan);
-    }
-
-    /* Mobile Sub-navigation Jump Strip */
     .mobile-nav-strip {
       display: none;
       border-top: 1px solid var(--border-subtle);
       padding: 0.45rem 1rem;
       overflow-x: auto;
       white-space: nowrap;
-      gap: 0.35rem;
+      gap: 0.4rem;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
     .mobile-nav-strip::-webkit-scrollbar { display: none; }
     .mobile-nav-strip a {
-      display: inline-block;
       font-size: 11px;
       color: var(--text-secondary);
       text-decoration: none;
@@ -690,82 +153,369 @@
       flex-shrink: 0;
     }
 
-    /* Universal Mobile Responsiveness */
-    @media (max-width: 900px) {
-      .mobile-nav-strip { display: flex; }
-      .node-item { flex-wrap: wrap; gap: 0.5rem; }
+    main.container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+      width: 100%;
+      flex: 1;
     }
 
-    .portal-card, .pillar-card, .node-item, .inspector-box, .founder-card {
+    .hero-section {
+      padding: 2.25rem 0 3.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 3.25rem;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      color: var(--accent-cyan);
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 1.15rem;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-green);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .hero-title {
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      max-width: 900px;
+      margin-bottom: 0.85rem;
+    }
+    .hero-tagline {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent-gold-bright);
+      margin-bottom: 1.15rem;
+    }
+    .corp-badge {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: rgba(212, 175, 55, 0.07);
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      border-radius: 4px;
+      padding: 5px 11px;
+      margin-bottom: 1.35rem;
+    }
+    .hero-lead {
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      max-width: 840px;
+      margin-bottom: 2rem;
+    }
+    .hero-lead strong { color: var(--text-primary); }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .btn-cta-primary {
+      background: var(--accent-gold);
+      color: #090908;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0.7rem 1.25rem;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid var(--accent-gold-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .btn-cta-secondary {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 0.7rem 1.25rem;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .btn-cta-secondary:hover { background: var(--bg-surface-hover); }
+
+    section.content-section {
+      margin-bottom: 3.75rem;
+    }
+    .section-pretitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.3rem;
+    }
+    .section-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+    }
+    .section-subtitle {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 760px;
+    }
+    .section-header {
+      margin-bottom: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 1.5rem;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+    }
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.55rem;
+    }
+    .card-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* Leadership & Stakeholders */
+    .leadership-featured {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .person-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--accent-gold);
+      border-radius: 8px;
+      padding: 1.5rem;
       min-width: 0;
     }
-
-    @media (max-width: 640px) {
-      .nav-inner { padding: 0.7rem 1rem; gap: 0.5rem; }
-      .brand-tag { display: none; }
-      .btn-portal-cand { font-size: 11px; padding: 0.4rem 0.65rem; }
-      .container { padding: 1.5rem 1rem; }
-      .hero-section { padding: 1.5rem 0 2rem; margin-bottom: 2.25rem; }
-      .hero-badge-wrap { font-size: 10px; line-height: 1.4; max-width: 100%; }
-      .hero-title { font-size: 24px; line-height: 1.25; margin-bottom: 0.9rem; }
-      .hero-lead { font-size: 14px; line-height: 1.6; margin-bottom: 1.5rem; }
-      .hero-cards-grid, .pillars-grid { grid-template-columns: 1fr; gap: 0.9rem; }
-      .portal-card, .pillar-card, .inspector-box, .founder-card { padding: 1.15rem; }
-      .portal-card-header { flex-wrap: wrap; gap: 0.35rem; }
-      section.content-section { margin-bottom: 2.5rem; }
-      .section-title { font-size: 19px; }
-      .table-container { -webkit-overflow-scrolling: touch; }
-      table.compliance-table { min-width: 620px; }
-      .telemetry-strip {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        padding: 1rem;
-        gap: 0.9rem;
-      }
-      footer.bottom-footer { padding: 1.5rem 1rem; }
-      .footer-inner { flex-direction: column; align-items: flex-start; gap: 0.85rem; }
-      .footer-links { flex-wrap: wrap; gap: 0.75rem 1rem; }
+    .person-card.cofounder {
+      border-top-color: var(--accent-cyan);
+    }
+    .person-card.stakeholder {
+      border-color: var(--border-subtle);
+      border-top: 2px solid rgba(230, 204, 178, 0.4);
+    }
+    .person-role-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--accent-gold-bright);
+      border: 1px solid rgba(212, 175, 55, 0.30);
+    }
+    .person-card.cofounder .person-role-pill {
+      background: rgba(34, 211, 238, 0.10);
+      color: var(--accent-cyan);
+      border-color: rgba(34, 211, 238, 0.30);
+    }
+    .person-card.stakeholder .person-role-pill {
+      background: rgba(230, 204, 178, 0.08);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+    .person-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+    .person-subtitle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 0.9rem;
+    }
+    .person-bio {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 1rem;
+    }
+    .meta-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
     }
 
-    @media (max-width: 400px) {
-      .telemetry-strip { grid-template-columns: 1fr; }
+    /* Project Teaser Banner */
+    .project-teaser {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+    .project-teaser h3 {
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      color: var(--text-primary);
+    }
+    .project-teaser p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    /* Statutory Footer */
+    footer.bottom-footer {
+      border-top: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.98);
+      padding: 2rem 1.5rem;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.25rem;
+    }
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--accent-cyan); }
+    .footer-statutory {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.7rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .nav-menu { display: none; }
+      .mobile-nav-strip { display: flex; }
+    }
+    @media (max-width: 640px) {
+      .nav-inner { padding: 0.7rem 1rem; }
+      .brand-tag { display: none; }
+      main.container { padding: 1.5rem 1rem 2.75rem; }
+      .hero-section { padding: 1.25rem 0 2rem; margin-bottom: 2.25rem; }
+      .hero-title { font-size: 25px; line-height: 1.22; }
+      .hero-lead { font-size: 14.5px; }
+      .card, .person-card, .project-teaser { padding: 1.2rem; }
+      .section-title { font-size: 20px; }
+      footer.bottom-footer { padding: 1.5rem 1rem; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Navigation -->
   <header class="top-nav">
     <div class="nav-inner">
       <a href="/" class="brand-group">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
-          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
+          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#22d3ee" stroke-width="1.6"/>
+          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6c67c"/>
         </svg>
         <span class="brand-mark">TOMOS Corporation</span>
-        <span class="brand-tag">SWARM-SEC // DO-326A</span>
+        <span class="brand-tag">THREAT OVERSIGHT &amp; SECURITY</span>
       </a>
 
-      <nav class="nav-menu">
-        <a href="#about" class="nav-link">Platform</a>
-        <a href="#cohort" class="nav-link">Cohort Matrix</a>
-        <a href="#pillars" class="nav-link">Architecture</a>
-        <a href="#compliance" class="nav-link">Security Controls</a>
+      <nav class="nav-menu" aria-label="Primary navigation">
+        <a href="#about" class="nav-link active">Company</a>
+        <a href="#mission" class="nav-link">Mission</a>
+        <a href="#leadership" class="nav-link">Leadership &amp; Stakeholders</a>
+        <a href="/projects" class="nav-link">Projects</a>
         <a href="/compliance" class="nav-link">Compliance</a>
-        <a href="/privacy" class="nav-link">Privacy</a>
+        <a href="/security" class="nav-link">Security</a>
       </nav>
 
-      <div class="nav-portals">
-        <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" class="btn-portal-cand" style="display:inline-flex; align-items:center; gap:0.4rem;">
-          <span>GitHub Repository ↗</span>
-        </a>
+      <div class="nav-actions">
+        <a href="/projects" class="btn-primary-nav">Explore Projects &rarr;</a>
       </div>
     </div>
+
     <nav class="mobile-nav-strip" aria-label="Mobile quick navigation">
-      <a href="#about">About</a>
-      <a href="#cohort">Cohort</a>
-      <a href="#pillars">Architecture</a>
-      <a href="#compliance">Controls</a>
+      <a href="#about">Company</a>
+      <a href="#mission">Mission</a>
+      <a href="#leadership">Leadership</a>
+      <a href="/projects">Projects</a>
       <a href="/compliance">Compliance</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
@@ -773,354 +523,178 @@
     </nav>
   </header>
 
-  <!-- Main Container -->
   <main class="container">
 
-    <!-- Hero Section -->
+    <!-- Section 1: Corporate Identity & Overview -->
     <section class="hero-section" id="about">
-      <div class="hero-badge-wrap">
-        <span class="hero-badge-dot"></span>
-        <span>TOMOS CORPORATION &middot; THREAT OVERSIGHT, MONITORING &amp; OPEN SECURITY</span>
+      <div class="hero-badge">
+        <span class="status-dot"></span>
+        <span>TOMOS CORPORATION &middot; PUNE, MAHARASHTRA, INDIA</span>
       </div>
 
       <h1 class="hero-title">
-        TOMOS Corporation: Airborne Software Security &amp; Zero-Trust Engineering Proving Ground
+        TOMOS Corporation: Security Infrastructure for Public Systems &amp; Critical Operations
       </h1>
 
-      <div id="corpAttributionBadge" style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:0.5rem; font-family:var(--font-mono); font-size:11px; color:var(--accent-gold-bright); background:rgba(212, 175, 55, 0.08); border:1px solid rgba(212, 175, 55, 0.28); border-radius:4px; padding:5px 10px; margin-bottom:1.15rem;">
-        Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; Threat Oversight, Monitoring &amp; Open Security
+      <div class="hero-tagline">
+        Threat Oversight, Monitoring &amp; Open Security
+      </div>
+
+      <div id="corpAttributionBadge" class="corp-badge">
+        Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; Jurisdiction: Pune, Maharashtra, India
       </div>
 
       <p class="hero-lead">
-        Founded and architected by <strong>Vijay Bhagwat Ukande</strong> (MSc Cybersecurity), <strong>TOMOS Corporation</strong> bridges academic cybersecurity research and mission-critical production defense engineering. Three active engineers and Lead-protected standby modules build, verify, and defend cryptographic gateway pipelines against active adversary MITM harnesses under strict <strong>RTCA DO-326A airworthiness controls</strong>.
+        <strong>TOMOS Corporation</strong> is an applied cybersecurity and resilient infrastructure company established by Owner &amp; Founder <strong>Vijay Ukande</strong> alongside Co-Founder <strong>Nadir Murudkar</strong>. We engineer verifiable threat oversight, cryptographic ingress validation, and zero-trust security tooling focused on safeguarding public utility, institutional, and national infrastructure.
       </p>
 
-      <!-- Initiative Core Capabilities Grid -->
-      <div class="hero-cards-grid">
-        <div class="portal-card" style="cursor:default;">
-          <div>
-            <div class="portal-card-header">
-              <span class="portal-tag tag-cand">AIRWORTHINESS HARDENING</span>
-              <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">RTCA DO-326A Standards</span>
-            </div>
-            <div class="portal-title">Cryptographic Ingress Verification</div>
-            <div class="portal-desc">
-              Constant-time Ed25519 signature checks, memory zeroization, and 60-second sliding window replay defense for mission-critical flight telecommand pipelines.
-            </div>
-          </div>
-          <div class="portal-action" style="color:var(--text-secondary); font-size:11px;">
-            Zero-Trust Ingress Security
-          </div>
-        </div>
-
-        <div class="portal-card" style="cursor:default;">
-          <div>
-            <div class="portal-card-header">
-              <span class="portal-tag tag-lead">LIVE ADVERSARIAL STRESS</span>
-              <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">Offensive Emulation</span>
-            </div>
-            <div class="portal-title">Adversary MITM Proxy Harness</div>
-            <div class="portal-desc">
-              Automated adversarial packet manipulation, telemetry fuzzing, and kinematics covariance boundary checks designed to reject physical flight hijacking.
-            </div>
-          </div>
-          <div class="portal-action" style="color:var(--text-secondary); font-size:11px;">
-            Automated Threat Resistance
-          </div>
-        </div>
+      <div class="hero-cta-row">
+        <a href="/projects" class="btn-cta-primary">View Active Projects &amp; Roadmap &rarr;</a>
+        <a href="/compliance" class="btn-cta-secondary">Statutory &amp; Legal Disclosures</a>
       </div>
     </section>
 
-    <!-- Section 2: Why TOMOS Corporation Was Created -->
-    <section class="content-section">
+    <!-- Section 2: Company Purpose & Strategic Focus -->
+    <section class="content-section" id="mission">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// THE FOUNDATION</div>
-          <h2 class="section-title">Why TOMOS Corporation Was Established</h2>
-          <p class="section-subtitle">Threat Oversight, Monitoring &amp; Open Security — verifiable defense engineering without compromises</p>
+          <div class="section-pretitle">// COMPANY PURPOSE</div>
+          <h2 class="section-title">What TOMOS Corporation Builds &amp; Why It Exists</h2>
+          <p class="section-subtitle">Engineering security systems built for real operational resilience rather than checklist compliance.</p>
         </div>
       </div>
 
       <div class="pillars-grid">
-        <div class="pillar-card">
-          <div class="pillar-num">01 / ADVERSARIAL INTEGRITY</div>
-          <div class="pillar-title">Zero Tolerance for Fluff</div>
-          <p class="pillar-body">
-            Traditional bootcamps produce identical cloned applications that crumble under technical scrutiny. TOMOS subjects engineers to live adversary MITM injection harnesses, memory zeroization mandates, and cryptographic boundary checks.
-          </p>
-        </div>
-
-        <div class="pillar-card">
-          <div class="pillar-num">02 / AIRWORTHINESS GOVERNANCE</div>
-          <div class="pillar-title">RTCA DO-326A Standards</div>
-          <p class="pillar-body">
-            Airborne systems demand total separation of concerns. If a candidate assigned to cryptography attempts to modify flight kinematics, automated CI path guards instantly reject the PR with a compliance violation.
-          </p>
-        </div>
-
-        <div class="pillar-card">
-          <div class="pillar-num">03 / PRODUCTION VERIFICATION</div>
-          <div class="pillar-title">Continuous Integration & Telemetry</div>
-          <p class="pillar-body">
-            Every module is verified against an end-to-end integration test harness. Code contributions must pass automated security linters, static analysis, and real-time adversary simulations before landing in the main branch.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 3: Interactive Swarm-Sec Cohort Matrix -->
-    <section class="content-section" id="cohort">
-      <div class="section-header">
-        <div>
-          <div class="section-pretitle">// REAL REPOSITORY ASSIGNMENTS</div>
-          <h2 class="section-title">Candidate Cohort & Module Matrix</h2>
-          <p class="section-subtitle">
-            Synchronized live from <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan); text-decoration:none;">Prime143/cyberforge-swarm-sec</a>
-          </p>
-        </div>
-        <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
-          Click any module to inspect target source path & defense directive
-        </div>
-      </div>
-
-      <div class="topology-container">
-        <!-- Node List -->
-        <div class="node-list" id="nodeList">
-          <!-- Rendered via JS -->
-        </div>
-
-        <!-- Node Inspector Detail Box -->
-        <div class="inspector-box" id="inspectorBox">
+        <div class="card">
           <div>
-            <div class="inspector-header">
-              <div class="inspector-badge" id="inspCode">MOD-01</div>
-              <div class="inspector-title" id="inspName">Distroless Docker Gateway</div>
-              <div class="inspector-assignee" id="inspAssignee">Assigned to: Kaif Pathan (Seat 01 · Junior)</div>
-            </div>
-
-            <div class="inspector-field">
-              <div class="inspector-label">DO-326A Security Domain Track:</div>
-              <div class="inspector-value" id="inspTrack">Minimal Container Hardening & Ingress Gateway</div>
-            </div>
-
-            <div class="inspector-field">
-              <div class="inspector-label">Target Repository Source File:</div>
-              <div class="inspector-path-box">
-                <span id="inspPath">infra/docker/Dockerfile.gateway</span>
-                <button class="copy-btn" onclick="copyInspectorPath()">Copy</button>
-              </div>
-            </div>
-
-            <div class="inspector-field">
-              <div class="inspector-label">Defense Engineering Directive:</div>
-              <div class="inspector-value" id="inspObjective">
-                Multi-stage distroless build ensuring zero shell, zero package manager, and strictly non-root execution inside ingress containers.
-              </div>
-            </div>
+            <div class="card-num">01 / PUBLIC &amp; NATIONAL FOCUS</div>
+            <div class="card-title">Defending Critical Systems</div>
+            <p class="card-body">
+              Our initiatives prioritize practical, dependable security solutions for civic infrastructure, public-sector workloads, and high-integrity autonomous systems where failures carry tangible operational consequences.
+            </p>
           </div>
+        </div>
 
-          <div class="inspector-actions">
-            <a id="inspGithubLink" href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/infra/docker/Dockerfile.gateway" target="_blank" rel="noopener" class="btn-github">
-              <span>View Source on GitHub ↗</span>
-            </a>
+        <div class="card">
+          <div>
+            <div class="card-num">02 / CRYPTOGRAPHIC TRUST</div>
+            <div class="card-title">Zero-Trust by Construction</div>
+            <p class="card-body">
+              Every packet, command, and workflow assumes hostile transport. We enforce strict signature checks, anti-replay protections, bounded telemetry, and least-privilege container execution by default.
+            </p>
+          </div>
+        </div>
 
+        <div class="card">
+          <div>
+            <div class="card-num">03 / OPEN SECURITY VERIFICATION</div>
+            <div class="card-title">Continuous Adversarial Testing</div>
+            <p class="card-body">
+              We build open, inspectable defense architectures stress-tested against active adversary simulation, automated CI boundary guards, and non-repudiation audit logging aligned with Indian statutory frameworks.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Section 4: Architectural Pillars -->
-    <section class="content-section" id="pillars">
+    <!-- Section 3: Owner, Founder, Co-Founder & Stakeholders -->
+    <section class="content-section" id="leadership">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// ARCHITECTURAL PILLARS</div>
-          <h2 class="section-title">The Three Pillars of the TOMOS Platform</h2>
-          <p class="section-subtitle">How contributor workflows, governance controls, and CI pipelines interlock</p>
+          <div class="section-pretitle">// GOVERNANCE &amp; STEWARDSHIP</div>
+          <h2 class="section-title">Founder, Executive Leadership &amp; Stakeholders</h2>
+          <p class="section-subtitle">The founding leadership and core stakeholders guiding TOMOS Corporation.</p>
         </div>
       </div>
 
-      <div class="pillars-grid">
-        <div class="pillar-card">
-          <div class="pillar-num">PILLAR 1</div>
-          <div class="pillar-title">GitHub Fork-and-PR Pipeline</div>
-          <p class="pillar-body">
-            Engineers never push directly to main. They work in isolated forks. When a Pull Request is submitted to <code style="font-family:var(--font-mono); color:var(--accent-cyan);">cyberforge-swarm-sec</code>, GitHub Actions run automated path-guards to ensure code boundaries are strictly respected.
+      <!-- Owner / Founder & Co-Founder -->
+      <div class="leadership-featured">
+        <article class="person-card">
+          <span class="person-role-pill">OWNER &amp; FOUNDER &middot; CEO &amp; LEAD ARCHITECT</span>
+          <h3 class="person-name">Vijay Ukande</h3>
+          <div class="person-subtitle">MSc Cybersecurity &middot; Executive Leadership &amp; Systems Architecture</div>
+          <p class="person-bio">
+            Owner and Founder of TOMOS Corporation, responsible for company direction, system architecture, zero-trust platform engineering, cryptographic governance standards, and public-interest security strategy.
           </p>
-        </div>
-
-        <div class="pillar-card">
-          <div class="pillar-num">PILLAR 2</div>
-          <div class="pillar-title">Lead Governance Console</div>
-          <p class="pillar-body">
-            The Lead Architect conducts continuous governance: formal 4-tier evaluation rubrics, technical standing order issuance, and automated boundary verification across all candidate contributions.
-          </p>
-        </div>
-
-        <div class="pillar-card">
-          <div class="pillar-num">PILLAR 3</div>
-          <div class="pillar-title">Candidate Workstation</div>
-          <p class="pillar-body">
-            Candidate engineers work against assigned architectural stubs: clocking sprint deliverables, logging technical check-ins, resolving security blockers, and enforcing 12-character cryptographic credentials.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 5: Security Compliance & OWASP Threat Model -->
-    <section class="content-section" id="compliance">
-      <div class="section-header">
-        <div>
-          <div class="section-pretitle">// VERIFIED DEVSECOPS AUDIT</div>
-          <h2 class="section-title">Automated Security Controls & Threat Model</h2>
-          <p class="section-subtitle">Verified in-tree by automated penetration testing harness (scripts/audit-test.js)</p>
-        </div>
-        <div style="font-family:var(--font-mono); font-size:11px; color:var(--status-green);">
-          ● 8/8 CONTROLS PASSING IN CI/CD
-        </div>
-      </div>
-
-      <div class="table-container">
-        <table class="compliance-table">
-          <thead>
-            <tr>
-              <th style="width:90px;">Control</th>
-              <th style="width:180px;">Vulnerability Category</th>
-              <th>Defense & Hardening Mechanism</th>
-              <th style="width:90px;">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="code-cell">CTRL-1</td>
-              <td>OWASP A01: Broken Access Control</td>
-              <td>Role-based access control (RBAC), timing-safe secret verification via <code>crypto.timingSafeEqual</code> (CWE-208), brute-force IP rate limiting (10 attempts / 15m), and account lockout.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-2</td>
-              <td>OWASP A03 / CWE-89: SQL Injection</td>
-              <td>100% Parameterized SQLite prepared queries across all database read/write abstractions. Zero dynamic string concatenation.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-3</td>
-              <td>OWASP A03 / CWE-79: XSS</td>
-              <td>Server-side HTML entity sanitization and strict output encoding on all user-supplied remarks, tickets, and deliverables.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-4</td>
-              <td>OWASP A04: Telemetry Tampering</td>
-              <td>Anti-tampering heartbeat ping verification with burst delta clamping and deadman sweeper transitioning idle sessions at 180s.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-5</td>
-              <td>OWASP A01: Workflow State Bypass</td>
-              <td>Strict finite-state-machine enforcement for tasks (Pending &rarr; In Progress &rarr; Submitted &rarr; Completed / Overdue). Cross-candidate submissions rejected.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-6</td>
-              <td>OWASP A09: Insufficient Logging</td>
-              <td>Immutable append-only audit trail (<code>audit_trail</code>) recording actor ID, client IP, timestamp, and metadata for every state transition.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-7</td>
-              <td>OWASP A05: DoS via Payload Bounding</td>
-              <td>Strict Express JSON body bounds (1MB general bound, 10MB upload parser) rejecting oversized payloads with HTTP 413.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-            <tr>
-              <td class="code-cell">CTRL-8</td>
-              <td>Operational Resilience</td>
-              <td>SQLite Write-Ahead Logging (WAL) concurrency, asynchronous Discord lead webhooks, and zero-downtime database integrity.</td>
-              <td class="status-pass">✓ PASS</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Section 6: Founder & Lead Systems Architect Profile -->
-    <section class="content-section" id="founder">
-      <div class="section-header">
-        <div>
-          <div class="section-pretitle">// ARCHITECT CREDENTIALS</div>
-          <h2 class="section-title">Founder & Lead Systems Architect</h2>
-          <p class="section-subtitle">Executive leadership and architectural authority</p>
-        </div>
-      </div>
-
-      <div class="founder-card">
-        <div class="founder-info">
-          <h3>Vijay Ukande</h3>
-          <div class="founder-title">Lead Systems Architect · Founder</div>
-          <div class="founder-meta-pills">
+          <div class="meta-pills">
+            <span class="meta-pill">Owner &amp; Founder</span>
             <span class="meta-pill">MSc Cybersecurity</span>
-            <span class="meta-pill">RTCA DO-326A</span>
-            <span class="meta-pill">DevSecOps Architecture</span>
-            <span class="meta-pill">Cryptographic Ingress</span>
+            <span class="meta-pill">DO-326A Architecture</span>
           </div>
-        </div>
+        </article>
 
-        <div>
-          <p class="founder-quote">
-            "I founded TOMOS Corporation to solve a fundamental crisis in cybersecurity education and critical infrastructure engineering: superficial exercises have zero resemblance to mission-critical systems defense. 
-            <br><br>
-            In aerospace and defense, software either adheres to mathematical boundaries or safety is compromised. TOMOS enforces production reality from day one: strict module isolation, cryptographic verification, and non-repudiation audit trails. Every engineer here earns their proof-of-work through verifiable code."
+        <article class="person-card cofounder">
+          <span class="person-role-pill">CO-FOUNDER</span>
+          <h3 class="person-name">Nadir Murudkar</h3>
+          <div class="person-subtitle">Founding Leadership &middot; Cryptographic Ingress &amp; Core Security Engineering</div>
+          <p class="person-bio">
+            Co-Founder of TOMOS Corporation, driving asymmetric cryptographic validation systems, high-integrity telemetry ingestion, and core security architecture across TOMOS engineering initiatives.
           </p>
-        </div>
+          <div class="meta-pills">
+            <span class="meta-pill">Co-Founder</span>
+            <span class="meta-pill">Ed25519 Cryptography</span>
+            <span class="meta-pill">Ingress Security</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Key Stakeholders -->
+      <div class="leadership-featured" style="margin-bottom:0;">
+        <article class="person-card stakeholder">
+          <span class="person-role-pill">STAKEHOLDER</span>
+          <h3 class="person-name">Kaif Pathan</h3>
+          <div class="person-subtitle">Platform Stakeholder &middot; Container &amp; Cloud Hardening</div>
+          <p class="person-bio">
+            Stakeholder supporting TOMOS Corporation infrastructure readiness, distroless minimal runtime packaging, and zero-privilege deployment hygiene.
+          </p>
+        </article>
+
+        <article class="person-card stakeholder">
+          <span class="person-role-pill">STAKEHOLDER</span>
+          <h3 class="person-name">Maaz Khot</h3>
+          <div class="person-subtitle">Platform Stakeholder &middot; Adversary Emulation &amp; Resilience Testing</div>
+          <p class="person-bio">
+            Stakeholder contributing red-team adversary emulation insights, MITM telemetry stress verification, and continuous resilience validation.
+          </p>
+        </article>
       </div>
     </section>
 
-    <!-- Section 7: Live Telemetry Status Ribbon -->
-    <section class="content-section">
-      <div class="telemetry-strip">
-        <div class="telemetry-item">
-          <span class="label">COHORT SEATS</span>
-          <span class="val">3 Active · 2 Lead Backfill</span>
+    <!-- Section 4: Link to Dedicated Projects Page -->
+    <section class="content-section" style="margin-bottom:1.5rem;">
+      <div class="project-teaser">
+        <div>
+          <div class="section-pretitle" style="margin-bottom:0.2rem;">// ACTIVE TECHNICAL INITIATIVES</div>
+          <h3>Flagship Security Projects, Aims &amp; Engineering Goals</h3>
+          <p>
+            Inspect our active project portfolio—including the DO-326A Swarm-Sec Telemetry Security Gateway and the TOMOS Governance &amp; Compliance Control Plane—alongside detailed aims, objectives, and architecture.
+          </p>
         </div>
-        <div class="telemetry-item">
-          <span class="label">DATABASE ENGINE</span>
-          <span class="val">SQLite WAL Mode (Append-Only)</span>
-        </div>
-        <div class="telemetry-item">
-          <span class="label">CI PATH GUARDS</span>
-          <span class="val" style="color:var(--status-green);">DO-326A Enforced</span>
-        </div>
-        <div class="telemetry-item">
-          <span class="label">SERVER UPTIME</span>
-          <span class="val" id="apiUptime">Connecting...</span>
-        </div>
-        <div class="telemetry-item">
-          <span class="label">FOUNDER / ARCHITECT</span>
-          <span class="val">Vijay Ukande (MSc Cyber)</span>
-        </div>
+        <a href="/projects" class="btn-cta-primary">Open Projects Page &rarr;</a>
       </div>
     </section>
 
   </main>
 
-  <!-- Statutory Footer (Companies Act, 2013 Section 12(3) & Rule 26) -->
+  <!-- Statutory Footer (Indian Companies Act Section 12(3) & Rule 26) -->
   <footer class="bottom-footer">
-    <div class="footer-inner" style="flex-direction:column; align-items:stretch; gap:0.85rem;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
-        <div class="footer-brand">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
           <strong id="footerBrandTitle" style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span id="footerTagline">Threat Oversight, Monitoring &amp; Open Security</span><br>
           <span id="footerEntityLine" style="font-size:11px; color:var(--text-secondary);">Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
         </div>
         <div class="footer-links">
+          <a href="/projects">Projects</a>
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>
           <a href="/security">Security Policy</a>
           <a href="/.well-known/security.txt">security.txt</a>
-          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan);">GitHub Repository ↗</a>
+          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan);">GitHub Repository &nearr;</a>
         </div>
       </div>
-      <div id="footerStatutoryMeta" style="font-size:11px; color:var(--text-muted); border-top:1px solid var(--border-subtle); padding-top:0.65rem; line-height:1.55;">
+      <div id="footerStatutoryMeta" class="footer-statutory">
         Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
         &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
       </div>
@@ -1128,120 +702,16 @@
   </footer>
 
   <script>
-    const SWARM_MODULES = [
-      {
-        code: 'MOD-01',
-        name: 'Distroless Docker Gateway',
-        assignee: 'Kaif Pathan (Seat 01 · Junior)',
-        track: 'Minimal Container Hardening & Ingress Gateway',
-        path: 'infra/docker/Dockerfile.gateway',
-        objective: 'Multi-stage distroless build ensuring zero shell, zero package manager, and strictly non-root execution inside ingress containers.'
-      },
-      {
-        code: 'MOD-02',
-        name: 'Ed25519 Cryptographic Verifier',
-        assignee: 'Nadir Murudkar (Seat 02 · Junior)',
-        track: 'Zero-Trust Ingress & Signature Verification',
-        path: 'services/ingress_gateway/crypto/verifier.py',
-        objective: 'Constant-time Ed25519 signature verification engine with memory zeroization and cryptographic timing-attack resistance.'
-      },
-      {
-        code: 'MOD-03',
-        name: 'Kinematics Anomaly Filter',
-        assignee: 'Quitted Candidate (Purged) · Lead Backfill (Vijay Ukande)',
-        track: 'Flight Kinematics & Attitude Estimation',
-        path: 'services/ingress_gateway/filters/kinematics.py',
-        objective: 'State-space covariance boundary checking and trajectory rate-of-climb anomaly rejection to prevent physical drone hijacking.'
-      },
-      {
-        code: 'MOD-04',
-        name: 'Adversary MITM Proxy',
-        assignee: 'Khot Maaz (Seat 04 · Junior)',
-        track: 'Offensive Adversary Emulation & Proxy',
-        path: 'services/adversary_harness/mitm_proxy.py',
-        objective: 'Simulated packet alteration and adversary MITM injection harness testing the resilience of peer candidate filters.'
-      },
-      {
-        code: 'MOD-05',
-        name: 'Anti-Replay Guard',
-        assignee: 'Quitted Candidate (Purged) · Lead Backfill (Vijay Ukande)',
-        track: 'Deterministic Timestamp Window & Nonce Verification',
-        path: 'services/ingress_gateway/filters/replay_guard.py',
-        objective: 'Sliding window nonce cache preventing packet replay attacks within 60-second flight windows under DO-326A standards.'
-      }
-    ];
-
-    let currentSelectedIdx = 0;
-
-    function renderNodeList() {
-      const container = document.getElementById('nodeList');
-      if (!container) return;
-      container.innerHTML = SWARM_MODULES.map((m, idx) => `
-        <div class="node-item ${idx === currentSelectedIdx ? 'selected' : ''}" onclick="selectNode(${idx})">
-          <div class="node-meta-left">
-            <div class="node-header-row">
-              <span class="node-code">${m.code}</span>
-              <span class="node-name">${m.name}</span>
-            </div>
-            <div class="node-assignee">${m.assignee}</div>
-          </div>
-          <div class="node-target-file">${m.path.split('/').pop()}</div>
-        </div>
-      `).join('');
-    }
-
-    function selectNode(idx) {
-      currentSelectedIdx = idx;
-      renderNodeList();
-      const m = SWARM_MODULES[idx];
-      document.getElementById('inspCode').innerText = m.code;
-      document.getElementById('inspName').innerText = m.name;
-      document.getElementById('inspAssignee').innerText = 'Assigned to: ' + m.assignee;
-      document.getElementById('inspTrack').innerText = m.track;
-      document.getElementById('inspPath').innerText = m.path;
-      document.getElementById('inspObjective').innerText = m.objective;
-      document.getElementById('inspGithubLink').href = `https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${m.path}`;
-    }
-
-    function copyInspectorPath() {
-      const path = document.getElementById('inspPath').innerText;
-      navigator.clipboard.writeText(path).then(() => {
-        alert('Copied path to clipboard: ' + path);
-      }).catch(() => {
-        prompt('Copy path:', path);
-      });
-    }
-
-    async function fetchLiveHealth() {
-      try {
-        const res = await fetch('/api/health');
-        if (res.ok) {
-          const data = await res.json();
-          const uptimeMinutes = Math.floor(data.uptime / 60);
-          const uptimeHours = Math.floor(uptimeMinutes / 60);
-          const displayUptime = uptimeHours > 0 
-            ? `${uptimeHours}h ${uptimeMinutes % 60}m online` 
-            : `${uptimeMinutes}m online (Nominal)`;
-          document.getElementById('apiUptime').innerText = displayUptime;
-        }
-      } catch (_) {
-        document.getElementById('apiUptime').innerText = 'Online (Port 4000)';
-      }
-    }
-
-    async function hydrateCompanyProfile() {
-      try {
-        const res = await fetch('/api/public/company-profile');
-        if (!res.ok) return;
-        const p = await res.json();
+    fetch('/api/public/company-profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((p) => {
+        if (!p) return;
         const badge = document.getElementById('corpAttributionBadge');
-        if (badge) {
-          badge.innerText = `${p.entityStatusLine} · ${p.tagline}`;
-        }
         const fTitle = document.getElementById('footerBrandTitle');
         const fTag = document.getElementById('footerTagline');
         const fEnt = document.getElementById('footerEntityLine');
         const fMeta = document.getElementById('footerStatutoryMeta');
+        if (badge) badge.innerText = `${p.entityStatusLine} · Jurisdiction: ${p.jurisdiction}`;
         if (fTitle) fTitle.innerText = p.brandAttribution;
         if (fTag) fTag.innerText = p.tagline;
         if (fEnt) fEnt.innerText = p.entityStatusLine;
@@ -1249,13 +719,8 @@
           fMeta.innerHTML =
             `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
         }
-      } catch (_) {}
-    }
-
-    // Initialize
-    renderNodeList();
-    fetchLiveHealth();
-    hydrateCompanyProfile();
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>

@@ -19,7 +19,8 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, activePath, bodyH
   const profile = getCompanyProfile();
 
   const navLinks = [
-    { href: '/', label: 'Platform Overview' },
+    { href: '/', label: 'Company' },
+    { href: '/projects', label: 'Projects' },
     { href: '/compliance', label: 'Statutory Compliance' },
     { href: '/privacy', label: 'Privacy (DPDP)' },
     { href: '/terms', label: 'Terms of Use' },
@@ -327,6 +328,8 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, activePath, bodyH
           <span style="font-size:11px; color:var(--text-secondary);">${escapeHtml(profile.tagline)}</span>
         </div>
         <div class="footer-links">
+          <a href="/">Company</a>
+          <a href="/projects">Projects</a>
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>

@@ -4259,31 +4259,7 @@
           reportData.audit.map(a => [a.id, a.timestamp, a.event_type, a.actor, a.details || '—'])
         );
       }
-      body += `  <footer id="tomosStatutoryFooter" style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:1rem 1.25rem; font-size:11px; color:var(--text-muted); margin-top:2rem;">
-    <div style="max-width:1440px; margin:0 auto; display:flex; flex-direction:column; gap:0.45rem;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
-        <span id="leadFooterEntity" style="color:var(--text-secondary);">TOMOS Corporation &middot; Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
-        <span style="display:flex; flex-wrap:wrap; gap:0.85rem;">
-          <a href="/compliance">Compliance</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          <a href="/security">Security</a>
-          <a href="/.well-known/security.txt">security.txt</a>
-        </span>
-      </div>
-      <div id="leadFooterMeta">Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Grievance Officer: Vijay Bhagwat Ukande &middot; &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.</div>
-    </div>
-  </footer>
-  <script>
-    fetch('/api/public/company-profile').then(r => r.ok ? r.json() : null).then(p => {
-      if (!p) return;
-      const e = document.getElementById('leadFooterEntity');
-      const m = document.getElementById('leadFooterMeta');
-      if (e) e.innerText = `${p.brandAttribution} · ${p.entityStatusLine}`;
-      if (m) m.innerText = `Registered Office: ${p.registeredOffice} · Jurisdiction: ${p.jurisdiction} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
-    }).catch(() => {});
-  </script>
-</body></html>`;
+      body += '</body></html>';
 
       const oldFrame = document.getElementById('pdfPrintFrame');
       if (oldFrame) oldFrame.remove();

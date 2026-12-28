@@ -9,6 +9,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const sqlite3 = require('sqlite3').verbose();
 const { getCompanyProfile } = require('../config/company');
 const { getProgramRoadmap } = require('../config/program');
@@ -233,6 +234,17 @@ async function runTestSuite() {
       const cleanOut = redactedRes.buffer.toString('utf8');
       assert(!cleanOut.includes('supersecretkey123456') && !cleanOut.includes('discord.com/api/webhooks') && cleanOut.includes('[REDACTED_FOR_PUBLIC_RELEASE]'));
       console.log(' -> [PASS] Public documentation extension allowlist & pre-publish secret redaction verified.');
+
+      // Test 8: Parse-validate ALL inline <script> blocks across public HTML pages
+      const publicDir = path.resolve(__dirname, '..', 'public');
+      for (const htmlFile of fs.readdirSync(publicDir).filter(f => f.endsWith('.html'))) {
+        const htmlContent = fs.readFileSync(path.join(publicDir, htmlFile), 'utf8');
+        const scriptBlocks = [...htmlContent.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+        scriptBlocks.forEach((match, idx) => {
+          new vm.Script(match[1], { filename: `${htmlFile}#script-${idx}` });
+        });
+      }
+      console.log(' -> [PASS] All public/*.html inline <script> blocks compile cleanly (zero syntax errors).');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

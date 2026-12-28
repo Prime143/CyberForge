@@ -13,6 +13,7 @@ node_modules/
 logs/
 backups/
 uploads/
+storage/
 *.pem
 *.key
 npm-debug.log*

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Documentation &amp; Technical Reports | TOMOS Corporation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-root: #090908;
+      --bg-surface: #121110;
+      --bg-surface-elevated: #1c1a17;
+      --border-subtle: rgba(230, 204, 178, 0.12);
+      --border-strong: rgba(212, 175, 55, 0.28);
+      --text-primary: #ffffff;
+      --text-secondary: #d6cec2;
+      --text-muted: #968d81;
+      --accent-gold: #d4af37;
+      --accent-gold-bright: #e6c67c;
+      --accent-cyan: #22d3ee;
+      --accent-red: #e56b6f;
+      --status-green: #34d399;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+
+    body {
+      background-color: var(--bg-root);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.06), transparent 46%),
+        radial-gradient(circle, rgba(230, 204, 178, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      min-height: 100vh;
+      overflow-x: clip;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header.top-nav {
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.94);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .brand-mark {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .nav-link {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 0.4rem 0.7rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+    .btn-primary-nav {
+      background: var(--accent-gold);
+      color: #090908;
+      border: 1px solid var(--accent-gold-bright);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 4px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .mobile-nav-strip {
+      display: none;
+      border-top: 1px solid var(--border-subtle);
+      padding: 0.45rem 1rem;
+      overflow-x: auto;
+      white-space: nowrap;
+      gap: 0.4rem;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mobile-nav-strip::-webkit-scrollbar { display: none; }
+    .mobile-nav-strip a {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 0.3rem 0.65rem;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    main.container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+      width: 100%;
+      flex: 1;
+    }
+    .page-header {
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.55rem;
+    }
+    .lead {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 840px;
+      line-height: 1.7;
+    }
+
+    .clearance-banner {
+      background: rgba(52, 211, 153, 0.06);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      border-left: 3px solid var(--status-green);
+      border-radius: 6px;
+      padding: 0.9rem 1.15rem;
+      margin-bottom: 1.75rem;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .clearance-banner strong { color: var(--status-green); }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .filter-pill {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-pill:hover { color: var(--text-primary); background: var(--bg-surface-elevated); }
+    .filter-pill.active {
+      background: var(--accent-gold);
+      color: #090908;
+      border-color: var(--accent-gold-bright);
+      font-weight: 600;
+    }
+    .search-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 13px;
+      padding: 0.45rem 0.75rem;
+      min-width: 240px;
+      font-family: var(--font-sans);
+    }
+    .search-input:focus { outline: none; border-color: var(--accent-cyan); }
+
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+      gap: 1.25rem;
+    }
+    .doc-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 1.35rem;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .doc-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.55rem;
+    }
+    .doc-cat-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.10);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      color: var(--accent-cyan);
+    }
+    .doc-ver-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(212, 175, 55, 0.10);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      color: var(--accent-gold-bright);
+    }
+    .doc-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.45rem;
+      line-height: 1.35;
+    }
+    .doc-summary {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 0.75rem;
+    }
+    .doc-redaction {
+      font-size: 11px;
+      color: var(--status-green);
+      background: rgba(52, 211, 153, 0.06);
+      border: 1px solid rgba(52, 211, 153, 0.20);
+      border-radius: 4px;
+      padding: 0.4rem 0.6rem;
+      line-height: 1.45;
+    }
+    .doc-file-meta {
+      background: var(--bg-root);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 0.6rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      word-break: break-all;
+    }
+    .doc-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.85rem;
+    }
+    .btn-download {
+      background: var(--accent-gold);
+      color: #090908;
+      border: 1px solid var(--accent-gold-bright);
+      border-radius: 5px;
+      padding: 0.5rem 1rem;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-copy-hash {
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 0.4rem 0.65rem;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    footer.bottom-footer {
+      border-top: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.98);
+      padding: 2rem 1.5rem;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.25rem;
+    }
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--accent-cyan); }
+    .footer-statutory {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.7rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .nav-menu { display: none; }
+      .mobile-nav-strip { display: flex; }
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 24px; }
+      .brand-tag { display: none; }
+      main.container { padding: 1.5rem 1rem 2.75rem; }
+      .search-input { width: 100%; font-size: 16px; }
+      .docs-grid { grid-template-columns: 1fr; }
+      footer.bottom-footer { padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="/" class="brand-group">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#22d3ee" stroke-width="1.6"/>
+          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6c67c"/>
+        </svg>
+        <span class="brand-mark">TOMOS Corporation</span>
+        <span class="brand-tag">THREAT OVERSIGHT &amp; SECURITY</span>
+      </a>
+
+      <nav class="nav-menu" aria-label="Primary navigation">
+        <a href="/" class="nav-link">Company</a>
+        <a href="/projects" class="nav-link">Projects</a>
+        <a href="/docs" class="nav-link active">Documentation</a>
+        <a href="/compliance" class="nav-link">Compliance</a>
+        <a href="/privacy" class="nav-link">Privacy</a>
+        <a href="/security" class="nav-link">Security</a>
+      </nav>
+
+      <div>
+        <a href="/" class="btn-primary-nav">&larr; Back to Home</a>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-strip" aria-label="Mobile quick navigation">
+      <a href="/">Company</a>
+      <a href="/projects">Projects</a>
+      <a href="/docs">Documentation</a>
+      <a href="/compliance">Compliance</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/security">Security</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div class="eyebrow">// PUBLIC TECHNICAL REPOSITORY &amp; CLEARED BRIEFINGS</div>
+      <h1>Work Documentation &amp; Downloadable Reports</h1>
+      <p class="lead">
+        Official technical specifications, architecture briefs, compliance summaries, and cleared sprint reports published by <strong>TOMOS Corporation</strong> for public verification and evaluator download.
+      </p>
+    </div>
+
+    <div class="clearance-banner">
+      <strong>Public Clearance &amp; Redaction Standard:</strong> Only reviewed, publicly cleared documents appear on this portal. Internal credentials, API secrets, candidate keys, private governance logs, and sensitive infrastructure endpoints are strictly excluded or redacted prior to publication. Every downloadable asset carries a verifiable SHA-256 checksum.
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-pills">
+        <button class="filter-pill active" onclick="filterDocs('all', this)">All</button>
+        <button class="filter-pill" onclick="filterDocs('architecture', this)">Architecture</button>
+        <button class="filter-pill" onclick="filterDocs('compliance', this)">Compliance &amp; Audit</button>
+        <button class="filter-pill" onclick="filterDocs('research', this)">Research</button>
+        <button class="filter-pill" onclick="filterDocs('sprint_report', this)">Sprint Reports</button>
+        <button class="filter-pill" onclick="filterDocs('release_notes', this)">Release Notes</button>
+      </div>
+      <input type="search" id="docSearchInput" class="search-input" placeholder="Search title or summary..." oninput="renderDocs()" />
+    </div>
+
+    <div id="publicDocsGrid" class="docs-grid">
+      <div class="empty-state">Loading cleared public documentation...</div>
+    </div>
+  </main>
+
+  <footer class="bottom-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <strong id="footerBrandTitle" style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span id="footerTagline">Threat Oversight, Monitoring &amp; Open Security</span><br>
+          <span id="footerEntityLine" style="font-size:11px; color:var(--text-secondary);">Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+        </div>
+        <div class="footer-links">
+          <a href="/">Company</a>
+          <a href="/projects">Projects</a>
+          <a href="/docs">Documentation</a>
+          <a href="/compliance">Compliance</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Use</a>
+          <a href="/security">Security Policy</a>
+          <a href="/.well-known/security.txt">security.txt</a>
+        </div>
+      </div>
+      <div id="footerStatutoryMeta" class="footer-statutory">
+        Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
+        &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    let allDocs = [];
+    let currentCat = 'all';
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtBytes(bytes) {
+      const n = Number(bytes || 0);
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function fmtCat(c) {
+      const map = {
+        architecture: 'Architecture',
+        research: 'Research',
+        compliance: 'Compliance & Audit',
+        sprint_report: 'Sprint Report',
+        release_notes: 'Release Notes',
+        whitepaper: 'Whitepaper',
+        general: 'Documentation'
+      };
+      return map[c] || 'Documentation';
+    }
+
+    function filterDocs(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderDocs();
+    }
+
+    function copySha(sha, btn) {
+      navigator.clipboard.writeText(sha).then(() => {
+        const prev = btn.innerText;
+        btn.innerText = 'Copied';
+        setTimeout(() => { btn.innerText = prev; }, 1400);
+      });
+    }
+
+    function renderDocs() {
+      const grid = document.getElementById('publicDocsGrid');
+      const query = (document.getElementById('docSearchInput').value || '').trim().toLowerCase();
+
+      const list = allDocs.filter((d) => {
+        const catMatch = currentCat === 'all' || d.category === currentCat;
+        const textMatch = !query ||
+          (d.title || '').toLowerCase().includes(query) ||
+          (d.summary || '').toLowerCase().includes(query) ||
+          (d.file_name || '').toLowerCase().includes(query);
+        return catMatch && textMatch;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <strong style="color:var(--text-primary); display:block; margin-bottom:0.35rem;">No Public Documentation Published Yet</strong>
+            <span>Cleared technical documentation, architecture specs, and redacted audit summaries will appear here once published by TOMOS leadership.</span>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map((d) => `
+        <article class="doc-card">
+          <div>
+            <div class="doc-top-meta">
+              <span class="doc-cat-pill">${esc(fmtCat(d.category))}</span>
+              <span class="doc-ver-pill">${esc(d.version || 'v1.0')}</span>
+            </div>
+            <h2 class="doc-title">${esc(d.title)}</h2>
+            <p class="doc-summary">${esc(d.summary)}</p>
+            <div class="doc-redaction">
+              ${esc(d.redaction_note || 'Sanitized for public distribution.')}
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:0.75rem;">
+            <div class="doc-file-meta">
+              <span>File: <strong style="color:var(--text-primary);">${esc(d.file_name)}</strong> (${fmtBytes(d.file_size)})</span>
+              <span>SHA-256: ${esc((d.sha256_hash || '').slice(0, 16))}... &middot; Downloads: ${Number(d.download_count || 0)}</span>
+            </div>
+            <div class="doc-actions">
+              <a href="${esc(d.download_url)}" class="btn-download" download>Download File &darr;</a>
+              <button type="button" class="btn-copy-hash" onclick="copySha('${esc(d.sha256_hash)}', this)">Copy SHA-256</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    fetch('/api/public/documents')
+      .then((res) => (res.ok ? res.json() : { documents: [] }))
+      .then((data) => {
+        allDocs = data.documents || [];
+        renderDocs();
+      })
+      .catch(() => {
+        renderDocs();
+      });
+
+    fetch('/api/public/company-profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((p) => {
+        if (!p) return;
+        const fTitle = document.getElementById('footerBrandTitle');
+        const fTag = document.getElementById('footerTagline');
+        const fEnt = document.getElementById('footerEntityLine');
+        const fMeta = document.getElementById('footerStatutoryMeta');
+        if (fTitle) fTitle.innerText = p.brandAttribution;
+        if (fTag) fTag.innerText = p.tagline;
+        if (fEnt) fEnt.innerText = p.entityStatusLine;
+        if (fMeta) {
+          fMeta.innerHTML =
+            `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

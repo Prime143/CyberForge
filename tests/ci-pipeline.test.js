@@ -12,6 +12,7 @@ const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
 const { getCompanyProfile } = require('../config/company');
 const { getProgramRoadmap } = require('../config/program');
+const { inspectAndSanitizePublicBuffer, ALLOWED_PUBLIC_EXTENSIONS } = require('../routes/documents');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -218,6 +219,20 @@ async function runTestSuite() {
       const serialized = JSON.stringify(rm);
       assert(!serialized.includes('Tejal') && !serialized.includes('Prarthana') && !serialized.includes('access_token'));
       console.log(' -> [PASS] Program roadmap config, MAVLink v2 positioning & KPI targets verified.');
+
+      // Test 7: Public Documentation Secret Scanner & Allowlist Guard
+      assert(ALLOWED_PUBLIC_EXTENSIONS['.pdf'] && ALLOWED_PUBLIC_EXTENSIONS['.md'] && ALLOWED_PUBLIC_EXTENSIONS['.docx']);
+      assert(!ALLOWED_PUBLIC_EXTENSIONS['.js'] && !ALLOWED_PUBLIC_EXTENSIONS['.html'] && !ALLOWED_PUBLIC_EXTENSIONS['.svg'] && !ALLOWED_PUBLIC_EXTENSIONS['.env'] && !ALLOWED_PUBLIC_EXTENSIONS['.sh']);
+      const dirtyBuf = Buffer.from('Architecture overview\nADMIN_API_KEY=supersecretkey123456\nhttps://discord.com/api/webhooks/123/abc\n', 'utf8');
+      const blockedRes = await inspectAndSanitizePublicBuffer(dirtyBuf, '.md', async () => [], { autoRedact: false });
+      assert.strictEqual(blockedRes.blocked, true);
+      assert(blockedRes.findings.length >= 2);
+      const redactedRes = await inspectAndSanitizePublicBuffer(dirtyBuf, '.md', async () => [], { autoRedact: true });
+      assert.strictEqual(redactedRes.blocked, false);
+      assert(redactedRes.redactionsApplied >= 2);
+      const cleanOut = redactedRes.buffer.toString('utf8');
+      assert(!cleanOut.includes('supersecretkey123456') && !cleanOut.includes('discord.com/api/webhooks') && cleanOut.includes('[REDACTED_FOR_PUBLIC_RELEASE]'));
+      console.log(' -> [PASS] Public documentation extension allowlist & pre-publish secret redaction verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

@@ -241,6 +241,27 @@ db.serialize(() => {
     );
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS public_documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      category TEXT CHECK(category IN ('architecture', 'research', 'compliance', 'sprint_report', 'release_notes', 'whitepaper', 'general')) DEFAULT 'general',
+      summary TEXT NOT NULL,
+      version TEXT DEFAULT 'v1.0',
+      file_name TEXT NOT NULL,
+      stored_filename TEXT UNIQUE NOT NULL,
+      file_size INTEGER NOT NULL,
+      mime_type TEXT NOT NULL,
+      sha256_hash TEXT NOT NULL,
+      redaction_note TEXT DEFAULT 'Sanitized for public release — internal credentials, tokens, and telemetry excluded.',
+      is_published INTEGER DEFAULT 1,
+      download_count INTEGER DEFAULT 0,
+      published_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_public_docs_published ON public_documents(is_published, id DESC);`);
+
   db.run(`UPDATE candidates SET default_token = access_token WHERE default_token IS NULL;`, () => {});
   db.run(`UPDATE candidates SET governance_status = 'active' WHERE governance_status IS NULL;`, () => {});
   db.run(`UPDATE candidates SET must_change_token = CASE WHEN custom_token_set = 0 THEN 1 ELSE 0 END WHERE must_change_token IS NULL OR must_change_token = 0 AND custom_token_set = 0;`, () => {});

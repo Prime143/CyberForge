@@ -21,6 +21,7 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, activePath, bodyH
   const navLinks = [
     { href: '/', label: 'Company' },
     { href: '/projects', label: 'Projects' },
+    { href: '/docs', label: 'Documentation' },
     { href: '/compliance', label: 'Statutory Compliance' },
     { href: '/privacy', label: 'Privacy (DPDP)' },
     { href: '/terms', label: 'Terms of Use' },
@@ -330,6 +331,7 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, activePath, bodyH
         <div class="footer-links">
           <a href="/">Company</a>
           <a href="/projects">Projects</a>
+          <a href="/docs">Documentation</a>
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>

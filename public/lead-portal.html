@@ -778,6 +778,7 @@
       }
 
       #leadPaneAudit form,
+      #leadPaneDocs [style*="grid-template-columns"],
       .modal-box form [style*="grid-template-columns"] {
         grid-template-columns: 1fr !important;
       }
@@ -940,6 +941,9 @@
       </button>
       <button class="tab-btn" onclick="switchLeadTab('audit', this)">
         Compliance & Audit Trail
+      </button>
+      <button class="tab-btn" onclick="switchLeadTab('docs', this)">
+        Public Documentation <span id="tabCountDocs" class="tab-counter">0</span>
       </button>
     </nav>
 
@@ -1393,6 +1397,127 @@
               <tr>
                 <td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);">
                   Loading compliance audit logs...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 5: PUBLIC DOCUMENTATION & CLEARED REPORTS VAULT
+         ==================================================================== -->
+    <section id="leadPaneDocs" style="display:none;">
+      <div
+        style="background:rgba(52, 211, 153, 0.06); border:1px solid rgba(52, 211, 153, 0.28); border-left:4px solid var(--status-green); border-radius:4px; padding:0.95rem 1.2rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--status-green);">
+            Visitor-Safe Public Documentation Publishing Vault (/docs &amp; Homepage)
+          </div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:3px; line-height:1.5;">
+            Only documents published here with <strong>Published</strong> visibility appear to public visitors on <code>/</code> and <code>/docs</code>. Pre-publish checks block or redact secrets, tokens, webhook URLs, and private keys on text/Markdown/CSV uploads so internal governance stays isolated.
+          </div>
+        </div>
+        <a href="/docs" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+          Open Visitor /docs Page &nearr;
+        </a>
+      </div>
+
+      <!-- Upload Public Document Form -->
+      <div class="panel" style="background:var(--bg-surface-elevated); margin-bottom:1.25rem;">
+        <div class="panel-header">
+          <span class="panel-title">Upload &amp; Publish Cleared Work Documentation</span>
+          <span style="font-size:11px; color:var(--text-muted);">Allowed: PDF, MD, TXT, CSV, DOCX, XLSX, PPTX, PNG/JPG/WEBP, ZIP (Max 10 MB)</span>
+        </div>
+
+        <form onsubmit="handleUploadPublicDoc(event)">
+          <div style="display:grid; grid-template-columns: 2fr 1fr 120px; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+              <label class="form-label" for="pubDocTitle">Public Document Title</label>
+              <input type="text" id="pubDocTitle" class="form-input" placeholder="e.g. Swarm-Sec MAVLink v2 Architecture Whitepaper" required />
+            </div>
+            <div>
+              <label class="form-label" for="pubDocCategory">Category</label>
+              <select id="pubDocCategory" class="form-select">
+                <option value="architecture">Architecture Brief</option>
+                <option value="compliance">Compliance &amp; Security Audit</option>
+                <option value="research">Research &amp; Threat Analysis</option>
+                <option value="sprint_report">Cleared Sprint Report</option>
+                <option value="release_notes">Release Notes</option>
+                <option value="whitepaper">Whitepaper</option>
+                <option value="general">General Documentation</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="pubDocVersion">Version</label>
+              <input type="text" id="pubDocVersion" class="form-input form-input-mono" value="v1.0" required />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+              <label class="form-label" for="pubDocFile">Documentation File (Max 10 MB)</label>
+              <input type="file" id="pubDocFile" class="form-input" accept=".pdf,.md,.txt,.csv,.doc,.docx,.xls,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.zip" required />
+            </div>
+            <div>
+              <label class="form-label" for="pubDocVisibility">Public Visibility</label>
+              <select id="pubDocVisibility" class="form-select">
+                <option value="1">Publish Immediately (Visible on / and /docs)</option>
+                <option value="0">Save as Internal Draft (Hidden from Visitors)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+              <label class="form-label" for="pubDocSummary">Visitor-Facing Summary</label>
+              <textarea id="pubDocSummary" class="form-textarea" rows="2" placeholder="Concise description visible to visitors and evaluators..." required></textarea>
+            </div>
+            <div>
+              <label class="form-label" for="pubDocRedactionNote">Redaction / Sanitization Attestation</label>
+              <textarea id="pubDocRedactionNote" class="form-textarea" rows="2">Reviewed &amp; sanitized for public release — internal credentials, tokens, and telemetry excluded.</textarea>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+              <input type="checkbox" id="pubDocAutoRedact" checked />
+              <span>Automatically redact any detected secrets, tokens, or webhooks in text/Markdown/CSV files</span>
+            </label>
+            <button type="submit" id="btnUploadPublicDoc" class="btn btn-primary">
+              Upload Public Document
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Vault Inventory Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">Published &amp; Staged Public Documentation Vault</span>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Control public visibility, inspect SHA-256 checksums, or remove documents cleanly</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadPublicDocuments()">Refresh Docs</button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Title &amp; Redaction Attestation</th>
+                <th style="width:130px;">Category</th>
+                <th style="width:180px;">File &amp; SHA-256</th>
+                <th style="width:110px;">Status</th>
+                <th style="width:90px;">Downloads</th>
+                <th style="width:220px; text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="publicDocsTableBody">
+              <tr>
+                <td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">
+                  Loading public documentation vault...
                 </td>
               </tr>
             </tbody>
@@ -2159,6 +2284,7 @@
       const pTasks = document.getElementById('leadPaneTasks');
       const pTickets = document.getElementById('leadPaneTickets');
       const pAudit = document.getElementById('leadPaneAudit');
+      const pDocs = document.getElementById('leadPaneDocs');
 
       if (pCohort) pCohort.style.display = (tab === 'cohort' || tab === 'roster') ? 'block' : 'none';
       if (pFailsafe) pFailsafe.style.display = tab === 'failsafe' ? 'block' : 'none';
@@ -2166,6 +2292,7 @@
       if (pTasks) pTasks.style.display = tab === 'tasks' ? 'block' : 'none';
       if (pTickets) pTickets.style.display = tab === 'tickets' ? 'block' : 'none';
       if (pAudit) pAudit.style.display = tab === 'audit' ? 'block' : 'none';
+      if (pDocs) pDocs.style.display = tab === 'docs' ? 'block' : 'none';
 
       if (btn) {
         btn.classList.add('active');
@@ -2180,6 +2307,7 @@
       if (tab === 'tasks') loadTasks();
       if (tab === 'tickets') loadTickets();
       if (tab === 'audit') { loadAuditTrail(); loadWorkStream(); }
+      if (tab === 'docs') loadPublicDocuments();
     }
 
     async function loadAllData() {
@@ -2191,6 +2319,7 @@
       await loadTickets();
       await loadWorkStream();
       await loadAuditTrail();
+      await loadPublicDocuments();
       loadSprintProgramContext();
     }
 
@@ -4185,6 +4314,125 @@
 
     function triggerDatabaseBackup() {
       authenticatedDownload('/api/admin/backup', `tomos-snapshot-${new Date().toISOString().slice(0, 10)}.db`);
+    }
+
+    // ========================================================================
+    // PUBLIC DOCUMENTATION PUBLISHING VAULT HANDLERS
+    // ========================================================================
+    async function loadPublicDocuments() {
+      const tbody = document.getElementById('publicDocsTableBody');
+      if (!tbody) return;
+      try {
+        const data = await apiFetch('/api/admin/documents');
+        const docs = data.documents || [];
+        const cntEl = document.getElementById('tabCountDocs');
+        if (cntEl) cntEl.innerText = docs.length;
+
+        if (docs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">No public documentation uploaded yet. Upload cleared reports above to publish on / and /docs.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = docs.map(d => {
+          const isPub = d.is_published === 1;
+          const kb = d.file_size < 1024 ? `${d.file_size} B` : `${(d.file_size / 1024).toFixed(1)} KB`;
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(d.title)} <span class="telemetry-tag">${escapeHtml(d.version || 'v1.0')}</span></div>
+                <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(d.summary)}</div>
+                <div style="font-size:10px; color:var(--status-green); margin-top:3px;">${escapeHtml(d.redaction_note || '')}</div>
+              </td>
+              <td><span class="badge badge-medium">${escapeHtml((d.category || 'general').toUpperCase())}</span></td>
+              <td style="font-family:var(--font-mono); font-size:11px;">
+                <div style="color:var(--text-primary); word-break:break-all;">${escapeHtml(d.file_name)}</div>
+                <div style="color:var(--text-muted);">${kb} &middot; ${escapeHtml((d.sha256_hash || '').slice(0, 10))}...</div>
+              </td>
+              <td>
+                <span class="badge ${isPub ? 'badge-online' : 'badge-offline'}">
+                  ${isPub ? 'Published' : 'Hidden Draft'}
+                </span>
+              </td>
+              <td style="font-family:var(--font-mono); font-weight:600;">${Number(d.download_count || 0)}</td>
+              <td style="text-align:right; white-space:nowrap;">
+                <a href="${safeHref(d.download_url)}" class="btn btn-secondary btn-sm" download style="text-decoration:none;">Download</a>
+                <button class="btn btn-secondary btn-sm" onclick="togglePublicDocPublish(${d.id}, ${isPub ? 1 : 0})">
+                  ${isPub ? 'Hide' : 'Publish'}
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deletePublicDoc(${d.id}, '${escapeHtml(d.title).replace(/'/g, "\\'")}')">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--status-red);">Failed to load vault: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function handleUploadPublicDoc(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btnUploadPublicDoc');
+      const fileInput = document.getElementById('pubDocFile');
+      const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+      if (!file) { alert('Please select a document file to upload.'); return; }
+      if (file.size > 10 * 1024 * 1024) { alert('Document exceeds maximum size of 10 MB.'); return; }
+
+      const orig = btn.innerText;
+      btn.disabled = true;
+      btn.innerText = 'Scanning & Uploading...';
+
+      try {
+        const base64Data = await readFileAsBase64(file);
+        const res = await apiFetch('/api/admin/documents', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('pubDocTitle').value.trim(),
+            category: document.getElementById('pubDocCategory').value,
+            version: document.getElementById('pubDocVersion').value.trim() || 'v1.0',
+            summary: document.getElementById('pubDocSummary').value.trim(),
+            redaction_note: document.getElementById('pubDocRedactionNote').value.trim(),
+            is_published: document.getElementById('pubDocVisibility').value === '1',
+            auto_redact: document.getElementById('pubDocAutoRedact').checked,
+            filename: file.name,
+            file_data: base64Data
+          })
+        });
+
+        document.getElementById('pubDocTitle').value = '';
+        document.getElementById('pubDocSummary').value = '';
+        fileInput.value = '';
+        alert(res.message || 'Document uploaded cleanly.');
+        await loadPublicDocuments();
+      } catch (err) {
+        alert('Upload blocked or failed: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = orig;
+      }
+    }
+
+    async function togglePublicDocPublish(id, currentPublished) {
+      try {
+        await apiFetch(`/api/admin/documents/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_published: currentPublished === 1 ? 0 : 1 })
+        });
+        await loadPublicDocuments();
+      } catch (err) {
+        alert('Failed to toggle visibility: ' + err.message);
+      }
+    }
+
+    async function deletePublicDoc(id, title) {
+      if (!confirm(`Permanently delete public document "${title}"?`)) return;
+      try {
+        await apiFetch(`/api/admin/documents/${id}`, { method: 'DELETE' });
+        await loadPublicDocuments();
+      } catch (err) {
+        alert('Delete failed: ' + err.message);
+      }
     }
 
     function copyCandidateToken(token, btn) {

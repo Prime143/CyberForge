@@ -593,8 +593,8 @@
         <a href="#mission" class="nav-link">Mission</a>
         <a href="#leadership" class="nav-link">Leadership &amp; Stakeholders</a>
         <a href="/projects" class="nav-link">Projects</a>
+        <a href="/docs" class="nav-link">Documentation</a>
         <a href="/compliance" class="nav-link">Compliance</a>
-        <a href="/security" class="nav-link">Security</a>
       </nav>
 
       <div class="nav-actions">
@@ -607,6 +607,7 @@
       <a href="#mission">Mission</a>
       <a href="#leadership">Leadership</a>
       <a href="/projects">Projects</a>
+      <a href="/docs">Documentation</a>
       <a href="/compliance">Compliance</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
@@ -874,6 +875,31 @@
       </div>
     </section>
 
+    <!-- Section 5: Public Work Documentation & Cleared Reports -->
+    <section class="content-section" id="documentation" style="margin-bottom:1.5rem;">
+      <div class="section-header">
+        <div>
+          <div class="section-pretitle">// CLEARED PUBLIC ARCHIVES</div>
+          <h2 class="section-title">Work Documentation &amp; Technical Reports</h2>
+          <p class="section-subtitle">Publicly cleared engineering reports, specs, and sanitized deliverables—verified and downloadable without internal credential exposure.</p>
+        </div>
+        <a href="/docs" class="btn-cta-secondary">Browse All Public Docs &rarr;</a>
+      </div>
+
+      <div id="homePublicDocsGrid" class="pillars-grid">
+        <div class="card">
+          <div>
+            <div class="card-num">PUBLIC CLEARED ARCHIVE</div>
+            <div class="card-title" style="font-size:15px;">Checking Published Documentation...</div>
+            <p class="card-body" style="font-size:12.5px;">Cleared technical briefs and downloadable reports appear here once published from the executive vault.</p>
+          </div>
+          <div style="margin-top:0.85rem;">
+            <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.85rem; font-size:12px;">Open Documentation Page &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- Statutory Footer (Indian Companies Act Section 12(3) & Rule 26) -->
@@ -886,6 +912,7 @@
         </div>
         <div class="footer-links">
           <a href="/projects">Projects</a>
+          <a href="/docs">Documentation</a>
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>
@@ -964,6 +991,46 @@
             </div>
           `).join('');
         }
+      })
+      .catch(() => {});
+
+    fetch('/api/public/documents')
+      .then((res) => (res.ok ? res.json() : { documents: [] }))
+      .then((data) => {
+        const docsGrid = document.getElementById('homePublicDocsGrid');
+        if (!docsGrid) return;
+        const docs = (data.documents || []).slice(0, 4);
+        if (docs.length === 0) {
+          docsGrid.innerHTML = `
+            <div class="card">
+              <div>
+                <div class="card-num">PUBLIC CLEARED ARCHIVE</div>
+                <div class="card-title" style="font-size:15px;">Documentation Releases Preparing</div>
+                <p class="card-body" style="font-size:12.5px;">Sanitized technical reports, architecture guides, and audit briefings will be listed here for direct visitor download as milestones are cleared.</p>
+              </div>
+              <div style="margin-top:0.85rem;">
+                <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.85rem; font-size:12px;">Open Documentation Portal &rarr;</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        docsGrid.innerHTML = docs.map((d) => `
+          <article class="card">
+            <div>
+              <div class="card-num">${esc((d.category || 'documentation').toUpperCase())} &middot; ${esc(d.version || 'v1.0')}</div>
+              <h3 class="card-title" style="font-size:16px;">${esc(d.title)}</h3>
+              <p class="card-body" style="font-size:13px;">${esc(d.summary)}</p>
+              <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); margin-top:0.65rem; word-break:break-all;">
+                ${esc(d.file_name)} &middot; SHA-256: ${esc((d.sha256_hash || '').slice(0, 12))}...
+              </div>
+            </div>
+            <div style="margin-top:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+              <a href="${esc(d.download_url)}" class="btn-cta-primary" style="padding:0.45rem 0.85rem; font-size:12px;" download>Download &darr;</a>
+              <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.8rem; font-size:12px;">All Docs</a>
+            </div>
+          </article>
+        `).join('');
       })
       .catch(() => {});
   </script>

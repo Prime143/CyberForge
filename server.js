@@ -20,6 +20,7 @@ require('dotenv').config();
 const { db, run, get, all, logAudit, createNotification, registerNotificationHook } = require('./database');
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
+const { createPublicDocumentsRouter } = require('./routes/documents');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -204,10 +205,10 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// Skip 1MB global JSON parser on /api/upload (which enforces dedicated 10MB authenticated parser)
+// Skip 1MB global JSON parser on large file-upload endpoints (/api/upload & /api/admin/documents)
 // and capture rawBuffer for GitHub webhook HMAC verification
 app.use((req, res, next) => {
-  if (req.path === '/api/upload') return next();
+  if (req.path === '/api/upload' || (req.path === '/api/admin/documents' && req.method === 'POST')) return next();
   return express.json({
     limit: '1mb',
     verify: (r, _res, buf) => {
@@ -4130,6 +4131,13 @@ app.get('/workstation', (req, res) => {
 // Explicit rejection for common administrative discovery scans
 app.get(['/admin', '/administrator', '/admin-panel', '/wp-admin'], (req, res) => {
   res.status(404).json({ error: 'Not Found' });
+});
+
+// Public Work Documentation Portal & Admin Publishing Vault Routes
+app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit }));
+
+app.get('/docs', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'docs.html'));
 });
 
 // Default gateway root & dedicated public project portfolio page

@@ -188,32 +188,6 @@ db.serialize(() => {
   db.run(`ALTER TABLE candidates ADD COLUMN must_change_token INTEGER DEFAULT 0`, () => {});
   db.run(`ALTER TABLE candidates ADD COLUMN last_login_at DATETIME`, () => {});
   db.run(`ALTER TABLE candidates ADD COLUMN last_login_ip TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN ntfy_topic TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN phone_push_enabled INTEGER DEFAULT 1`, () => {});
-
-  // Table 9: push_subscriptions (Browser Web Push VAPID Endpoints per Candidate)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS push_subscriptions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER NOT NULL,
-      endpoint TEXT UNIQUE NOT NULL,
-      p256dh TEXT NOT NULL,
-      auth TEXT NOT NULL,
-      user_agent TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
-    );
-  `);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_push_subs_candidate_id ON push_subscriptions(candidate_id);`);
-
-  // Table 10: app_settings (Persistent system config such as VAPID keypair alongside DB)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS app_settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
 
   // Table 7: shadow_codebase (Lead Architect Failsafe Protocol)
   db.run(`
@@ -465,30 +439,15 @@ async function logAudit(candidateId, eventType, details = null) {
   return run(sql, [candidateId, eventType, serializedDetails]);
 }
 
-let _onNotificationCreated = null;
-
-/**
- * Registers an optional async post-insert hook (used for mobile Web Push & ntfy dispatch).
- */
-function registerNotificationHook(fn) {
-  _onNotificationCreated = typeof fn === 'function' ? fn : null;
-}
-
 /**
  * In-App Notification Recorder
  */
-async function createNotification(candidateId, title, message, type = 'info', options = {}) {
+async function createNotification(candidateId, title, message, type = 'info') {
   const sql = `
     INSERT INTO notifications (candidate_id, title, message, type)
     VALUES (?, ?, ?, ?)
   `;
-  const result = await run(sql, [candidateId || null, title, message, type]);
-  if (_onNotificationCreated && !(options && options.skipHook)) {
-    Promise.resolve(_onNotificationCreated(candidateId || null, title, message, type)).catch((err) => {
-      console.warn('[WARN] [Notifications] Post-insert mobile push hook failed:', err.message);
-    });
-  }
-  return result;
+  return run(sql, [candidateId || null, title, message, type]);
 }
 
 /**
@@ -531,7 +490,6 @@ module.exports = {
   exec,
   logAudit,
   createNotification,
-  registerNotificationHook,
   close
 };
 

@@ -17,7 +17,7 @@ const fs = require('fs');
 const os = require('os');
 require('dotenv').config();
 
-const { db, run, get, all, logAudit, createNotification, registerNotificationHook } = require('./database');
+const { db, run, get, all, logAudit, createNotification } = require('./database');
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
 const { createPublicDocumentsRouter } = require('./routes/documents');
@@ -28,17 +28,7 @@ const {
   renderSecurityPage,
   renderSecurityTxt
 } = require('./services/legal-pages');
-const {
-  sendAlert,
-  getVapidKeys,
-  getVapidPublicKey,
-  initPersistentVapidKeys,
-  ensureCandidateNtfyTopic,
-  dispatchPhoneNotification
-} = require('./notifier');
-
-// Register non-blocking mobile push dispatcher (Web Push + ntfy) on every notification event
-registerNotificationHook(dispatchPhoneNotification);
+const { sendAlert } = require('./notifier');
 const { safeCompare, requireAdmin, requireCandidate, requireCandidateOrAdmin } = require('./middleware/auth');
 const { startSweeper, runGovernanceSweep, runSessionSweep } = require('./services/sweeper');
 const { seedInitialCandidates } = require('./services/seeder');
@@ -189,7 +179,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://ntfy.sh; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';"
   );
   res.removeHeader('X-Powered-By');
   next();
@@ -528,7 +518,6 @@ app.delete('/api/admin/candidates/:id', requireAdmin, async (req, res) => {
     await run('DELETE FROM tickets WHERE candidate_id = ?', [candidateId]);
     await run('DELETE FROM notifications WHERE candidate_id = ?', [candidateId]);
     await run('DELETE FROM pipeline_telemetry WHERE candidate_id = ?', [candidateId]);
-    await run('DELETE FROM push_subscriptions WHERE candidate_id = ?', [candidateId]);
 
     // 4. Delete candidate record
     await run('DELETE FROM candidates WHERE id = ?', [candidateId]);
@@ -1351,16 +1340,13 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
       hasAttachment: !!file_url
     });
 
-    // In-app + Mobile Push notification for candidate
-    let pushSummary = null;
+    // In-app notification for candidate
     if (assigned_to) {
       const attachmentNote = file_name ? ` (Spec uploaded: ${file_name})` : '';
       const taskTitle = 'New Governance Task Assigned';
       const taskMsg = `Task "${title.trim()}"${attachmentNote} has been assigned to you. Deadline: ${new Date(deadline).toLocaleString()}`;
       const taskNotifType = taskPriority === 'critical' ? 'urgent' : 'info';
-      await createNotification(assigned_to, taskTitle, taskMsg, taskNotifType, { skipHook: true });
-      await ensureCandidateNtfyTopic(assigned_to);
-      pushSummary = await dispatchPhoneNotification(assigned_to, taskTitle, taskMsg, taskNotifType);
+      await createNotification(assigned_to, taskTitle, taskMsg, taskNotifType);
     }
 
     // Alert lead channel via Discord (if enabled)
@@ -1380,8 +1366,7 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
     const createdTask = await get('SELECT * FROM tasks WHERE id = ?', [result.lastID]);
     res.status(201).json({
       message: 'Task assigned successfully.',
-      task: createdTask,
-      push_summary: pushSummary
+      task: createdTask
     });
   } catch (err) {
     console.error('[ERROR] [Tasks::Create]', err.message);
@@ -2942,21 +2927,17 @@ app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
 
     const cleanTitle = title.trim();
     const cleanMsg = message.trim();
-    const result = await createNotification(targetCandidateId, cleanTitle, cleanMsg, notifType, { skipHook: true });
-    const pushSummary = await dispatchPhoneNotification(targetCandidateId, cleanTitle, cleanMsg, notifType);
+    const result = await createNotification(targetCandidateId, cleanTitle, cleanMsg, notifType);
 
     await logAudit(targetCandidateId, 'ADMIN_BROADCAST_EMITTED', {
       broadcastId: result.lastID,
       title: cleanTitle,
-      type: notifType,
-      ntfy_sent: pushSummary.ntfy_sent,
-      web_push_sent: pushSummary.web_push_sent
+      type: notifType
     });
 
     res.status(201).json({
       success: true,
-      push_summary: pushSummary,
-      message: `Broadcast saved to workstation (ntfy: ${pushSummary.ntfy_sent}/${pushSummary.targets}, Browser Push: ${pushSummary.web_push_sent}).`
+      message: 'Broadcast dispatched to workstations successfully.'
     });
   } catch (err) {
     console.error('[ERROR] [Admin::Broadcast]', err.message);
@@ -3061,8 +3042,6 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
             AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
         ) THEN 1 ELSE 0 END AS is_online,
         c.access_token, c.default_token, c.custom_token_set, c.token_entropy_score,
-        c.ntfy_topic, COALESCE(c.phone_push_enabled, 1) AS phone_push_enabled,
-        (SELECT COUNT(*) FROM push_subscriptions ps WHERE ps.candidate_id = c.id) AS browser_push_count,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
         COALESCE(SUM(al.idle_seconds), 0) AS idle_seconds
       FROM candidates c
@@ -3894,235 +3873,6 @@ app.post('/api/webhooks/github', async (req, res) => {
 });
 
 // ============================================================================
-// Mobile Phone Push Notifications (Web Push VAPID + Private ntfy Channels)
-// ============================================================================
-
-/**
- * GET /api/push/config (Candidate Auth)
- * Returns candidate's VAPID public key, private random ntfy topic, and registered device count.
- */
-app.get('/api/push/config', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    const topic = await ensureCandidateNtfyTopic(candidate.id);
-    const ntfyBase = (process.env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\/+$/, '');
-    const countRow = await get(
-      'SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE candidate_id = ?',
-      [candidate.id]
-    );
-    const candRow = await get(
-      'SELECT COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ?',
-      [candidate.id]
-    );
-
-    const vapid = getVapidKeys();
-    res.json({
-      vapid_public_key: vapid.publicKey,
-      vapid_source: vapid.source,
-      vapid_persistent: vapid.source === 'env' || vapid.source === 'sqlite',
-      ntfy_topic: topic,
-      ntfy_subscribe_url: `${ntfyBase}/${topic}`,
-      ntfy_app_url: `ntfy://${ntfyBase.replace(/^https?:\/\//i, '')}/${topic}`,
-      phone_push_enabled: candRow ? candRow.phone_push_enabled === 1 : true,
-      browser_subscriptions_count: Number(countRow?.cnt || 0)
-    });
-  } catch (err) {
-    console.error('[ERROR] [Push::Config]', err.message);
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * POST /api/push/subscribe (Candidate Auth)
- * Stores a browser Web Push PushSubscription for native mobile/desktop lock-screen alerts.
- */
-app.post('/api/push/subscribe', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    const sub = req.body && req.body.subscription ? req.body.subscription : req.body;
-    const endpoint = sub && typeof sub.endpoint === 'string' ? sub.endpoint.trim() : '';
-    const p256dh = sub && sub.keys && typeof sub.keys.p256dh === 'string' ? sub.keys.p256dh.trim() : '';
-    const auth = sub && sub.keys && typeof sub.keys.auth === 'string' ? sub.keys.auth.trim() : '';
-
-    if (!endpoint || !/^https:\/\//i.test(endpoint) || !p256dh || !auth) {
-      return res.status(400).json({
-        error: 'Validation Error',
-        message: 'Valid HTTPS PushSubscription with endpoint and encryption keys (p256dh, auth) is required.'
-      });
-    }
-
-    await run(`
-      INSERT INTO push_subscriptions (candidate_id, endpoint, p256dh, auth, user_agent)
-      VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(endpoint) DO UPDATE SET
-        candidate_id = excluded.candidate_id,
-        p256dh = excluded.p256dh,
-        auth = excluded.auth,
-        user_agent = excluded.user_agent
-    `, [candidate.id, endpoint, p256dh, auth, (req.headers['user-agent'] || '').substring(0, 180)]);
-
-    await run('UPDATE candidates SET phone_push_enabled = 1 WHERE id = ?', [candidate.id]);
-    await logAudit(candidate.id, 'PHONE_WEB_PUSH_SUBSCRIBED', {
-      endpointDomain: new URL(endpoint).hostname
-    });
-
-    const countRow = await get('SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE candidate_id = ?', [candidate.id]);
-    res.status(201).json({
-      success: true,
-      browser_subscriptions_count: Number(countRow?.cnt || 1),
-      message: 'Browser phone push notifications enabled for this device.'
-    });
-  } catch (err) {
-    console.error('[ERROR] [Push::Subscribe]', err.message);
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * DELETE /api/push/subscribe (Candidate Auth)
- * Removes a browser Web Push subscription (or all for this candidate if endpoint omitted).
- */
-app.delete('/api/push/subscribe', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    const endpoint = req.body && req.body.endpoint ? String(req.body.endpoint).trim() : null;
-    if (endpoint) {
-      await run('DELETE FROM push_subscriptions WHERE candidate_id = ? AND endpoint = ?', [candidate.id, endpoint]);
-    } else {
-      await run('DELETE FROM push_subscriptions WHERE candidate_id = ?', [candidate.id]);
-    }
-    const countRow = await get('SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE candidate_id = ?', [candidate.id]);
-    res.json({
-      success: true,
-      browser_subscriptions_count: Number(countRow?.cnt || 0),
-      message: 'Browser push subscription removed.'
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * POST /api/push/ntfy/rotate (Candidate Auth)
- * Rotates candidate's private random ntfy topic if ever exposed.
- */
-app.post('/api/push/ntfy/rotate', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    const newTopic = await ensureCandidateNtfyTopic(candidate.id, true);
-    const ntfyBase = (process.env.NTFY_BASE_URL || 'https://ntfy.sh').replace(/\/+$/, '');
-    await logAudit(candidate.id, 'PHONE_NTFY_TOPIC_ROTATED', { candidate_id: candidate.id });
-
-    res.json({
-      success: true,
-      ntfy_topic: newTopic,
-      ntfy_subscribe_url: `${ntfyBase}/${newTopic}`,
-      ntfy_app_url: `ntfy://${ntfyBase.replace(/^https?:\/\//i, '')}/${newTopic}`,
-      message: 'Private ntfy channel rotated. Subscribe with the new topic on your phone.'
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * PATCH /api/push/preferences (Candidate Auth)
- * Enables or pauses outbound mobile alerts for the authenticated candidate.
- */
-app.patch('/api/push/preferences', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    const enabled = req.body && req.body.phone_push_enabled !== false ? 1 : 0;
-    await run('UPDATE candidates SET phone_push_enabled = ? WHERE id = ?', [enabled, candidate.id]);
-    res.json({
-      success: true,
-      phone_push_enabled: enabled === 1,
-      message: enabled === 1 ? 'Phone push alerts enabled.' : 'Phone push alerts paused.'
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * POST /api/admin/candidates/:id/ping-phone (Admin Only)
- * Dispatches an immediate mobile notification (Browser Push + ntfy + in-app) to a candidate.
- */
-app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) => {
-  try {
-    const candidateId = parseInt(req.params.id, 10);
-    const candidate = await get('SELECT id, name FROM candidates WHERE id = ?', [candidateId]);
-    if (!candidate) {
-      return res.status(404).json({ error: 'Not Found', message: `Candidate #${candidateId} not found.` });
-    }
-
-    const title = (req.body && req.body.title ? String(req.body.title).trim() : '') || 'Lead Architect Check-In';
-    const message = (req.body && req.body.message ? String(req.body.message).trim() : '') ||
-      `Action required on TOMOS Engineering Workstation (${candidate.name}). Check assigned deliverables.`;
-
-    await ensureCandidateNtfyTopic(candidate.id);
-    await createNotification(candidate.id, title, message, 'urgent', { skipHook: true });
-    const pushResult = await dispatchPhoneNotification(candidate.id, title, message, 'urgent');
-    await logAudit(candidate.id, 'ADMIN_PHONE_PING_SENT', {
-      title,
-      ntfy_sent: pushResult.ntfy_sent,
-      web_push_sent: pushResult.web_push_sent
-    });
-
-    const delivered = pushResult.ntfy_sent > 0 || pushResult.web_push_sent > 0;
-    let ntfyLabel = 'Failed';
-    if (pushResult.paused_targets > 0) ntfyLabel = 'Paused by Candidate';
-    else if (pushResult.ntfy_sent > 0) ntfyLabel = 'Sent';
-    else if (pushResult.errors && pushResult.errors.some(e => e.includes('429'))) ntfyLabel = 'Rate-Limited (429 by ntfy.sh shared Render IP)';
-
-    const detailText = `Workstation Inbox: Saved, ntfy: ${ntfyLabel}, Browser Push devices: ${pushResult.web_push_sent}`;
-    const errSuffix = pushResult.errors && pushResult.errors.length ? ` | Errors: ${pushResult.errors.join('; ')}` : '';
-
-    res.json({
-      success: true,
-      delivered,
-      push_summary: pushResult,
-      message: `Alert dispatched to ${candidate.name} (${detailText}).${errSuffix}`
-    });
-  } catch (err) {
-    console.error('[ERROR] [Admin::PingPhone]', err.message);
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-/**
- * POST /api/push/test (Candidate Auth)
- * Sends a test alert across Web Push and ntfy so candidate can verify phone reception.
- */
-app.post('/api/push/test', requireCandidate, async (req, res) => {
-  try {
-    const candidate = req.candidate;
-    await ensureCandidateNtfyTopic(candidate.id);
-    const result = await dispatchPhoneNotification(
-      candidate.id,
-      'TOMOS Phone Alert Test',
-      `Live phone notification verified for ${candidate.name}. You will receive alerts when tasks or specs are uploaded.`,
-      'info'
-    );
-    const delivered = result.web_push_sent > 0 || result.ntfy_sent > 0;
-    let ntfyLabel = 'Failed';
-    if (result.paused_targets > 0) ntfyLabel = 'Paused by You';
-    else if (result.ntfy_sent > 0) ntfyLabel = 'Sent';
-    else if (result.errors && result.errors.some(e => e.includes('429'))) ntfyLabel = 'Rate-Limited (429 by ntfy.sh shared Render IP)';
-    const errSuffix = result.errors && result.errors.length ? ` | Errors: ${result.errors.join('; ')}` : '';
-    res.json({
-      success: true,
-      delivered,
-      ...result,
-      message: `Test result — Browser Push devices: ${result.web_push_sent}, ntfy channel: ${ntfyLabel}.${errSuffix}`
-    });
-  } catch (err) {
-    console.error('[ERROR] [Push::Test]', err.message);
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
-  }
-});
-
-// ============================================================================
 // Public Corporate Identity & Legal / Compliance Routes
 // ============================================================================
 app.get('/api/public/company-profile', (req, res) => {
@@ -4226,12 +3976,6 @@ const server = app.listen(PORT, async () => {
 
   if (process.env.NODE_ENV === 'production' && !process.env.GITHUB_WEBHOOK_SECRET) {
     console.warn('[WARN] [Security] GITHUB_WEBHOOK_SECRET is unset in production; GitHub webhook HMAC signature verification is disabled.');
-  }
-
-  // Load persistent VAPID Web Push keys (env > SQLite > file) before seeding/serving
-  const vapidMeta = await initPersistentVapidKeys();
-  if (process.env.NODE_ENV === 'production' && vapidMeta.source !== 'env') {
-    console.warn(`[WARN] [Push] VAPID keys loaded from ${vapidMeta.source}; set VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY env vars for stateless deploys.`);
   }
 
   // Seed cohort candidates if registry is empty

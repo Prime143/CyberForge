@@ -6,7 +6,6 @@
  */
 
 const { get, run, all, logAudit } = require('../database');
-const { deriveDefaultNtfyTopic } = require('../notifier');
 
 const INITIAL_COHORT = [
   {
@@ -86,7 +85,6 @@ async function seedInitialCandidates() {
     // 0. Ensure decommissioned/attrited pre-launch quitters remain permanently expunged
     const purgedRows = await all("SELECT id FROM candidates WHERE name IN ('Tejal Puthran', 'Prarthana Shah')");
     for (const p of purgedRows) {
-      await run('DELETE FROM push_subscriptions WHERE candidate_id = ?', [p.id]);
       await run('DELETE FROM activity_logs WHERE candidate_id = ?', [p.id]);
       await run('DELETE FROM work_logs WHERE candidate_id = ?', [p.id]);
       await run('DELETE FROM tickets WHERE candidate_id = ?', [p.id]);
@@ -98,9 +96,8 @@ async function seedInitialCandidates() {
     // 1. Sync / Re-align active TOMOS Swarm-Sec candidates
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
-      const stableTopic = deriveDefaultNtfyTopic(member.github_username || member.name, member.default_token);
       if (existingByName) {
-        // Keep each candidate on ONE permanent credential & ONE fixed ntfy notification topic
+        // Keep each candidate on ONE permanent credential
         await run(
           `UPDATE candidates 
            SET role = 'junior',
@@ -111,17 +108,15 @@ async function seedInitialCandidates() {
                do326a_track = ?,
                target_repo_path = ?,
                github_username = ?,
-               governance_status = COALESCE(governance_status, 'active'),
-               ntfy_topic = ?,
-               phone_push_enabled = COALESCE(phone_push_enabled, 1)
+               governance_status = COALESCE(governance_status, 'active')
            WHERE id = ?`,
-          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, stableTopic, existingByName.id]
+          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, existingByName.id]
         );
       } else {
         await run(
-          `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, do326a_track, target_repo_path, github_username, governance_status, ntfy_topic, phone_push_enabled, is_online)
-           VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'active', ?, 1, 0)`,
-          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, stableTopic]
+          `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, do326a_track, target_repo_path, github_username, governance_status, is_online)
+           VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'active', 0)`,
+          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username]
         );
       }
     }

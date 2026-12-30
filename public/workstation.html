@@ -1649,6 +1649,7 @@
       const resetLink = document.getElementById('authResetKeyLink');
       const promptBanner = document.getElementById('customTokenPromptBanner');
 
+      // Single fixed credential per candidate (do not force key changes on login)
       if (currentCandidate.custom_token_set) {
         keyBadge.style.display = 'inline-flex';
         keyBadge.className = 'badge badge-medium';
@@ -1657,18 +1658,10 @@
         promptBanner.style.display = 'none';
       } else {
         keyBadge.style.display = 'inline-flex';
-        keyBadge.className = 'badge badge-idle';
-        keyBadge.innerText = 'Default Key';
-        resetLink.style.display = 'inline';
-        promptBanner.style.display = 'flex';
-
-        // Cybersecurity compliance: Mandatory prompt to set personal key upon login
-        setTimeout(() => {
-          const modal = document.getElementById('customTokenModal');
-          if (modal && !modal.classList.contains('open')) {
-            openCustomTokenModal();
-          }
-        }, 600);
+        keyBadge.className = 'badge badge-online';
+        keyBadge.innerText = 'Assigned Key';
+        resetLink.style.display = 'none';
+        promptBanner.style.display = 'none';
       }
     }
 
@@ -1840,7 +1833,6 @@
     async function autoSyncBrowserPushIfGranted() {
       await loadPhonePushConfig();
       if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
       if (Notification.permission === 'granted' && cachedPushConfig && cachedPushConfig.vapid_public_key) {
         try {
           const reg = await navigator.serviceWorker.register('/sw.js');
@@ -1930,12 +1922,7 @@
       feedback.style.color = 'var(--text-secondary)';
       if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
         feedback.style.color = 'var(--status-amber)';
-        feedback.innerText = 'Browser does not support Web Push here — use Option 2 (ntfy app).';
-        return;
-      }
-      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        feedback.style.color = 'var(--status-amber)';
-        feedback.innerText = 'Web Push requires HTTPS on phones — open via HTTPS or use Option 2 (ntfy).';
+        feedback.innerText = 'Browser Push unsupported on this browser — use Option 2 (ntfy app). On iPhone, tap Share -> Add to Home Screen first.';
         return;
       }
 
@@ -2040,19 +2027,40 @@
         if (fallbacks.length > 0) {
           for (const item of fallbacks) {
             try {
-              const hdrs = {
-                'Title': item.title || 'TOMOS Phone Alert Test',
-                'Priority': item.priority || '3',
-                'Tags': item.tags || 'bell'
+              const jsonPayload = {
+                topic: item.topic,
+                title: item.title || 'TOMOS Phone Alert Test',
+                message: item.body || '',
+                priority: Number(item.priority) || 3,
+                tags: Array.isArray(item.tags) ? item.tags : [item.tags || 'bell']
               };
-              if (item.click) hdrs['Click'] = item.click;
-              const nfRes = await fetch(item.url, { method: 'POST', headers: hdrs, body: item.body || '' });
+              if (item.click) jsonPayload.click = item.click;
+              const nfRes = await fetch(String(item.url || 'https://ntfy.sh').replace(/\/+$/, ''), {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(jsonPayload)
+              });
               if (nfRes.ok) {
                 delivered = true;
-                displayMsg = `Phone notification delivered via direct ntfy relay (Browser Push devices: ${data.web_push_sent || 0}, ntfy channel: Sent).`;
+                displayMsg = `Phone notification delivered via ntfy (Browser Push devices: ${data.web_push_sent || 0}, ntfy channel: Sent).`;
+              } else {
+                displayMsg = `${displayMsg} (Relay HTTP ${nfRes.status})`;
               }
-            } catch (_) {}
+            } catch (relayErr) {
+              displayMsg = `${displayMsg} (Relay error: ${relayErr.message})`;
+            }
           }
+        }
+        if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+            if (reg) {
+              await reg.showNotification('TOMOS Phone Alert Test', {
+                body: 'Live workstation notifications are active on this device.',
+                tag: 'tomos-local-test'
+              });
+            }
+          } catch (_) {}
         }
 
         box.style.display = 'block';

@@ -3090,26 +3090,38 @@
       const list = pushSummary && Array.isArray(pushSummary.fallback_ntfy_dispatches)
         ? pushSummary.fallback_ntfy_dispatches
         : [];
-      if (list.length === 0) return { attempted: 0, succeeded: 0 };
+      if (list.length === 0) return { attempted: 0, succeeded: 0, errors: [] };
 
       let succeeded = 0;
+      const errors = [];
       for (const item of list) {
         try {
-          const headers = {
-            'Title': item.title || 'TOMOS Corporation Alert',
-            'Priority': item.priority || '3',
-            'Tags': item.tags || 'bell'
+          // Simple text/plain JSON POST avoids CORS preflight issues on mobile & desktop browsers
+          const jsonPayload = {
+            topic: item.topic,
+            title: item.title || 'TOMOS Corporation Alert',
+            message: item.body || '',
+            priority: Number(item.priority) || 3,
+            tags: Array.isArray(item.tags) ? item.tags : [item.tags || 'bell']
           };
-          if (item.click) headers['Click'] = item.click;
-          const resp = await fetch(item.url, {
+          if (item.click) jsonPayload.click = item.click;
+
+          const baseEndpoint = String(item.url || 'https://ntfy.sh').replace(/\/+$/, '');
+          const resp = await fetch(baseEndpoint, {
             method: 'POST',
-            headers,
-            body: item.body || ''
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(jsonPayload)
           });
-          if (resp.ok) succeeded++;
-        } catch (_) {}
+          if (resp.ok) {
+            succeeded++;
+          } else {
+            errors.push(`${item.candidate_name || item.topic}: HTTP ${resp.status}`);
+          }
+        } catch (err) {
+          errors.push(`${item.candidate_name || item.topic}: ${err.message}`);
+        }
       }
-      return { attempted: list.length, succeeded };
+      return { attempted: list.length, succeeded, errors };
     }
 
     async function pingCandidatePhone(candId, candName) {
@@ -3122,7 +3134,9 @@
         });
         const relay = await relayNtfyFallbacks(res.push_summary);
         if (relay.succeeded > 0) {
-          alert(`Phone alert delivered to ${candName} via direct ntfy relay (Render shared IP hit rate limit, automatically relayed from your browser).`);
+          alert(`Phone alert delivered to ${candName} via direct ntfy relay (Browser Push: ${res.push_summary?.web_push_sent || 0} devices).`);
+        } else if (relay.errors.length > 0) {
+          alert(`${res.message}\nRelay status: ${relay.errors.join('; ')}`);
         } else {
           alert(res.message);
         }

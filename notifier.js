@@ -122,17 +122,12 @@ function getVapidPublicKey() {
 }
 
 /**
- * Derives a deterministic, unguessable 96-bit default ntfy topic per candidate so
- * restarts or ephemeral re-seeds NEVER rotate subscribed phone channels unexpectedly.
+ * Derives a permanently fixed, unguessable 96-bit default ntfy topic per candidate.
+ * Independent of IP, port, host, or restart state so phones never lose sync.
  */
 function deriveDefaultNtfyTopic(identity, fallbackSalt = '') {
-  const masterSeed = (
-    process.env.NTFY_TOPIC_SEED ||
-    process.env.ADMIN_API_KEY ||
-    'tomos-swarm-sec-ntfy-stable-seed-v1'
-  ).trim();
   const digest = crypto
-    .createHmac('sha256', `${masterSeed}:${String(fallbackSalt || '')}`)
+    .createHmac('sha256', `tomos-swarm-sec-fixed-channel-v1:${String(fallbackSalt || '')}`)
     .update(`tomos-ntfy:${String(identity || '').trim().toLowerCase()}`)
     .digest('hex')
     .slice(0, 24);
@@ -233,12 +228,12 @@ async function sendNtfyPush(topic, title, message, type = 'info') {
       rateLimited: statusCode === 429,
       error: reason,
       fallbackPayload: {
-        url: endpointUrl,
+        url: baseUrl,
         topic,
         title: cleanTitle,
         body: cleanBody,
-        priority,
-        tags,
+        priority: Number(priority) || 3,
+        tags: [tags],
         click: clickUrl || undefined
       }
     };

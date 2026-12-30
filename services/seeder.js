@@ -100,17 +100,19 @@ async function seedInitialCandidates() {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
       const stableTopic = deriveDefaultNtfyTopic(member.github_username || member.name, member.default_token);
       if (existingByName) {
-        // Guarantee default_token and private ntfy_topic are always provisioned
+        // Keep each candidate on ONE permanent credential & ONE fixed ntfy notification topic
         await run(
           `UPDATE candidates 
            SET role = 'junior',
                default_token = ?,
-               access_token = CASE WHEN custom_token_set = 1 AND access_token IS NOT NULL AND access_token != '' THEN access_token ELSE ? END,
+               access_token = ?,
+               custom_token_set = 0,
+               must_change_token = 0,
                do326a_track = ?,
                target_repo_path = ?,
                github_username = ?,
                governance_status = COALESCE(governance_status, 'active'),
-               ntfy_topic = COALESCE(ntfy_topic, ?),
+               ntfy_topic = ?,
                phone_push_enabled = COALESCE(phone_push_enabled, 1)
            WHERE id = ?`,
           [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, stableTopic, existingByName.id]

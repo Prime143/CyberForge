@@ -14,6 +14,7 @@ const sqlite3 = require('sqlite3').verbose();
 const { getCompanyProfile } = require('../config/company');
 const { getProgramRoadmap } = require('../config/program');
 const { inspectAndSanitizePublicBuffer, ALLOWED_PUBLIC_EXTENSIONS } = require('../routes/documents');
+const { deriveDefaultNtfyTopic, getVapidPublicKey, sendNtfyPush } = require('../notifier');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -245,6 +246,17 @@ async function runTestSuite() {
         });
       }
       console.log(' -> [PASS] All public/*.html inline <script> blocks compile cleanly (zero syntax errors).');
+
+      // Test 9: Deterministic persistent ntfy topic derivation & VAPID key sanity
+      const topicA1 = deriveDefaultNtfyTopic('Kaif2470', 'token-kaif');
+      const topicA2 = deriveDefaultNtfyTopic('Kaif2470', 'token-kaif');
+      const topicB = deriveDefaultNtfyTopic('NadirMurudkar', 'token-nadir');
+      assert.strictEqual(topicA1, topicA2);
+      assert.notStrictEqual(topicA1, topicB);
+      assert(/^cf-[0-9a-f]{24}$/.test(topicA1));
+      assert(typeof getVapidPublicKey() === 'string' && getVapidPublicKey().length >= 80);
+      assert.strictEqual(typeof sendNtfyPush, 'function');
+      console.log(' -> [PASS] Persistent ntfy topic derivation & VAPID notification config verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

@@ -1792,6 +1792,36 @@
       }
     }
 
+    function uint8ArraysEqual(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
+    }
+
+    async function ensureMatchingPushSubscription(reg, vapidPublicKey) {
+      const targetKeyBytes = urlBase64ToUint8Array(vapidPublicKey);
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const existingKey = sub.options && sub.options.applicationServerKey
+          ? new Uint8Array(sub.options.applicationServerKey)
+          : null;
+        if (!existingKey || !uint8ArraysEqual(existingKey, targetKeyBytes)) {
+          // Server VAPID key changed (e.g., server restart) — clear stale browser key so re-subscribe succeeds
+          await sub.unsubscribe().catch(() => {});
+          sub = null;
+        }
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: targetKeyBytes
+        });
+      }
+      return sub;
+    }
+
     async function autoSyncBrowserPushIfGranted() {
       await loadPhonePushConfig();
       if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
@@ -1800,13 +1830,7 @@
         try {
           const reg = await navigator.serviceWorker.register('/sw.js');
           await navigator.serviceWorker.ready;
-          let sub = await reg.pushManager.getSubscription();
-          if (!sub) {
-            sub = await reg.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: urlBase64ToUint8Array(cachedPushConfig.vapid_public_key)
-            });
-          }
+          const sub = await ensureMatchingPushSubscription(reg, cachedPushConfig.vapid_public_key);
           await fetch('/api/push/subscribe', {
             method: 'POST',
             headers: {
@@ -1816,7 +1840,9 @@
             body: JSON.stringify({ subscription: sub.toJSON() })
           });
           await loadPhonePushConfig();
-        } catch (_) {}
+        } catch (err) {
+          console.warn('Auto-sync push failed:', err.message);
+        }
       }
     }
 
@@ -1907,10 +1933,7 @@
         }
         const reg = await navigator.serviceWorker.register('/sw.js');
         await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(cachedPushConfig.vapid_public_key)
-        });
+        const sub = await ensureMatchingPushSubscription(reg, cachedPushConfig.vapid_public_key);
 
         const res = await fetch('/api/push/subscribe', {
           method: 'POST',
@@ -1987,8 +2010,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Test failed');
         box.style.display = 'block';
-        box.style.color = 'var(--status-green)';
+        box.style.color = data.delivered ? 'var(--status-green)' : 'var(--status-amber)';
         box.innerText = data.message || 'Test notification dispatched!';
+        await loadPhonePushConfig();
       } catch (err) {
         box.style.display = 'block';
         box.style.color = 'var(--status-red)';

@@ -30,7 +30,9 @@ const {
 } = require('./services/legal-pages');
 const {
   sendAlert,
+  getVapidKeys,
   getVapidPublicKey,
+  initPersistentVapidKeys,
   ensureCandidateNtfyTopic,
   dispatchPhoneNotification
 } = require('./notifier');
@@ -1352,12 +1354,12 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
     // In-app + Mobile Push notification for candidate
     if (assigned_to) {
       const attachmentNote = file_name ? ` (Spec uploaded: ${file_name})` : '';
-      await createNotification(
-        assigned_to,
-        'New Governance Task Assigned',
-        `Task "${title.trim()}"${attachmentNote} has been assigned to you. Deadline: ${new Date(deadline).toLocaleString()}`,
-        taskPriority === 'critical' ? 'urgent' : 'info'
-      );
+      const taskTitle = 'New Governance Task Assigned';
+      const taskMsg = `Task "${title.trim()}"${attachmentNote} has been assigned to you. Deadline: ${new Date(deadline).toLocaleString()}`;
+      const taskNotifType = taskPriority === 'critical' ? 'urgent' : 'info';
+      await createNotification(assigned_to, taskTitle, taskMsg, taskNotifType, { skipHook: true });
+      await ensureCandidateNtfyTopic(assigned_to);
+      await dispatchPhoneNotification(assigned_to, taskTitle, taskMsg, taskNotifType);
     }
 
     // Alert lead channel via Discord (if enabled)
@@ -2924,23 +2926,36 @@ app.post('/api/candidate/notifications/read-all', requireCandidate, async (req, 
  */
 app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
   try {
-    const { title, message, type } = req.body;
+    const { title, message, type, candidate_id } = req.body;
 
     if (!title || !message) {
       return res.status(400).json({ error: 'Validation Error', message: 'Title and message are required.' });
     }
 
     const notifType = ['info', 'warning', 'urgent', 'success'].includes(type) ? type : 'info';
+    const targetCandidateId = candidate_id ? parseInt(candidate_id, 10) : null;
+    if (candidate_id && Number.isNaN(targetCandidateId)) {
+      return res.status(400).json({ error: 'Validation Error', message: 'Invalid target candidate_id.' });
+    }
 
-    const result = await createNotification(null, title.trim(), message.trim(), notifType);
+    const cleanTitle = title.trim();
+    const cleanMsg = message.trim();
+    const result = await createNotification(targetCandidateId, cleanTitle, cleanMsg, notifType, { skipHook: true });
+    const pushSummary = await dispatchPhoneNotification(targetCandidateId, cleanTitle, cleanMsg, notifType);
 
-    await logAudit(null, 'ADMIN_BROADCAST_EMITTED', {
+    await logAudit(targetCandidateId, 'ADMIN_BROADCAST_EMITTED', {
       broadcastId: result.lastID,
-      title: title.trim(),
-      type: notifType
+      title: cleanTitle,
+      type: notifType,
+      ntfy_sent: pushSummary.ntfy_sent,
+      web_push_sent: pushSummary.web_push_sent
     });
 
-    res.status(201).json({ message: 'Broadcast emitted to all workstations and linked phones successfully.' });
+    res.status(201).json({
+      success: true,
+      push_summary: pushSummary,
+      message: `Broadcast emitted (ntfy: ${pushSummary.ntfy_sent}/${pushSummary.targets}, Browser Push devices: ${pushSummary.web_push_sent}).`
+    });
   } catch (err) {
     console.error('[ERROR] [Admin::Broadcast]', err.message);
     res.status(500).json({ error: 'Internal Server Error', message: err.message });
@@ -3898,8 +3913,11 @@ app.get('/api/push/config', requireCandidate, async (req, res) => {
       [candidate.id]
     );
 
+    const vapid = getVapidKeys();
     res.json({
-      vapid_public_key: getVapidPublicKey(),
+      vapid_public_key: vapid.publicKey,
+      vapid_source: vapid.source,
+      vapid_persistent: vapid.source === 'env' || vapid.source === 'sqlite',
       ntfy_topic: topic,
       ntfy_subscribe_url: `${ntfyBase}/${topic}`,
       ntfy_app_url: `ntfy://${ntfyBase.replace(/^https?:\/\//i, '')}/${topic}`,
@@ -4041,12 +4059,23 @@ app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) 
       `Action required on TOMOS Engineering Workstation (${candidate.name}). Check assigned deliverables.`;
 
     await ensureCandidateNtfyTopic(candidate.id);
-    await createNotification(candidate.id, title, message, 'urgent');
-    await logAudit(candidate.id, 'ADMIN_PHONE_PING_SENT', { title });
+    await createNotification(candidate.id, title, message, 'urgent', { skipHook: true });
+    const pushResult = await dispatchPhoneNotification(candidate.id, title, message, 'urgent');
+    await logAudit(candidate.id, 'ADMIN_PHONE_PING_SENT', {
+      title,
+      ntfy_sent: pushResult.ntfy_sent,
+      web_push_sent: pushResult.web_push_sent
+    });
+
+    const delivered = pushResult.ntfy_sent > 0 || pushResult.web_push_sent > 0;
+    const detailText = `ntfy: ${pushResult.ntfy_sent > 0 ? 'Sent' : 'Failed/Disabled'}, Browser Push devices: ${pushResult.web_push_sent}`;
+    const errSuffix = pushResult.errors && pushResult.errors.length ? ` | Errors: ${pushResult.errors.join('; ')}` : '';
 
     res.json({
       success: true,
-      message: `Phone push & workstation alert dispatched to ${candidate.name}.`
+      delivered,
+      push_summary: pushResult,
+      message: `Phone alert dispatched to ${candidate.name} (${detailText}).${errSuffix}`
     });
   } catch (err) {
     console.error('[ERROR] [Admin::PingPhone]', err.message);
@@ -4068,10 +4097,13 @@ app.post('/api/push/test', requireCandidate, async (req, res) => {
       `Live phone notification verified for ${candidate.name}. You will receive alerts when tasks or specs are uploaded.`,
       'info'
     );
+    const delivered = result.web_push_sent > 0 || result.ntfy_sent > 0;
+    const errSuffix = result.errors && result.errors.length ? ` | Errors: ${result.errors.join('; ')}` : '';
     res.json({
       success: true,
+      delivered,
       ...result,
-      message: `Test dispatched (Browser Push devices: ${result.web_push_sent}, ntfy channel: ${result.ntfy_sent > 0 ? 'Sent' : 'Skipped/Offline'}).`
+      message: `Test dispatched (Browser Push devices: ${result.web_push_sent}, ntfy channel: ${result.ntfy_sent > 0 ? 'Sent' : 'Failed/Paused'}).${errSuffix}`
     });
   } catch (err) {
     console.error('[ERROR] [Push::Test]', err.message);
@@ -4183,6 +4215,12 @@ const server = app.listen(PORT, async () => {
 
   if (process.env.NODE_ENV === 'production' && !process.env.GITHUB_WEBHOOK_SECRET) {
     console.warn('[WARN] [Security] GITHUB_WEBHOOK_SECRET is unset in production; GitHub webhook HMAC signature verification is disabled.');
+  }
+
+  // Load persistent VAPID Web Push keys (env > SQLite > file) before seeding/serving
+  const vapidMeta = await initPersistentVapidKeys();
+  if (process.env.NODE_ENV === 'production' && vapidMeta.source !== 'env') {
+    console.warn(`[WARN] [Push] VAPID keys loaded from ${vapidMeta.source}; set VAPID_PUBLIC_KEY & VAPID_PRIVATE_KEY env vars for stateless deploys.`);
   }
 
   // Seed cohort candidates if registry is empty

@@ -13,15 +13,17 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const webpush = require('web-push');
-const { get, all, run } = require('./database');
+const { DB_PATH, get, all, run } = require('./database');
 require('dotenv').config();
 
-const VAPID_STORE_PATH = path.join(__dirname, '.vapid-keys.json');
+const DB_VAPID_STORE_PATH = path.join(path.dirname(DB_PATH || __dirname), '.vapid-keys.json');
+const LOCAL_VAPID_STORE_PATH = path.join(__dirname, '.vapid-keys.json');
 let cachedVapidKeys = null;
 
 /**
  * Loads or generates persistent VAPID keys so browser Web Push subscriptions
  * survive server restarts without breaking existing phone registrations.
+ * Priority: Environment variables > DB directory store > Repo store > Generate once.
  */
 function getVapidKeys() {
   if (cachedVapidKeys) return cachedVapidKeys;
@@ -31,25 +33,24 @@ function getVapidKeys() {
   const subject = (process.env.VAPID_SUBJECT || 'mailto:security@tomoscorp.in').trim();
 
   if (envPub && envPriv) {
-    cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject };
+    cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject, source: 'env' };
   } else {
-    try {
-      if (fs.existsSync(VAPID_STORE_PATH)) {
-        const parsed = JSON.parse(fs.readFileSync(VAPID_STORE_PATH, 'utf8'));
-        if (parsed.publicKey && parsed.privateKey) {
-          cachedVapidKeys = { publicKey: parsed.publicKey, privateKey: parsed.privateKey, subject };
+    for (const candidatePath of [DB_VAPID_STORE_PATH, LOCAL_VAPID_STORE_PATH]) {
+      try {
+        if (fs.existsSync(candidatePath)) {
+          const parsed = JSON.parse(fs.readFileSync(candidatePath, 'utf8'));
+          if (parsed.publicKey && parsed.privateKey) {
+            cachedVapidKeys = { publicKey: parsed.publicKey, privateKey: parsed.privateKey, subject, source: 'file' };
+            break;
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     if (!cachedVapidKeys) {
       const generated = webpush.generateVAPIDKeys();
-      cachedVapidKeys = { publicKey: generated.publicKey, privateKey: generated.privateKey, subject };
-      try {
-        fs.writeFileSync(VAPID_STORE_PATH, JSON.stringify(cachedVapidKeys, null, 2), { mode: 0o600 });
-      } catch (writeErr) {
-        console.warn('[WARN] [Push] Could not persist .vapid-keys.json:', writeErr.message);
-      }
+      cachedVapidKeys = { publicKey: generated.publicKey, privateKey: generated.privateKey, subject, source: 'ephemeral_generated' };
+      persistVapidFiles(cachedVapidKeys);
     }
   }
 
@@ -61,24 +62,112 @@ function getVapidKeys() {
   return cachedVapidKeys;
 }
 
+function persistVapidFiles(keys) {
+  const serialized = JSON.stringify({
+    publicKey: keys.publicKey,
+    privateKey: keys.privateKey,
+    subject: keys.subject
+  }, null, 2);
+
+  for (const targetPath of new Set([DB_VAPID_STORE_PATH, LOCAL_VAPID_STORE_PATH])) {
+    try {
+      fs.writeFileSync(targetPath, serialized, { mode: 0o600 });
+    } catch (_) {}
+  }
+}
+
+/**
+ * Synchronizes VAPID keys with SQLite app_settings on boot so persistent DB disks
+ * preserve Web Push keys across code deployments even when VAPID_* env vars are unset.
+ */
+async function initPersistentVapidKeys() {
+  const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
+  const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:security@tomoscorp.in').trim();
+
+  if (envPub && envPriv) {
+    cachedVapidKeys = { publicKey: envPub, privateKey: envPriv, subject, source: 'env' };
+    webpush.setVapidDetails(subject, envPub, envPriv);
+    return cachedVapidKeys;
+  }
+
+  try {
+    const row = await get("SELECT value FROM app_settings WHERE key = 'vapid_keys'");
+    if (row && row.value) {
+      const parsed = JSON.parse(row.value);
+      if (parsed.publicKey && parsed.privateKey) {
+        cachedVapidKeys = { publicKey: parsed.publicKey, privateKey: parsed.privateKey, subject, source: 'sqlite' };
+        persistVapidFiles(cachedVapidKeys);
+        webpush.setVapidDetails(subject, cachedVapidKeys.publicKey, cachedVapidKeys.privateKey);
+        return cachedVapidKeys;
+      }
+    }
+
+    const keys = getVapidKeys();
+    await run(
+      `INSERT INTO app_settings (key, value, updated_at)
+       VALUES ('vapid_keys', ?, CURRENT_TIMESTAMP)
+       ON CONFLICT(key) DO NOTHING`,
+      [JSON.stringify({ publicKey: keys.publicKey, privateKey: keys.privateKey })]
+    );
+    return keys;
+  } catch (err) {
+    console.warn('[WARN] [Push] Could not sync VAPID keys with SQLite:', err.message);
+    return getVapidKeys();
+  }
+}
+
 function getVapidPublicKey() {
   return getVapidKeys().publicKey;
 }
 
 /**
- * Provisions or retrieves an unguessable 96-bit random ntfy topic for a candidate.
+ * Derives a deterministic, unguessable 96-bit default ntfy topic per candidate so
+ * restarts or ephemeral re-seeds NEVER rotate subscribed phone channels unexpectedly.
+ */
+function deriveDefaultNtfyTopic(identity, fallbackSalt = '') {
+  const masterSeed = (
+    process.env.NTFY_TOPIC_SEED ||
+    process.env.ADMIN_API_KEY ||
+    'tomos-swarm-sec-ntfy-stable-seed-v1'
+  ).trim();
+  const digest = crypto
+    .createHmac('sha256', `${masterSeed}:${String(fallbackSalt || '')}`)
+    .update(`tomos-ntfy:${String(identity || '').trim().toLowerCase()}`)
+    .digest('hex')
+    .slice(0, 24);
+  return `cf-${digest}`;
+}
+
+/**
+ * Provisions or retrieves an unguessable 96-bit ntfy topic for a candidate.
+ * Uses deterministic HMAC topic by default; random only when forceRotate=true.
  */
 async function ensureCandidateNtfyTopic(candidateId, forceRotate = false) {
-  const row = await get('SELECT id, ntfy_topic FROM candidates WHERE id = ?', [candidateId]);
+  const row = await get('SELECT id, name, github_username, default_token, ntfy_topic FROM candidates WHERE id = ?', [candidateId]);
   if (!row) return null;
 
   if (!forceRotate && row.ntfy_topic && row.ntfy_topic.startsWith('cf-')) {
     return row.ntfy_topic;
   }
 
-  const newTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
+  const newTopic = forceRotate
+    ? `cf-${crypto.randomBytes(12).toString('hex')}`
+    : deriveDefaultNtfyTopic(row.github_username || row.name || `cand-${row.id}`, row.default_token || '');
   await run('UPDATE candidates SET ntfy_topic = ? WHERE id = ?', [newTopic, candidateId]);
   return newTopic;
+}
+
+/**
+ * Sanitizes HTTP header values strictly to printable ASCII so Node never throws ERR_INVALID_CHAR.
+ */
+function toAsciiHeaderValue(value, fallback, maxLen) {
+  const cleaned = String(value || fallback || '')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return (cleaned || fallback).slice(0, maxLen);
 }
 
 /**
@@ -92,7 +181,7 @@ async function sendNtfyPush(topic, title, message, type = 'info') {
   const tagMap = { urgent: 'rotating_light', warning: 'warning', success: 'white_check_mark', info: 'bell' };
 
   const headers = {
-    'Title': String(title || 'TOMOS Corporation Alert').slice(0, 120),
+    'Title': toAsciiHeaderValue(title, 'TOMOS Corporation Alert', 120),
     'Priority': priorityMap[type] || '3',
     'Tags': tagMap[type] || 'bell'
   };
@@ -105,17 +194,19 @@ async function sendNtfyPush(topic, title, message, type = 'info') {
   try {
     await axios.post(`${baseUrl}/${encodeURIComponent(topic)}`, String(message || '').slice(0, 1000), {
       headers,
-      timeout: 4500
+      timeout: 5500
     });
     return { sent: true };
   } catch (err) {
-    return { sent: false, error: err.message };
+    const reason = err.response ? `HTTP ${err.response.status}` : err.message;
+    console.warn(`[WARN] [Push::ntfy] Failed delivering to topic ${topic}: ${reason}`);
+    return { sent: false, error: reason };
   }
 }
 
 /**
  * Sends encrypted Web Push notifications to all registered browser devices for a candidate.
- * Automatically prunes expired/revoked endpoints (404/410).
+ * Automatically prunes dead/expired/key-mismatched endpoints (400/401/403/404/410).
  */
 async function sendWebPushToCandidate(candidateId, title, message, type = 'info') {
   getVapidKeys();
@@ -123,7 +214,7 @@ async function sendWebPushToCandidate(candidateId, title, message, type = 'info'
     'SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE candidate_id = ?',
     [candidateId]
   );
-  if (!subs || subs.length === 0) return { sentCount: 0, total: 0 };
+  if (!subs || subs.length === 0) return { sentCount: 0, total: 0, pruned: 0, errors: [] };
 
   const payload = JSON.stringify({
     title: String(title || 'TOMOS Engineering Workstation').slice(0, 120),
@@ -134,6 +225,8 @@ async function sendWebPushToCandidate(candidateId, title, message, type = 'info'
   });
 
   let sentCount = 0;
+  let pruned = 0;
+  const errors = [];
   for (const sub of subs) {
     try {
       await webpush.sendNotification(
@@ -143,12 +236,17 @@ async function sendWebPushToCandidate(candidateId, title, message, type = 'info'
       );
       sentCount++;
     } catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) {
+      const code = err.statusCode || 0;
+      const errDetail = code ? `HTTP ${code}` : (err.message || 'WebPush failed');
+      errors.push(errDetail);
+      console.warn(`[WARN] [Push::WebPush] Candidate #${candidateId} delivery error (${errDetail}): ${err.body || err.message}`);
+      if ([400, 401, 403, 404, 410].includes(code)) {
         await run('DELETE FROM push_subscriptions WHERE id = ?', [sub.id]).catch(() => {});
+        pruned++;
       }
     }
   }
-  return { sentCount, total: subs.length };
+  return { sentCount, total: subs.length, pruned, errors };
 }
 
 /**
@@ -160,32 +258,41 @@ async function dispatchPhoneNotification(candidateId, title, message, type = 'in
     let targets = [];
     if (candidateId) {
       const c = await get(
-        "SELECT id, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ? AND COALESCE(governance_status, 'active') = 'active'",
+        "SELECT id, name, github_username, default_token, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ? AND COALESCE(governance_status, 'active') = 'active'",
         [candidateId]
       );
       if (c) targets = [c];
     } else {
       targets = await all(
-        "SELECT id, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE COALESCE(governance_status, 'active') = 'active'"
+        "SELECT id, name, github_username, default_token, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE COALESCE(governance_status, 'active') = 'active'"
       );
     }
 
-    const summary = { web_push_sent: 0, ntfy_sent: 0, targets: targets.length };
+    const summary = { web_push_sent: 0, ntfy_sent: 0, pruned_subs: 0, targets: targets.length, errors: [] };
     for (const target of targets) {
       if (target.phone_push_enabled === 0) continue;
 
       const wp = await sendWebPushToCandidate(target.id, title, message, type);
       summary.web_push_sent += wp.sentCount;
+      summary.pruned_subs += wp.pruned || 0;
+      if (wp.errors && wp.errors.length > 0) {
+        summary.errors.push(...wp.errors.map(e => `WebPush(${target.name}): ${e}`));
+      }
 
-      if (target.ntfy_topic) {
-        const nf = await sendNtfyPush(target.ntfy_topic, title, message, type);
-        if (nf.sent) summary.ntfy_sent++;
+      const topic = target.ntfy_topic || await ensureCandidateNtfyTopic(target.id, false);
+      if (topic) {
+        const nf = await sendNtfyPush(topic, title, message, type);
+        if (nf.sent) {
+          summary.ntfy_sent++;
+        } else if (nf.error) {
+          summary.errors.push(`ntfy(${target.name}): ${nf.error}`);
+        }
       }
     }
     return summary;
   } catch (err) {
     console.warn('[WARN] [PhonePush] Dispatch skipped:', err.message);
-    return { web_push_sent: 0, ntfy_sent: 0, targets: 0 };
+    return { web_push_sent: 0, ntfy_sent: 0, pruned_subs: 0, targets: 0, errors: [err.message] };
   }
 }
 
@@ -287,7 +394,10 @@ async function sendAlert(title, message, color = 'info', fields = []) {
 module.exports = {
   sendAlert,
   COLOR_PALETTE,
+  getVapidKeys,
   getVapidPublicKey,
+  initPersistentVapidKeys,
+  deriveDefaultNtfyTopic,
   ensureCandidateNtfyTopic,
   sendNtfyPush,
   sendWebPushToCandidate,

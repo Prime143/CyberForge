@@ -5,8 +5,8 @@
  * Golden Master Shadow Codebase records, and verifies clean PR telemetry baseline.
  */
 
-const crypto = require('crypto');
 const { get, run, all, logAudit } = require('../database');
+const { deriveDefaultNtfyTopic } = require('../notifier');
 
 const INITIAL_COHORT = [
   {
@@ -98,7 +98,7 @@ async function seedInitialCandidates() {
     // 1. Sync / Re-align active TOMOS Swarm-Sec candidates
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
-      const generatedTopic = `cf-${crypto.randomBytes(12).toString('hex')}`;
+      const stableTopic = deriveDefaultNtfyTopic(member.github_username || member.name, member.default_token);
       if (existingByName) {
         // Guarantee default_token and private ntfy_topic are always provisioned
         await run(
@@ -113,13 +113,13 @@ async function seedInitialCandidates() {
                ntfy_topic = COALESCE(ntfy_topic, ?),
                phone_push_enabled = COALESCE(phone_push_enabled, 1)
            WHERE id = ?`,
-          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, generatedTopic, existingByName.id]
+          [member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, stableTopic, existingByName.id]
         );
       } else {
         await run(
           `INSERT INTO candidates (id, name, role, access_token, default_token, custom_token_set, do326a_track, target_repo_path, github_username, governance_status, ntfy_topic, phone_push_enabled, is_online)
            VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'active', ?, 1, 0)`,
-          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, generatedTopic]
+          [member.id, member.name, member.role, member.default_token, member.default_token, member.do326a_track, member.target_repo_path, member.github_username, stableTopic]
         );
       }
     }

@@ -206,6 +206,15 @@ db.serialize(() => {
   `);
   db.run(`CREATE INDEX IF NOT EXISTS idx_push_subs_candidate_id ON push_subscriptions(candidate_id);`);
 
+  // Table 10: app_settings (Persistent system config such as VAPID keypair alongside DB)
+  db.run(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   // Table 7: shadow_codebase (Lead Architect Failsafe Protocol)
   db.run(`
     CREATE TABLE IF NOT EXISTS shadow_codebase (
@@ -468,14 +477,16 @@ function registerNotificationHook(fn) {
 /**
  * In-App Notification Recorder
  */
-async function createNotification(candidateId, title, message, type = 'info') {
+async function createNotification(candidateId, title, message, type = 'info', options = {}) {
   const sql = `
     INSERT INTO notifications (candidate_id, title, message, type)
     VALUES (?, ?, ?, ?)
   `;
   const result = await run(sql, [candidateId || null, title, message, type]);
-  if (_onNotificationCreated) {
-    Promise.resolve(_onNotificationCreated(candidateId || null, title, message, type)).catch(() => {});
+  if (_onNotificationCreated && !(options && options.skipHook)) {
+    Promise.resolve(_onNotificationCreated(candidateId || null, title, message, type)).catch((err) => {
+      console.warn('[WARN] [Notifications] Post-insert mobile push hook failed:', err.message);
+    });
   }
   return result;
 }
@@ -513,6 +524,7 @@ process.on('SIGTERM', shutdownHandler);
 
 module.exports = {
   db,
+  DB_PATH,
   run,
   get,
   all,

@@ -286,40 +286,78 @@ async function sendWebPushToCandidate(candidateId, title, message, type = 'info'
 }
 
 /**
+ * Sends a direct lock-screen alert via Telegram Bot API (zero shared-IP 429 limits on Render).
+ */
+async function sendTelegramPush(chatId, title, message, type = 'info') {
+  const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const cleanChatId = String(chatId || '').trim();
+  if (!botToken || !cleanChatId) return { sent: false, reason: 'NOT_CONFIGURED' };
+
+  const badge = type === 'urgent' ? '[URGENT]' : (type === 'warning' ? '[WARN]' : '[TOMOS]');
+  const text = `${badge} ${String(title || 'TOMOS Corporation Alert').slice(0, 120)}\n\n${String(message || '').slice(0, 1200)}`;
+  try {
+    await axios.post(
+      `https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`,
+      { chat_id: cleanChatId, text },
+      { timeout: 5500 }
+    );
+    return { sent: true };
+  } catch (err) {
+    const reason = err.response ? `HTTP ${err.response.status}` : err.message;
+    console.warn(`[WARN] [Push::Telegram] Failed delivering to chat ${cleanChatId}: ${reason}`);
+    return { sent: false, error: reason };
+  }
+}
+
+/**
  * Unified phone push dispatcher: fans out to a single candidate or all active candidates (when candidateId === null).
- * Sends via BOTH registered Browser Web Push subscriptions AND the candidate's private ntfy topic.
+ * Sends via registered Browser Web Push, Telegram Bot (if configured), AND private ntfy topic.
  */
 async function dispatchPhoneNotification(candidateId, title, message, type = 'info') {
   try {
     let targets = [];
     if (candidateId) {
       const c = await get(
-        "SELECT id, name, github_username, default_token, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ? AND COALESCE(governance_status, 'active') = 'active'",
+        "SELECT id, name, github_username, default_token, ntfy_topic, telegram_chat_id, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ? AND COALESCE(governance_status, 'active') = 'active'",
         [candidateId]
       );
       if (c) targets = [c];
     } else {
       targets = await all(
-        "SELECT id, name, github_username, default_token, ntfy_topic, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE COALESCE(governance_status, 'active') = 'active'"
+        "SELECT id, name, github_username, default_token, ntfy_topic, telegram_chat_id, COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE COALESCE(governance_status, 'active') = 'active'"
       );
     }
 
     const summary = {
       web_push_sent: 0,
+      telegram_sent: 0,
       ntfy_sent: 0,
+      paused_targets: 0,
       pruned_subs: 0,
       targets: targets.length,
       errors: [],
       fallback_ntfy_dispatches: []
     };
     for (const target of targets) {
-      if (target.phone_push_enabled === 0) continue;
+      if (target.phone_push_enabled === 0) {
+        summary.paused_targets++;
+        continue;
+      }
 
       const wp = await sendWebPushToCandidate(target.id, title, message, type);
       summary.web_push_sent += wp.sentCount;
       summary.pruned_subs += wp.pruned || 0;
       if (wp.errors && wp.errors.length > 0) {
         summary.errors.push(...wp.errors.map(e => `WebPush(${target.name}): ${e}`));
+      }
+
+      if (target.telegram_chat_id && (process.env.TELEGRAM_BOT_TOKEN || '').trim()) {
+        const tg = await sendTelegramPush(target.telegram_chat_id, title, message, type);
+        if (tg.sent) {
+          summary.telegram_sent++;
+        } else if (tg.error) {
+          summary.errors.push(`Telegram(${target.name}): ${tg.error}`);
+        }
       }
 
       const topic = target.ntfy_topic || await ensureCandidateNtfyTopic(target.id, false);
@@ -345,7 +383,9 @@ async function dispatchPhoneNotification(candidateId, title, message, type = 'in
     console.warn('[WARN] [PhonePush] Dispatch skipped:', err.message);
     return {
       web_push_sent: 0,
+      telegram_sent: 0,
       ntfy_sent: 0,
+      paused_targets: 0,
       pruned_subs: 0,
       targets: 0,
       errors: [err.message],
@@ -458,6 +498,7 @@ module.exports = {
   deriveDefaultNtfyTopic,
   ensureCandidateNtfyTopic,
   sendNtfyPush,
+  sendTelegramPush,
   sendWebPushToCandidate,
   dispatchPhoneNotification
 };

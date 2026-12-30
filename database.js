@@ -190,6 +190,7 @@ db.serialize(() => {
   db.run(`ALTER TABLE candidates ADD COLUMN last_login_ip TEXT`, () => {});
   db.run(`ALTER TABLE candidates ADD COLUMN ntfy_topic TEXT`, () => {});
   db.run(`ALTER TABLE candidates ADD COLUMN phone_push_enabled INTEGER DEFAULT 1`, () => {});
+  db.run(`ALTER TABLE candidates ADD COLUMN telegram_chat_id TEXT`, () => {});
 
   // Table 9: push_subscriptions (Browser Web Push VAPID Endpoints per Candidate)
   db.run(`

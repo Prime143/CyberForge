@@ -2944,19 +2944,21 @@ app.post('/api/admin/broadcast', requireAdmin, async (req, res) => {
     const cleanMsg = message.trim();
     const result = await createNotification(targetCandidateId, cleanTitle, cleanMsg, notifType, { skipHook: true });
     const pushSummary = await dispatchPhoneNotification(targetCandidateId, cleanTitle, cleanMsg, notifType);
+    await sendAlert(cleanTitle, cleanMsg, notifType === 'urgent' ? 'danger' : 'info');
 
     await logAudit(targetCandidateId, 'ADMIN_BROADCAST_EMITTED', {
       broadcastId: result.lastID,
       title: cleanTitle,
       type: notifType,
       ntfy_sent: pushSummary.ntfy_sent,
+      telegram_sent: pushSummary.telegram_sent || 0,
       web_push_sent: pushSummary.web_push_sent
     });
 
     res.status(201).json({
       success: true,
       push_summary: pushSummary,
-      message: `Broadcast emitted (ntfy: ${pushSummary.ntfy_sent}/${pushSummary.targets}, Browser Push devices: ${pushSummary.web_push_sent}).`
+      message: `Broadcast saved to workstation (ntfy: ${pushSummary.ntfy_sent}/${pushSummary.targets}, Telegram: ${pushSummary.telegram_sent || 0}, Browser Push: ${pushSummary.web_push_sent}).`
     });
   } catch (err) {
     console.error('[ERROR] [Admin::Broadcast]', err.message);
@@ -3911,7 +3913,7 @@ app.get('/api/push/config', requireCandidate, async (req, res) => {
       [candidate.id]
     );
     const candRow = await get(
-      'SELECT COALESCE(phone_push_enabled, 1) AS phone_push_enabled FROM candidates WHERE id = ?',
+      'SELECT COALESCE(phone_push_enabled, 1) AS phone_push_enabled, telegram_chat_id FROM candidates WHERE id = ?',
       [candidate.id]
     );
 
@@ -3923,6 +3925,8 @@ app.get('/api/push/config', requireCandidate, async (req, res) => {
       ntfy_topic: topic,
       ntfy_subscribe_url: `${ntfyBase}/${topic}`,
       ntfy_app_url: `ntfy://${ntfyBase.replace(/^https?:\/\//i, '')}/${topic}`,
+      telegram_configured: Boolean((process.env.TELEGRAM_BOT_TOKEN || '').trim()),
+      telegram_chat_id: candRow ? (candRow.telegram_chat_id || '') : '',
       phone_push_enabled: candRow ? candRow.phone_push_enabled === 1 : true,
       browser_subscriptions_count: Number(countRow?.cnt || 0)
     });
@@ -4045,8 +4049,35 @@ app.patch('/api/push/preferences', requireCandidate, async (req, res) => {
 });
 
 /**
+ * POST /api/push/telegram (Candidate Auth)
+ * Saves or clears candidate's Telegram Chat ID for direct lock-screen alerts.
+ */
+app.post('/api/push/telegram', requireCandidate, async (req, res) => {
+  try {
+    const candidate = req.candidate;
+    const chatId = req.body && req.body.telegram_chat_id !== undefined
+      ? String(req.body.telegram_chat_id).trim()
+      : '';
+    if (chatId && !/^-?\d{5,20}$/.test(chatId)) {
+      return res.status(400).json({
+        error: 'Validation Error',
+        message: 'Enter a valid numeric Telegram Chat ID (e.g. from @userinfobot).'
+      });
+    }
+    await run('UPDATE candidates SET telegram_chat_id = ? WHERE id = ?', [chatId || null, candidate.id]);
+    res.json({
+      success: true,
+      telegram_chat_id: chatId,
+      message: chatId ? 'Telegram Chat ID saved for instant phone alerts.' : 'Telegram Chat ID cleared.'
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
  * POST /api/admin/candidates/:id/ping-phone (Admin Only)
- * Dispatches an immediate mobile notification (Browser Push + ntfy + in-app) to a candidate.
+ * Dispatches an immediate mobile notification (Browser Push + Telegram + ntfy + in-app) to a candidate.
  */
 app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) => {
   try {
@@ -4063,21 +4094,29 @@ app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) 
     await ensureCandidateNtfyTopic(candidate.id);
     await createNotification(candidate.id, title, message, 'urgent', { skipHook: true });
     const pushResult = await dispatchPhoneNotification(candidate.id, title, message, 'urgent');
+    await sendAlert(`${title} (${candidate.name})`, message, 'danger');
     await logAudit(candidate.id, 'ADMIN_PHONE_PING_SENT', {
       title,
       ntfy_sent: pushResult.ntfy_sent,
+      telegram_sent: pushResult.telegram_sent || 0,
       web_push_sent: pushResult.web_push_sent
     });
 
-    const delivered = pushResult.ntfy_sent > 0 || pushResult.web_push_sent > 0;
-    const detailText = `ntfy: ${pushResult.ntfy_sent > 0 ? 'Sent' : 'Failed/Disabled'}, Browser Push devices: ${pushResult.web_push_sent}`;
+    const delivered = pushResult.ntfy_sent > 0 || pushResult.telegram_sent > 0 || pushResult.web_push_sent > 0;
+    let ntfyLabel = 'Failed';
+    if (pushResult.paused_targets > 0) ntfyLabel = 'Paused by Candidate';
+    else if (pushResult.ntfy_sent > 0) ntfyLabel = 'Sent';
+    else if (pushResult.errors && pushResult.errors.some(e => e.includes('429'))) ntfyLabel = 'Rate-Limited (429)';
+
+    const tgPart = pushResult.telegram_sent > 0 ? `, Telegram: Sent` : '';
+    const detailText = `Workstation Inbox: Saved, ntfy: ${ntfyLabel}${tgPart}, Browser Push devices: ${pushResult.web_push_sent}`;
     const errSuffix = pushResult.errors && pushResult.errors.length ? ` | Errors: ${pushResult.errors.join('; ')}` : '';
 
     res.json({
       success: true,
       delivered,
       push_summary: pushResult,
-      message: `Phone alert dispatched to ${candidate.name} (${detailText}).${errSuffix}`
+      message: `Alert dispatched to ${candidate.name} (${detailText}).${errSuffix}`
     });
   } catch (err) {
     console.error('[ERROR] [Admin::PingPhone]', err.message);
@@ -4087,7 +4126,7 @@ app.post('/api/admin/candidates/:id/ping-phone', requireAdmin, async (req, res) 
 
 /**
  * POST /api/push/test (Candidate Auth)
- * Sends a test alert across Web Push and ntfy so candidate can verify phone reception.
+ * Sends a test alert across Web Push, Telegram, and ntfy so candidate can verify phone reception.
  */
 app.post('/api/push/test', requireCandidate, async (req, res) => {
   try {
@@ -4099,13 +4138,18 @@ app.post('/api/push/test', requireCandidate, async (req, res) => {
       `Live phone notification verified for ${candidate.name}. You will receive alerts when tasks or specs are uploaded.`,
       'info'
     );
-    const delivered = result.web_push_sent > 0 || result.ntfy_sent > 0;
+    const delivered = result.web_push_sent > 0 || result.telegram_sent > 0 || result.ntfy_sent > 0;
+    let ntfyLabel = 'Failed';
+    if (result.paused_targets > 0) ntfyLabel = 'Paused by You';
+    else if (result.ntfy_sent > 0) ntfyLabel = 'Sent';
+    else if (result.errors && result.errors.some(e => e.includes('429'))) ntfyLabel = 'Rate-Limited (429)';
+    const tgPart = result.telegram_sent > 0 ? ', Telegram: Sent' : '';
     const errSuffix = result.errors && result.errors.length ? ` | Errors: ${result.errors.join('; ')}` : '';
     res.json({
       success: true,
       delivered,
       ...result,
-      message: `Test dispatched (Browser Push devices: ${result.web_push_sent}, ntfy channel: ${result.ntfy_sent > 0 ? 'Sent' : 'Failed/Paused'}).${errSuffix}`
+      message: `Test result — Browser Push devices: ${result.web_push_sent}${tgPart}, ntfy channel: ${ntfyLabel}.${errSuffix}`
     });
   } catch (err) {
     console.error('[ERROR] [Push::Test]', err.message);

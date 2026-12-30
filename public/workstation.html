@@ -729,22 +729,7 @@
         </div>
       </div>
       
-      <!-- Phone Lock-Screen Push Banner (Shown until Browser Push is enabled on this device) -->
-      <div id="phonePushPromptBanner" style="display:none; background:rgba(52, 211, 153, 0.08); border:1px solid var(--status-green); border-left:4px solid var(--status-green); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
-        <div>
-          <div style="font-weight:700; font-size:12px; color:var(--status-green);">
-            Enable Direct Phone Lock-Screen Notifications (Recommended)
-          </div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
-            Tap Enable for instant Android/Desktop lock-screen alerts without third-party rate limits (iPhone Safari: tap Share &rarr; Add to Home Screen first).
-          </div>
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="subscribeBrowserPushFromBanner()">
-          Enable Phone Alerts
-        </button>
-      </div>
-
-      <!-- Custom Token Prompt Banner (Displayed only if custom_token_set === 0) -->
+      <!-- Custom Token Prompt Banner (Hidden — single assigned credential mode) -->
       <div id="customTokenPromptBanner" style="display:none; background:rgba(245, 158, 11, 0.08); border:1px solid var(--status-amber); border-left:4px solid var(--status-amber); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
         <div>
           <div style="font-weight:700; font-size:12px; color:#fbbf24;">
@@ -1378,9 +1363,23 @@
         <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; justify-content:space-between;">
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             <a id="ntfyOpenAppLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="text-decoration:none;">Open Topic Link</a>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="rotateNtfyTopic()">Rotate Topic</button>
           </div>
-          <span style="font-size:10px; color:var(--text-muted);">Only task alerts are sent — never credentials.</span>
+          <span style="font-size:10px; color:var(--text-muted);">Fixed channel per engineer — never changes automatically.</span>
+        </div>
+      </div>
+
+      <!-- Option C: Telegram Direct Alert (Zero Rate Limit) -->
+      <div id="telegramPushSection" style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem; margin-bottom:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+          <strong style="font-size:12px; color:var(--text-primary);">Option 3: Telegram Bot Alert (Zero Rate-Limits)</strong>
+          <span id="telegramStatusBadge" class="badge badge-medium" style="font-size:10px;">Optional</span>
+        </div>
+        <p style="font-size:11px; color:var(--text-secondary); line-height:1.45; margin-bottom:0.55rem;">
+          Message <strong>@userinfobot</strong> on Telegram to get your Chat ID, message your Lead's bot once (<code>/start</code>), and save your Chat ID here.
+        </p>
+        <div style="display:flex; gap:0.45rem; align-items:center;">
+          <input type="text" id="telegramChatIdInput" class="form-input form-input-mono" placeholder="Numeric Telegram Chat ID (e.g. 123456789)" style="flex:1; font-size:11px;" />
+          <button type="button" class="btn btn-secondary btn-sm" onclick="saveTelegramChatId()">Save</button>
         </div>
       </div>
 
@@ -1884,13 +1883,24 @@
 
         const headerBtn = document.getElementById('btnPhoneAlerts');
         if (headerBtn) {
-          headerBtn.innerHTML = subCount > 0
+          headerBtn.innerHTML = subCount > 0 || cachedPushConfig.telegram_chat_id
             ? 'Phone Alerts <span style="color:var(--status-green); margin-left:3px;">●</span>'
             : 'Phone Alerts';
         }
-        const promptBanner = document.getElementById('phonePushPromptBanner');
-        if (promptBanner) {
-          promptBanner.style.display = subCount > 0 ? 'none' : 'flex';
+        const tgInput = document.getElementById('telegramChatIdInput');
+        if (tgInput) tgInput.value = cachedPushConfig.telegram_chat_id || '';
+        const tgBadge = document.getElementById('telegramStatusBadge');
+        if (tgBadge) {
+          if (!cachedPushConfig.telegram_configured) {
+            tgBadge.innerText = 'Bot Token Needed in Server';
+            tgBadge.className = 'badge badge-idle';
+          } else if (cachedPushConfig.telegram_chat_id) {
+            tgBadge.innerText = 'Linked';
+            tgBadge.className = 'badge badge-online';
+          } else {
+            tgBadge.innerText = 'Ready';
+            tgBadge.className = 'badge badge-medium';
+          }
         }
 
         const masterEl = document.getElementById('phonePushMasterStatus');
@@ -2003,9 +2013,24 @@
       }
     }
 
-    async function subscribeBrowserPushFromBanner() {
-      openPhonePushModal();
-      await subscribeBrowserPush();
+    async function saveTelegramChatId() {
+      const val = (document.getElementById('telegramChatIdInput')?.value || '').trim();
+      try {
+        const res = await fetch('/api/push/telegram', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${TOKEN}`
+          },
+          body: JSON.stringify({ telegram_chat_id: val })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Save failed');
+        await loadPhonePushConfig();
+        alert(data.message);
+      } catch (err) {
+        alert('Telegram Chat ID error: ' + err.message);
+      }
     }
 
     async function sendTestPhonePush() {

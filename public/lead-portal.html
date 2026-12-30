@@ -3134,9 +3134,9 @@
         });
         const relay = await relayNtfyFallbacks(res.push_summary);
         if (relay.succeeded > 0) {
-          alert(`Phone alert delivered to ${candName} via direct ntfy relay (Browser Push: ${res.push_summary?.web_push_sent || 0} devices).`);
+          alert(`Phone alert delivered to ${candName} via ntfy relay (Browser Push: ${res.push_summary?.web_push_sent || 0} devices).`);
         } else if (relay.errors.length > 0) {
-          alert(`${res.message}\nRelay status: ${relay.errors.join('; ')}`);
+          alert(`${res.message}\n\nNote: Both Render (HTTP 429) and your browser ("${relay.errors.join('; ')}") could not reach ntfy.sh (extension/ISP/429 block). Alerts are saved in the candidate's Workstation Inbox; use Browser Push or Telegram/Discord for instant phone popups.`);
         } else {
           alert(res.message);
         }

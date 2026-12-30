@@ -3086,44 +3086,6 @@
       }).catch(() => prompt(`Copy ntfy topic for ${name}:`, topic));
     }
 
-    async function relayNtfyFallbacks(pushSummary) {
-      const list = pushSummary && Array.isArray(pushSummary.fallback_ntfy_dispatches)
-        ? pushSummary.fallback_ntfy_dispatches
-        : [];
-      if (list.length === 0) return { attempted: 0, succeeded: 0, errors: [] };
-
-      let succeeded = 0;
-      const errors = [];
-      for (const item of list) {
-        try {
-          // Simple text/plain JSON POST avoids CORS preflight issues on mobile & desktop browsers
-          const jsonPayload = {
-            topic: item.topic,
-            title: item.title || 'TOMOS Corporation Alert',
-            message: item.body || '',
-            priority: Number(item.priority) || 3,
-            tags: Array.isArray(item.tags) ? item.tags : [item.tags || 'bell']
-          };
-          if (item.click) jsonPayload.click = item.click;
-
-          const baseEndpoint = String(item.url || 'https://ntfy.sh').replace(/\/+$/, '');
-          const resp = await fetch(baseEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(jsonPayload)
-          });
-          if (resp.ok) {
-            succeeded++;
-          } else {
-            errors.push(`${item.candidate_name || item.topic}: HTTP ${resp.status}`);
-          }
-        } catch (err) {
-          errors.push(`${item.candidate_name || item.topic}: ${err.message}`);
-        }
-      }
-      return { attempted: list.length, succeeded, errors };
-    }
-
     async function pingCandidatePhone(candId, candName) {
       const msg = prompt(`Send an instant phone & workstation alert to ${candName}:`, 'Check your TOMOS Engineering Workstation for updated tasks and deadlines.');
       if (msg === null) return;
@@ -3132,14 +3094,7 @@
           method: 'POST',
           body: JSON.stringify({ title: 'Lead Architect Alert', message: msg.trim() || undefined })
         });
-        const relay = await relayNtfyFallbacks(res.push_summary);
-        if (relay.succeeded > 0) {
-          alert(`Phone alert delivered to ${candName} via ntfy relay (Browser Push: ${res.push_summary?.web_push_sent || 0} devices).`);
-        } else if (relay.errors.length > 0) {
-          alert(`${res.message}\n\nNote: Both Render (HTTP 429) and your browser ("${relay.errors.join('; ')}") could not reach ntfy.sh (extension/ISP/429 block). Alerts are saved in the candidate's Workstation Inbox; use Browser Push or Telegram/Discord for instant phone popups.`);
-        } else {
-          alert(res.message);
-        }
+        alert(res.message);
       } catch (err) {
         alert('Phone ping failed: ' + err.message);
       }
@@ -3635,7 +3590,7 @@
         }
 
         if (submitBtn) submitBtn.innerText = 'Assigning Deliverable...';
-        const taskRes = await apiFetch('/api/tasks', {
+        await apiFetch('/api/tasks', {
           method: 'POST',
           body: JSON.stringify({
             title,
@@ -3649,7 +3604,6 @@
             file_size
           })
         });
-        const relay = await relayNtfyFallbacks(taskRes.push_summary);
 
         closeCreateTaskModal();
         document.getElementById('taskTitle').value = '';
@@ -3659,9 +3613,7 @@
         clearTaskFile();
         loadTasks();
         loadCandidates();
-        alert(relay.succeeded > 0
-          ? 'Engineering deliverable assigned & phone notification delivered via direct ntfy relay.'
-          : 'Engineering deliverable assigned successfully.');
+        alert('Engineering deliverable assigned successfully.');
       } catch (err) {
         alert('Failed to assign task: ' + err.message);
       } finally {
@@ -4064,14 +4016,9 @@
           method: 'POST',
           body: JSON.stringify({ title, message, type, candidate_id })
         });
-        const relay = await relayNtfyFallbacks(res.push_summary);
         document.getElementById('bcastTitle').value = '';
         document.getElementById('bcastMessage').value = '';
-        if (relay.succeeded > 0) {
-          alert(`Broadcast delivered via direct ntfy relay (${relay.succeeded} target${relay.succeeded === 1 ? '' : 's'}) + Browser Push (${res.push_summary?.web_push_sent || 0} devices).`);
-        } else {
-          alert(res.message || 'Broadcast dispatched to active workstations.');
-        }
+        alert(res.message || 'Broadcast dispatched to active workstations.');
       } catch (err) { alert(err.message); }
     }
 

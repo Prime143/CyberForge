@@ -1368,21 +1368,6 @@
         </div>
       </div>
 
-      <!-- Option C: Telegram Direct Alert (Zero Rate Limit) -->
-      <div id="telegramPushSection" style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.9rem; margin-bottom:1rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-          <strong style="font-size:12px; color:var(--text-primary);">Option 3: Telegram Bot Alert (Zero Rate-Limits)</strong>
-          <span id="telegramStatusBadge" class="badge badge-medium" style="font-size:10px;">Optional</span>
-        </div>
-        <p style="font-size:11px; color:var(--text-secondary); line-height:1.45; margin-bottom:0.55rem;">
-          Message <strong>@userinfobot</strong> on Telegram to get your Chat ID, message your Lead's bot once (<code>/start</code>), and save your Chat ID here.
-        </p>
-        <div style="display:flex; gap:0.45rem; align-items:center;">
-          <input type="text" id="telegramChatIdInput" class="form-input form-input-mono" placeholder="Numeric Telegram Chat ID (e.g. 123456789)" style="flex:1; font-size:11px;" />
-          <button type="button" class="btn btn-secondary btn-sm" onclick="saveTelegramChatId()">Save</button>
-        </div>
-      </div>
-
       <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
         <button type="button" id="btnTestPhonePush" class="btn btn-primary" onclick="sendTestPhonePush()">Send Test Notification to My Phone</button>
         <button type="button" class="btn btn-secondary" onclick="closePhonePushModal()">Close</button>
@@ -1883,24 +1868,9 @@
 
         const headerBtn = document.getElementById('btnPhoneAlerts');
         if (headerBtn) {
-          headerBtn.innerHTML = subCount > 0 || cachedPushConfig.telegram_chat_id
+          headerBtn.innerHTML = subCount > 0
             ? 'Phone Alerts <span style="color:var(--status-green); margin-left:3px;">●</span>'
             : 'Phone Alerts';
-        }
-        const tgInput = document.getElementById('telegramChatIdInput');
-        if (tgInput) tgInput.value = cachedPushConfig.telegram_chat_id || '';
-        const tgBadge = document.getElementById('telegramStatusBadge');
-        if (tgBadge) {
-          if (!cachedPushConfig.telegram_configured) {
-            tgBadge.innerText = 'Bot Token Needed in Server';
-            tgBadge.className = 'badge badge-idle';
-          } else if (cachedPushConfig.telegram_chat_id) {
-            tgBadge.innerText = 'Linked';
-            tgBadge.className = 'badge badge-online';
-          } else {
-            tgBadge.innerText = 'Ready';
-            tgBadge.className = 'badge badge-medium';
-          }
         }
 
         const masterEl = document.getElementById('phonePushMasterStatus');
@@ -2013,26 +1983,6 @@
       }
     }
 
-    async function saveTelegramChatId() {
-      const val = (document.getElementById('telegramChatIdInput')?.value || '').trim();
-      try {
-        const res = await fetch('/api/push/telegram', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${TOKEN}`
-          },
-          body: JSON.stringify({ telegram_chat_id: val })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Save failed');
-        await loadPhonePushConfig();
-        alert(data.message);
-      } catch (err) {
-        alert('Telegram Chat ID error: ' + err.message);
-      }
-    }
-
     async function sendTestPhonePush() {
       const btn = document.getElementById('btnTestPhonePush');
       const box = document.getElementById('phonePushTestResult');
@@ -2046,51 +1996,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Test failed');
 
-        let delivered = Boolean(data.delivered);
-        let displayMsg = data.message || 'Test notification dispatched!';
-        const fallbacks = Array.isArray(data.fallback_ntfy_dispatches) ? data.fallback_ntfy_dispatches : [];
-        if (fallbacks.length > 0) {
-          for (const item of fallbacks) {
-            try {
-              const jsonPayload = {
-                topic: item.topic,
-                title: item.title || 'TOMOS Phone Alert Test',
-                message: item.body || '',
-                priority: Number(item.priority) || 3,
-                tags: Array.isArray(item.tags) ? item.tags : [item.tags || 'bell']
-              };
-              if (item.click) jsonPayload.click = item.click;
-              const nfRes = await fetch(String(item.url || 'https://ntfy.sh').replace(/\/+$/, ''), {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify(jsonPayload)
-              });
-              if (nfRes.ok) {
-                delivered = true;
-                displayMsg = `Phone notification delivered via ntfy (Browser Push devices: ${data.web_push_sent || 0}, ntfy channel: Sent).`;
-              } else {
-                displayMsg = `${displayMsg} (Relay HTTP ${nfRes.status})`;
-              }
-            } catch (relayErr) {
-              displayMsg = `${displayMsg} (Relay error: ${relayErr.message})`;
-            }
-          }
-        }
-        if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
-          try {
-            const reg = await navigator.serviceWorker.getRegistration('/sw.js');
-            if (reg) {
-              await reg.showNotification('TOMOS Phone Alert Test', {
-                body: 'Live workstation notifications are active on this device.',
-                tag: 'tomos-local-test'
-              });
-            }
-          } catch (_) {}
-        }
-
         box.style.display = 'block';
-        box.style.color = delivered ? 'var(--status-green)' : 'var(--status-amber)';
-        box.innerText = displayMsg;
+        box.style.color = data.delivered ? 'var(--status-green)' : 'var(--status-amber)';
+        box.innerText = data.message || 'Test notification dispatched!';
         await loadPhonePushConfig();
       } catch (err) {
         box.style.display = 'block';

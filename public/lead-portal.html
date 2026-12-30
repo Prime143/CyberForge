@@ -3086,6 +3086,32 @@
       }).catch(() => prompt(`Copy ntfy topic for ${name}:`, topic));
     }
 
+    async function relayNtfyFallbacks(pushSummary) {
+      const list = pushSummary && Array.isArray(pushSummary.fallback_ntfy_dispatches)
+        ? pushSummary.fallback_ntfy_dispatches
+        : [];
+      if (list.length === 0) return { attempted: 0, succeeded: 0 };
+
+      let succeeded = 0;
+      for (const item of list) {
+        try {
+          const headers = {
+            'Title': item.title || 'TOMOS Corporation Alert',
+            'Priority': item.priority || '3',
+            'Tags': item.tags || 'bell'
+          };
+          if (item.click) headers['Click'] = item.click;
+          const resp = await fetch(item.url, {
+            method: 'POST',
+            headers,
+            body: item.body || ''
+          });
+          if (resp.ok) succeeded++;
+        } catch (_) {}
+      }
+      return { attempted: list.length, succeeded };
+    }
+
     async function pingCandidatePhone(candId, candName) {
       const msg = prompt(`Send an instant phone & workstation alert to ${candName}:`, 'Check your TOMOS Engineering Workstation for updated tasks and deadlines.');
       if (msg === null) return;
@@ -3094,7 +3120,12 @@
           method: 'POST',
           body: JSON.stringify({ title: 'Lead Architect Alert', message: msg.trim() || undefined })
         });
-        alert(res.message);
+        const relay = await relayNtfyFallbacks(res.push_summary);
+        if (relay.succeeded > 0) {
+          alert(`Phone alert delivered to ${candName} via direct ntfy relay (Render shared IP hit rate limit, automatically relayed from your browser).`);
+        } else {
+          alert(res.message);
+        }
       } catch (err) {
         alert('Phone ping failed: ' + err.message);
       }
@@ -3590,7 +3621,7 @@
         }
 
         if (submitBtn) submitBtn.innerText = 'Assigning Deliverable...';
-        await apiFetch('/api/tasks', {
+        const taskRes = await apiFetch('/api/tasks', {
           method: 'POST',
           body: JSON.stringify({
             title,
@@ -3604,6 +3635,7 @@
             file_size
           })
         });
+        const relay = await relayNtfyFallbacks(taskRes.push_summary);
 
         closeCreateTaskModal();
         document.getElementById('taskTitle').value = '';
@@ -3613,7 +3645,9 @@
         clearTaskFile();
         loadTasks();
         loadCandidates();
-        alert('Engineering deliverable assigned successfully.');
+        alert(relay.succeeded > 0
+          ? 'Engineering deliverable assigned & phone notification delivered via direct ntfy relay.'
+          : 'Engineering deliverable assigned successfully.');
       } catch (err) {
         alert('Failed to assign task: ' + err.message);
       } finally {
@@ -4016,9 +4050,14 @@
           method: 'POST',
           body: JSON.stringify({ title, message, type, candidate_id })
         });
+        const relay = await relayNtfyFallbacks(res.push_summary);
         document.getElementById('bcastTitle').value = '';
         document.getElementById('bcastMessage').value = '';
-        alert(res.message || 'Broadcast dispatched to active workstations.');
+        if (relay.succeeded > 0) {
+          alert(`Broadcast delivered via direct ntfy relay (${relay.succeeded} target${relay.succeeded === 1 ? '' : 's'}) + Browser Push (${res.push_summary?.web_push_sent || 0} devices).`);
+        } else {
+          alert(res.message || 'Broadcast dispatched to active workstations.');
+        }
       } catch (err) { alert(err.message); }
     }
 

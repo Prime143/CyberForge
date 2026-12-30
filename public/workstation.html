@@ -729,6 +729,21 @@
         </div>
       </div>
       
+      <!-- Phone Lock-Screen Push Banner (Shown until Browser Push is enabled on this device) -->
+      <div id="phonePushPromptBanner" style="display:none; background:rgba(52, 211, 153, 0.08); border:1px solid var(--status-green); border-left:4px solid var(--status-green); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:700; font-size:12px; color:var(--status-green);">
+            Enable Direct Phone Lock-Screen Notifications (Recommended)
+          </div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
+            Tap Enable for instant Android/Desktop lock-screen alerts without third-party rate limits (iPhone Safari: tap Share &rarr; Add to Home Screen first).
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="subscribeBrowserPushFromBanner()">
+          Enable Phone Alerts
+        </button>
+      </div>
+
       <!-- Custom Token Prompt Banner (Displayed only if custom_token_set === 0) -->
       <div id="customTokenPromptBanner" style="display:none; background:rgba(245, 158, 11, 0.08); border:1px solid var(--status-amber); border-left:4px solid var(--status-amber); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
         <div>
@@ -1881,6 +1896,10 @@
             ? 'Phone Alerts <span style="color:var(--status-green); margin-left:3px;">●</span>'
             : 'Phone Alerts';
         }
+        const promptBanner = document.getElementById('phonePushPromptBanner');
+        if (promptBanner) {
+          promptBanner.style.display = subCount > 0 ? 'none' : 'flex';
+        }
 
         const masterEl = document.getElementById('phonePushMasterStatus');
         const toggleBtn = document.getElementById('btnTogglePhonePush');
@@ -1997,6 +2016,11 @@
       }
     }
 
+    async function subscribeBrowserPushFromBanner() {
+      openPhonePushModal();
+      await subscribeBrowserPush();
+    }
+
     async function sendTestPhonePush() {
       const btn = document.getElementById('btnTestPhonePush');
       const box = document.getElementById('phonePushTestResult');
@@ -2009,9 +2033,31 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Test failed');
+
+        let delivered = Boolean(data.delivered);
+        let displayMsg = data.message || 'Test notification dispatched!';
+        const fallbacks = Array.isArray(data.fallback_ntfy_dispatches) ? data.fallback_ntfy_dispatches : [];
+        if (fallbacks.length > 0) {
+          for (const item of fallbacks) {
+            try {
+              const hdrs = {
+                'Title': item.title || 'TOMOS Phone Alert Test',
+                'Priority': item.priority || '3',
+                'Tags': item.tags || 'bell'
+              };
+              if (item.click) hdrs['Click'] = item.click;
+              const nfRes = await fetch(item.url, { method: 'POST', headers: hdrs, body: item.body || '' });
+              if (nfRes.ok) {
+                delivered = true;
+                displayMsg = `Phone notification delivered via direct ntfy relay (Browser Push devices: ${data.web_push_sent || 0}, ntfy channel: Sent).`;
+              }
+            } catch (_) {}
+          }
+        }
+
         box.style.display = 'block';
-        box.style.color = data.delivered ? 'var(--status-green)' : 'var(--status-amber)';
-        box.innerText = data.message || 'Test notification dispatched!';
+        box.style.color = delivered ? 'var(--status-green)' : 'var(--status-amber)';
+        box.innerText = displayMsg;
         await loadPhonePushConfig();
       } catch (err) {
         box.style.display = 'block';

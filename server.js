@@ -1352,6 +1352,7 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
     });
 
     // In-app + Mobile Push notification for candidate
+    let pushSummary = null;
     if (assigned_to) {
       const attachmentNote = file_name ? ` (Spec uploaded: ${file_name})` : '';
       const taskTitle = 'New Governance Task Assigned';
@@ -1359,7 +1360,7 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
       const taskNotifType = taskPriority === 'critical' ? 'urgent' : 'info';
       await createNotification(assigned_to, taskTitle, taskMsg, taskNotifType, { skipHook: true });
       await ensureCandidateNtfyTopic(assigned_to);
-      await dispatchPhoneNotification(assigned_to, taskTitle, taskMsg, taskNotifType);
+      pushSummary = await dispatchPhoneNotification(assigned_to, taskTitle, taskMsg, taskNotifType);
     }
 
     // Alert lead channel via Discord (if enabled)
@@ -1379,7 +1380,8 @@ app.post('/api/tasks', requireAdmin, async (req, res) => {
     const createdTask = await get('SELECT * FROM tasks WHERE id = ?', [result.lastID]);
     res.status(201).json({
       message: 'Task assigned successfully.',
-      task: createdTask
+      task: createdTask,
+      push_summary: pushSummary
     });
   } catch (err) {
     console.error('[ERROR] [Tasks::Create]', err.message);

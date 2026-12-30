@@ -172,7 +172,8 @@ function toAsciiHeaderValue(value, fallback, maxLen) {
 
 /**
  * Sends a native mobile push via ntfy (works on iOS and Android without accounts).
- * Only sends title, body, priority, and safe click link — never credentials.
+ * Supports NTFY_TOKEN Bearer auth, respects brief 429 Retry-After, and returns
+ * a browser-relayable descriptor on 429 so clean client IPs can complete delivery.
  */
 async function sendNtfyPush(topic, title, message, type = 'info') {
   if (!topic) return { sent: false, reason: 'NO_TOPIC' };
@@ -180,27 +181,67 @@ async function sendNtfyPush(topic, title, message, type = 'info') {
   const priorityMap = { urgent: '5', warning: '4', success: '3', info: '3' };
   const tagMap = { urgent: 'rotating_light', warning: 'warning', success: 'white_check_mark', info: 'bell' };
 
+  const cleanTitle = toAsciiHeaderValue(title, 'TOMOS Corporation Alert', 120);
+  const cleanBody = String(message || '').slice(0, 1000);
+  const priority = priorityMap[type] || '3';
+  const tags = tagMap[type] || 'bell';
+
   const headers = {
-    'Title': toAsciiHeaderValue(title, 'TOMOS Corporation Alert', 120),
-    'Priority': priorityMap[type] || '3',
-    'Tags': tagMap[type] || 'bell'
+    'Title': cleanTitle,
+    'Priority': priority,
+    'Tags': tags
   };
 
-  const publicBase = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
-  if (publicBase && /^https?:\/\//i.test(publicBase)) {
-    headers['Click'] = `${publicBase}/workstation`;
+  const ntfyToken = (process.env.NTFY_TOKEN || process.env.NTFY_ACCESS_TOKEN || '').trim();
+  if (ntfyToken) {
+    headers['Authorization'] = `Bearer ${ntfyToken}`;
   }
 
+  const publicBase = (process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+  let clickUrl = '';
+  if (publicBase && /^https?:\/\//i.test(publicBase)) {
+    clickUrl = `${publicBase}/workstation`;
+    headers['Click'] = clickUrl;
+  }
+
+  const endpointUrl = `${baseUrl}/${encodeURIComponent(topic)}`;
+  const attemptPost = () => axios.post(endpointUrl, cleanBody, { headers, timeout: 5500 });
+
   try {
-    await axios.post(`${baseUrl}/${encodeURIComponent(topic)}`, String(message || '').slice(0, 1000), {
-      headers,
-      timeout: 5500
-    });
+    await attemptPost();
     return { sent: true };
   } catch (err) {
-    const reason = err.response ? `HTTP ${err.response.status}` : err.message;
+    let statusCode = err.response ? err.response.status : 0;
+    if (statusCode === 429) {
+      const retryAfterSec = Number(err.response?.headers?.['retry-after'] || 0);
+      if (retryAfterSec > 0 && retryAfterSec <= 2) {
+        await new Promise((r) => setTimeout(r, retryAfterSec * 1000 + 150));
+        try {
+          await attemptPost();
+          return { sent: true };
+        } catch (retryErr) {
+          statusCode = retryErr.response ? retryErr.response.status : statusCode;
+        }
+      }
+    }
+
+    const reason = statusCode ? `HTTP ${statusCode}` : err.message;
     console.warn(`[WARN] [Push::ntfy] Failed delivering to topic ${topic}: ${reason}`);
-    return { sent: false, error: reason };
+    return {
+      sent: false,
+      statusCode,
+      rateLimited: statusCode === 429,
+      error: reason,
+      fallbackPayload: {
+        url: endpointUrl,
+        topic,
+        title: cleanTitle,
+        body: cleanBody,
+        priority,
+        tags,
+        click: clickUrl || undefined
+      }
+    };
   }
 }
 
@@ -268,7 +309,14 @@ async function dispatchPhoneNotification(candidateId, title, message, type = 'in
       );
     }
 
-    const summary = { web_push_sent: 0, ntfy_sent: 0, pruned_subs: 0, targets: targets.length, errors: [] };
+    const summary = {
+      web_push_sent: 0,
+      ntfy_sent: 0,
+      pruned_subs: 0,
+      targets: targets.length,
+      errors: [],
+      fallback_ntfy_dispatches: []
+    };
     for (const target of targets) {
       if (target.phone_push_enabled === 0) continue;
 
@@ -284,15 +332,30 @@ async function dispatchPhoneNotification(candidateId, title, message, type = 'in
         const nf = await sendNtfyPush(topic, title, message, type);
         if (nf.sent) {
           summary.ntfy_sent++;
-        } else if (nf.error) {
-          summary.errors.push(`ntfy(${target.name}): ${nf.error}`);
+        } else {
+          if (nf.error) {
+            summary.errors.push(`ntfy(${target.name}): ${nf.error}`);
+          }
+          if (nf.fallbackPayload) {
+            summary.fallback_ntfy_dispatches.push({
+              candidate_name: target.name,
+              ...nf.fallbackPayload
+            });
+          }
         }
       }
     }
     return summary;
   } catch (err) {
     console.warn('[WARN] [PhonePush] Dispatch skipped:', err.message);
-    return { web_push_sent: 0, ntfy_sent: 0, pruned_subs: 0, targets: 0, errors: [err.message] };
+    return {
+      web_push_sent: 0,
+      ntfy_sent: 0,
+      pruned_subs: 0,
+      targets: 0,
+      errors: [err.message],
+      fallback_ntfy_dispatches: []
+    };
   }
 }
 

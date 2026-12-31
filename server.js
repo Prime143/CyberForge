@@ -17,7 +17,7 @@ const fs = require('fs');
 const os = require('os');
 require('dotenv').config();
 
-const { db, IS_TURSO, run, get, all, logAudit, createNotification } = require('./database');
+const { getDbStatus, syncBackupDatabase, registerFailoverHook, run, get, all, logAudit, createNotification } = require('./database');
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
 const { createPublicDocumentsRouter } = require('./routes/documents');
@@ -298,6 +298,7 @@ app.get('/api/health', async (req, res) => {
       status: 'UP',
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
+      database: getDbStatus(),
       governance: {
         online_candidates: activeCandidates ? activeCandidates.online_count : 0,
         open_tasks: openTasks ? openTasks.open_count : 0
@@ -2383,10 +2384,11 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
 app.get('/api/admin/backup', requireAdmin, async (req, res) => {
   try {
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    if (IS_TURSO) {
+    const dbState = getDbStatus();
+    if (dbState.isLibsql) {
       const snapshot = {
         exported_at: new Date().toISOString(),
-        backend: 'turso-libsql',
+        backend: dbState.activeBackend,
         candidates: await all('SELECT id, name, role, governance_status, do326a_track, target_repo_path, github_username, custom_token_set, is_online, created_at FROM candidates'),
         tasks: await all('SELECT * FROM tasks'),
         activity_logs: await all('SELECT * FROM activity_logs'),
@@ -2427,6 +2429,19 @@ app.get('/api/admin/backup', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error('[ERROR] [Admin::Backup]', err.message);
     res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/sync-backup (Admin Only)
+ * Mirrors active Primary Turso data atomically to Backup Turso database.
+ */
+app.post('/api/admin/sync-backup', requireAdmin, async (req, res) => {
+  try {
+    const syncRes = await syncBackupDatabase();
+    res.json({ success: Boolean(syncRes.synced), ...syncRes, status: getDbStatus() });
+  } catch (err) {
+    res.status(500).json({ error: 'Backup Sync Error', message: err.message });
   }
 });
 
@@ -4010,8 +4025,24 @@ const server = app.listen(PORT, async () => {
     console.warn('[WARN] [Security] GITHUB_WEBHOOK_SECRET is unset in production; GitHub webhook HMAC signature verification is disabled.');
   }
 
+  // Register automatic failover reseed hook if runtime outage promotes backup or local DB
+  registerFailoverHook(async (newBackend, reason) => {
+    await seedInitialCandidates();
+    await logAudit(null, 'DATABASE_FAILOVER_ACTIVATED', { activeBackend: newBackend, reason });
+  });
+
   // Seed cohort candidates if registry is empty
   await seedInitialCandidates();
+
+  // Mirror Primary -> Backup Turso immediately and every 5 minutes when configured
+  const initSync = await syncBackupDatabase();
+  if (initSync.synced) {
+    console.log(`[INFO] [DevSecOps] Initial backup DB mirror synced (${initSync.rowsMirrored} rows).`);
+  }
+  const mirrorTimer = setInterval(() => {
+    syncBackupDatabase().catch(() => {});
+  }, 5 * 60 * 1000);
+  if (mirrorTimer.unref) mirrorTimer.unref();
 
   // Reconcile strict presence on startup: close any dangling sessions from previous runs
   await run("UPDATE activity_logs SET status = 'closed' WHERE status = 'active'");

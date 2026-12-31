@@ -10,6 +10,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { execFileSync } = require('child_process');
 const sqlite3 = require('sqlite3').verbose();
 const { createClient } = require('@libsql/client');
 const { getCompanyProfile } = require('../config/company');
@@ -257,6 +258,38 @@ async function runTestSuite() {
       assert.strictEqual(sel.rows[0].name, 'TOMOS-Turso');
       memClient.close();
       console.log(' -> [PASS] Turso (@libsql/client) persistent driver parity verified.');
+
+      // Test 10: Automatic Multi-Tier Failover (Unreachable Primary -> Backup Turso)
+      const failoverProbeScript = `
+        const assert = require('assert');
+        const db = require('./database');
+        (async () => {
+          await db.ready();
+          const st = db.getDbStatus();
+          assert.strictEqual(st.activeBackend, 'turso-backup');
+          assert.strictEqual(st.failoverCount, 1);
+          assert.strictEqual(db.isProviderOutageError({ message: 'HTTP status 429 quota exceeded' }), true);
+          assert.strictEqual(db.isProviderOutageError({ code: 'SQLITE_CONSTRAINT', message: 'UNIQUE constraint failed' }), false);
+          const ins = await db.run('INSERT INTO candidates (name, role, access_token) VALUES (?, ?, ?)', ['Failover Check', 'junior', 'failover_tok_1']);
+          assert.strictEqual(ins.lastID, 1);
+          const row = await db.get('SELECT name FROM candidates WHERE id = ?', [1]);
+          assert.strictEqual(row.name, 'Failover Check');
+          await db.close();
+          process.exit(0);
+        })().catch((e) => { console.error(e); process.exit(1); });
+      `;
+      execFileSync(process.execPath, ['-e', failoverProbeScript], {
+        cwd: path.resolve(__dirname, '..'),
+        env: {
+          ...process.env,
+          TURSO_DATABASE_URL: 'http://127.0.0.1:9',
+          TURSO_AUTH_TOKEN: 'invalid',
+          TURSO_BACKUP_DATABASE_URL: ':memory:',
+          TURSO_BACKUP_AUTH_TOKEN: ''
+        },
+        stdio: 'pipe'
+      });
+      console.log(' -> [PASS] Multi-tier automatic DB failover (dead Primary -> Backup DB) verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

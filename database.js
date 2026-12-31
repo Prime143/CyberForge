@@ -17,8 +17,18 @@ require('dotenv').config();
 
 const TURSO_URL = (process.env.TURSO_DATABASE_URL || '').trim();
 const TURSO_TOKEN = (process.env.TURSO_AUTH_TOKEN || '').trim();
-const BACKUP_TURSO_URL = (process.env.TURSO_BACKUP_DATABASE_URL || '').trim();
-const BACKUP_TURSO_TOKEN = (process.env.TURSO_BACKUP_AUTH_TOKEN || '').trim();
+const BACKUP_TURSO_URL = (
+  process.env.TURSO_BACKUP_DATABASE_URL ||
+  process.env.second_database_url ||
+  process.env.SECOND_DATABASE_URL ||
+  ''
+).trim();
+const BACKUP_TURSO_TOKEN = (
+  process.env.TURSO_BACKUP_AUTH_TOKEN ||
+  process.env.second_database_token ||
+  process.env.SECOND_DATABASE_TOKEN ||
+  ''
+).trim();
 
 const rawDbPath = process.env.DATABASE_PATH || 'tomos.db';
 const DB_PATH = path.isAbsolute(rawDbPath)

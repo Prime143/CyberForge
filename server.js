@@ -4034,14 +4034,14 @@ const server = app.listen(PORT, async () => {
   // Seed cohort candidates if registry is empty
   await seedInitialCandidates();
 
-  // Mirror Primary -> Backup Turso immediately and every 5 minutes when configured
+  // Mirror Primary -> Backup Turso immediately and every 30 minutes when configured
   const initSync = await syncBackupDatabase();
   if (initSync.synced) {
     console.log(`[INFO] [DevSecOps] Initial backup DB mirror synced (${initSync.rowsMirrored} rows).`);
   }
   const mirrorTimer = setInterval(() => {
     syncBackupDatabase().catch(() => {});
-  }, 5 * 60 * 1000);
+  }, 30 * 60 * 1000);
   if (mirrorTimer.unref) mirrorTimer.unref();
 
   // Reconcile strict presence on startup: close any dangling sessions from previous runs

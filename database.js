@@ -573,6 +573,15 @@ async function syncBackupDatabase() {
       backupSchemaInitialized = true;
     }
 
+    // Read primary tables first so an accidentally empty primary never wipes an intact backup
+    const tableSnapshots = {};
+    for (const table of MIRROR_TABLES_ORDER) {
+      tableSnapshots[table] = await all(`SELECT * FROM ${table}`);
+    }
+    if (!tableSnapshots.candidates || tableSnapshots.candidates.length === 0) {
+      return { synced: false, reason: 'SKIPPED_EMPTY_PRIMARY' };
+    }
+
     const batchStmts = [{ sql: 'PRAGMA foreign_keys = OFF', args: [] }];
     for (let i = MIRROR_TABLES_ORDER.length - 1; i >= 0; i--) {
       batchStmts.push({ sql: `DELETE FROM ${MIRROR_TABLES_ORDER[i]}`, args: [] });
@@ -580,7 +589,7 @@ async function syncBackupDatabase() {
 
     let totalRows = 0;
     for (const table of MIRROR_TABLES_ORDER) {
-      const rows = await all(`SELECT * FROM ${table}`);
+      const rows = tableSnapshots[table];
       if (!rows || rows.length === 0) continue;
       const cols = Object.keys(rows[0]);
       const placeholders = cols.map(() => '?').join(', ');

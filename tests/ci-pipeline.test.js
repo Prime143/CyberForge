@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const sqlite3 = require('sqlite3').verbose();
+const { createClient } = require('@libsql/client');
 const { getCompanyProfile } = require('../config/company');
 const { getProgramRoadmap } = require('../config/program');
 const { inspectAndSanitizePublicBuffer, ALLOWED_PUBLIC_EXTENSIONS } = require('../routes/documents');
@@ -246,6 +247,16 @@ async function runTestSuite() {
         });
       }
       console.log(' -> [PASS] All public/*.html inline <script> blocks compile cleanly (zero syntax errors).');
+
+      // Test 9: libSQL / Turso Client Parity Check (:memory: database)
+      const memClient = createClient({ url: ':memory:' });
+      await memClient.execute('CREATE TABLE libsql_check (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)');
+      const ins = await memClient.execute({ sql: 'INSERT INTO libsql_check (name) VALUES (?)', args: ['TOMOS-Turso'] });
+      assert.strictEqual(Number(ins.lastInsertRowid), 1);
+      const sel = await memClient.execute({ sql: 'SELECT id, name FROM libsql_check WHERE id = ?', args: [1] });
+      assert.strictEqual(sel.rows[0].name, 'TOMOS-Turso');
+      memClient.close();
+      console.log(' -> [PASS] Turso (@libsql/client) persistent driver parity verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

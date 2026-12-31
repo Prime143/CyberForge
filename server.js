@@ -17,7 +17,7 @@ const fs = require('fs');
 const os = require('os');
 require('dotenv').config();
 
-const { db, run, get, all, logAudit, createNotification } = require('./database');
+const { db, IS_TURSO, run, get, all, logAudit, createNotification } = require('./database');
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
 const { createPublicDocumentsRouter } = require('./routes/documents');
@@ -2382,10 +2382,37 @@ app.post('/api/admin/export/report', requireAdmin, async (req, res) => {
  */
 app.get('/api/admin/backup', requireAdmin, async (req, res) => {
   try {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    if (IS_TURSO) {
+      const snapshot = {
+        exported_at: new Date().toISOString(),
+        backend: 'turso-libsql',
+        candidates: await all('SELECT id, name, role, governance_status, do326a_track, target_repo_path, github_username, custom_token_set, is_online, created_at FROM candidates'),
+        tasks: await all('SELECT * FROM tasks'),
+        activity_logs: await all('SELECT * FROM activity_logs'),
+        audit_trail: await all('SELECT * FROM audit_trail'),
+        tickets: await all('SELECT * FROM tickets'),
+        notifications: await all('SELECT * FROM notifications'),
+        work_logs: await all('SELECT * FROM work_logs'),
+        shadow_codebase: await all('SELECT * FROM shadow_codebase'),
+        pipeline_telemetry: await all('SELECT * FROM pipeline_telemetry'),
+        public_documents: await all('SELECT id, title, category, version, file_name, file_size, sha256_hash, is_published, download_count, published_at FROM public_documents')
+      };
+      const jsonStr = JSON.stringify(snapshot, null, 2);
+      const backupFilename = `tomos-turso-snapshot-${timestamp}.json`;
+      await logAudit(null, 'ADMIN_DATABASE_BACKUP_CREATED', {
+        filename: backupFilename,
+        sizeBytes: Buffer.byteLength(jsonStr, 'utf8'),
+        mode: 'turso-json'
+      });
+      res.setHeader('Content-Disposition', `attachment; filename="${backupFilename}"`);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.send(jsonStr);
+    }
+
     const backupDir = path.resolve(process.cwd(), 'backups');
     if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
 
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const backupFilename = `tomos-snapshot-${timestamp}.db`;
     const backupPath = path.join(backupDir, backupFilename);
 

@@ -1,342 +1,375 @@
 /**
  * TOMOS Corporation Governance Engine - Database Subsystem
  *
- * DevSecOps Hardened SQLite Configuration:
- * - WAL (Write-Ahead Logging) for high-concurrency read/write throughput
- * - Strict Foreign Key validation enabled via PRAGMA
- * - Parameterized query abstraction to eliminate SQL Injection (CWE-89)
- * - Complete audit trail logging and schema index optimization
+ * Dual-Mode Hardened SQLite / Turso (libSQL) Architecture:
+ * - Uses persistent cloud Turso (libSQL) automatically when TURSO_DATABASE_URL is set
+ * - Falls back seamlessly to local hardened SQLite (tomos.db) for offline/local runs
+ * - Strictly parameterized queries to eliminate SQL Injection (CWE-89)
+ * - Complete audit trail logging with ISO-8601 UTC timestamps and secret redaction
  */
 
 const fs = require('fs');
 const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
+const { createClient } = require('@libsql/client');
 require('dotenv').config();
+
+const TURSO_URL = (process.env.TURSO_DATABASE_URL || '').trim();
+const TURSO_TOKEN = (process.env.TURSO_AUTH_TOKEN || '').trim();
+const IS_TURSO = Boolean(TURSO_URL);
 
 const rawDbPath = process.env.DATABASE_PATH || 'tomos.db';
 const DB_PATH = path.isAbsolute(rawDbPath)
   ? rawDbPath
   : path.resolve(process.cwd(), rawDbPath);
 
-// Ensure parent storage directory exists (e.g. for /data/tomos.db in Docker volumes)
-const dbDir = path.dirname(DB_PATH);
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
+const SCHEMA_TABLES = [
+  `CREATE TABLE IF NOT EXISTS candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    role TEXT DEFAULT 'junior',
+    access_token TEXT UNIQUE NOT NULL,
+    is_online INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT,
+    assigned_to INTEGER,
+    deadline DATETIME NOT NULL,
+    status TEXT CHECK(status IN ('pending', 'in_progress', 'submitted', 'completed', 'overdue')) DEFAULT 'pending',
+    submission_url TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (assigned_to) REFERENCES candidates(id) ON DELETE SET NULL
+  );`,
+  `CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL,
+    session_start DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
+    active_seconds INTEGER DEFAULT 0,
+    workstation_seconds INTEGER DEFAULT 0,
+    external_work_seconds INTEGER DEFAULT 0,
+    idle_seconds INTEGER DEFAULT 0,
+    active_task_id INTEGER,
+    total_interactions INTEGER DEFAULT 0,
+    last_work_log TEXT,
+    status TEXT CHECK(status IN ('active', 'idle', 'closed')) DEFAULT 'active',
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE,
+    FOREIGN KEY (active_task_id) REFERENCES tasks(id) ON DELETE SET NULL
+  );`,
+  `CREATE TABLE IF NOT EXISTS audit_trail (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER,
+    event_type TEXT NOT NULL,
+    details TEXT,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE SET NULL
+  );`,
+  `CREATE TABLE IF NOT EXISTS tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL,
+    subject TEXT NOT NULL,
+    category TEXT CHECK(category IN ('technical', 'task_blocker', 'access_issue', 'extension_request', 'general')) DEFAULT 'technical',
+    priority TEXT CHECK(priority IN ('critical', 'high', 'medium', 'low')) DEFAULT 'medium',
+    description TEXT NOT NULL,
+    status TEXT CHECK(status IN ('open', 'in_progress', 'resolved', 'closed')) DEFAULT 'open',
+    admin_notes TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
+  );`,
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    type TEXT CHECK(type IN ('info', 'warning', 'success', 'urgent')) DEFAULT 'info',
+    is_read INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
+  );`,
+  `CREATE TABLE IF NOT EXISTS work_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER NOT NULL,
+    task_id INTEGER,
+    log_type TEXT CHECK(log_type IN ('progress', 'git_commit', 'blocker', 'checkpoint')) DEFAULT 'progress',
+    message TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL
+  );`,
+  `CREATE TABLE IF NOT EXISTS shadow_codebase (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    module_code TEXT UNIQUE NOT NULL,
+    module_name TEXT NOT NULL,
+    do326a_track TEXT NOT NULL,
+    target_path TEXT NOT NULL,
+    readiness_pct INTEGER DEFAULT 100,
+    is_deployed INTEGER DEFAULT 0,
+    lead_backfilled_at DATETIME,
+    notes TEXT,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS pipeline_telemetry (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER REFERENCES candidates(id),
+    candidate_name TEXT,
+    branch TEXT NOT NULL,
+    target_path TEXT,
+    pr_number INTEGER,
+    pr_title TEXT,
+    pr_url TEXT,
+    commit_sha TEXT,
+    path_guard_status TEXT CHECK(path_guard_status IN ('passed', 'failed', 'running', 'pending')) DEFAULT 'pending',
+    ci_status TEXT CHECK(ci_status IN ('passed', 'failed', 'running', 'pending')) DEFAULT 'pending',
+    ci_run_url TEXT,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS public_documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    category TEXT CHECK(category IN ('architecture', 'research', 'compliance', 'sprint_report', 'release_notes', 'whitepaper', 'general')) DEFAULT 'general',
+    summary TEXT NOT NULL,
+    version TEXT DEFAULT 'v1.0',
+    file_name TEXT NOT NULL,
+    stored_filename TEXT UNIQUE NOT NULL,
+    file_size INTEGER NOT NULL,
+    mime_type TEXT NOT NULL,
+    sha256_hash TEXT NOT NULL,
+    redaction_note TEXT DEFAULT 'Sanitized for public release — internal credentials, tokens, and telemetry excluded.',
+    is_published INTEGER DEFAULT 1,
+    download_count INTEGER DEFAULT 0,
+    published_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`
+];
+
+const SCHEMA_MIGRATIONS = [
+  "ALTER TABLE tasks ADD COLUMN priority TEXT CHECK(priority IN ('critical', 'high', 'medium', 'low')) DEFAULT 'medium'",
+  'ALTER TABLE tasks ADD COLUMN score INTEGER',
+  'ALTER TABLE tasks ADD COLUMN grade TEXT',
+  'ALTER TABLE tasks ADD COLUMN rubric_breakdown TEXT',
+  'ALTER TABLE tasks ADD COLUMN review_feedback TEXT',
+  'ALTER TABLE tasks ADD COLUMN submission_notes TEXT',
+  "ALTER TABLE tasks ADD COLUMN task_category TEXT DEFAULT 'general'",
+  'ALTER TABLE tasks ADD COLUMN file_url TEXT',
+  'ALTER TABLE tasks ADD COLUMN file_name TEXT',
+  'ALTER TABLE tasks ADD COLUMN file_size INTEGER',
+  'ALTER TABLE tasks ADD COLUMN submission_file_url TEXT',
+  'ALTER TABLE tasks ADD COLUMN submission_file_name TEXT',
+  'ALTER TABLE tasks ADD COLUMN is_archived INTEGER DEFAULT 0',
+  'ALTER TABLE tasks ADD COLUMN handover_from TEXT',
+  "ALTER TABLE tasks ADD COLUMN handover_status TEXT DEFAULT 'assigned'",
+  'ALTER TABLE tickets ADD COLUMN is_archived INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN default_token TEXT',
+  'ALTER TABLE candidates ADD COLUMN custom_token_set INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN custom_token_created_at DATETIME',
+  'ALTER TABLE candidates ADD COLUMN token_reset_requested INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN token_reset_reason TEXT',
+  'ALTER TABLE candidates ADD COLUMN token_entropy_score TEXT',
+  "ALTER TABLE candidates ADD COLUMN governance_status TEXT DEFAULT 'active'",
+  'ALTER TABLE candidates ADD COLUMN exit_reason TEXT',
+  'ALTER TABLE candidates ADD COLUMN exit_timestamp DATETIME',
+  'ALTER TABLE candidates ADD COLUMN do326a_track TEXT',
+  'ALTER TABLE candidates ADD COLUMN target_repo_path TEXT',
+  'ALTER TABLE candidates ADD COLUMN github_username TEXT',
+  'ALTER TABLE candidates ADD COLUMN failsafe_active INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN failed_attempts INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN locked_until DATETIME',
+  'ALTER TABLE candidates ADD COLUMN must_change_token INTEGER DEFAULT 0',
+  'ALTER TABLE candidates ADD COLUMN last_login_at DATETIME',
+  'ALTER TABLE candidates ADD COLUMN last_login_ip TEXT',
+  'ALTER TABLE activity_logs ADD COLUMN workstation_seconds INTEGER DEFAULT 0',
+  'ALTER TABLE activity_logs ADD COLUMN external_work_seconds INTEGER DEFAULT 0',
+  'ALTER TABLE activity_logs ADD COLUMN idle_seconds INTEGER DEFAULT 0',
+  'ALTER TABLE activity_logs ADD COLUMN active_task_id INTEGER REFERENCES tasks(id)',
+  'ALTER TABLE activity_logs ADD COLUMN total_interactions INTEGER DEFAULT 0',
+  'ALTER TABLE activity_logs ADD COLUMN last_work_log TEXT'
+];
+
+const SCHEMA_DATA_FIXUPS = [
+  'UPDATE candidates SET default_token = access_token WHERE default_token IS NULL;',
+  "UPDATE candidates SET governance_status = 'active' WHERE governance_status IS NULL;",
+  "UPDATE candidates SET role = 'junior' WHERE role IS NULL;"
+];
+
+const SCHEMA_INDEXES = [
+  'CREATE INDEX IF NOT EXISTS idx_public_docs_published ON public_documents(is_published, id DESC);',
+  'CREATE INDEX IF NOT EXISTS idx_candidates_access_token ON candidates(access_token);',
+  'CREATE INDEX IF NOT EXISTS idx_candidates_default_token ON candidates(default_token);',
+  'CREATE INDEX IF NOT EXISTS idx_candidates_locked_until ON candidates(locked_until);',
+  'CREATE INDEX IF NOT EXISTS idx_candidates_github_username ON candidates(github_username);',
+  'CREATE INDEX IF NOT EXISTS idx_activity_logs_candidate_id ON activity_logs(candidate_id);',
+  'CREATE INDEX IF NOT EXISTS idx_activity_logs_status ON activity_logs(status);',
+  'CREATE INDEX IF NOT EXISTS idx_activity_logs_active_task ON activity_logs(active_task_id);',
+  'CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON tasks(assigned_to);',
+  'CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);',
+  'CREATE INDEX IF NOT EXISTS idx_audit_trail_candidate_id ON audit_trail(candidate_id);',
+  'CREATE INDEX IF NOT EXISTS idx_audit_trail_event_type ON audit_trail(event_type);',
+  'CREATE INDEX IF NOT EXISTS idx_tickets_candidate_id ON tickets(candidate_id);',
+  'CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);',
+  'CREATE INDEX IF NOT EXISTS idx_notifications_candidate_id ON notifications(candidate_id);',
+  'CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);',
+  'CREATE INDEX IF NOT EXISTS idx_work_logs_candidate_id ON work_logs(candidate_id);',
+  'CREATE INDEX IF NOT EXISTS idx_work_logs_task_id ON work_logs(task_id);'
+];
+
+function sanitizeParams(params) {
+  if (!Array.isArray(params)) return params || [];
+  return params.map((v) => (v === undefined ? null : v));
 }
 
-// Seamless one-time migration from legacy cyberforge.db -> tomos.db when using default path
-if (!process.env.DATABASE_PATH && !fs.existsSync(DB_PATH)) {
-  const legacyDbPath = path.resolve(process.cwd(), 'cyberforge.db');
-  if (fs.existsSync(legacyDbPath)) {
-    try {
-      for (const suffix of ['', '-wal', '-shm']) {
-        if (fs.existsSync(`${legacyDbPath}${suffix}`)) {
-          fs.renameSync(`${legacyDbPath}${suffix}`, `${DB_PATH}${suffix}`);
-        }
+function normalizeLibsqlRow(row, columns) {
+  if (!row) return undefined;
+  const out = {};
+  for (const col of columns) {
+    const val = row[col];
+    out[col] = typeof val === 'bigint' ? Number(val) : val;
+  }
+  return out;
+}
+
+let db = null;
+let libsqlClient = null;
+let readyPromise;
+
+if (IS_TURSO) {
+  libsqlClient = createClient({
+    url: TURSO_URL,
+    authToken: TURSO_TOKEN || undefined
+  });
+  console.log(`[INFO] [DevSecOps] Connecting to persistent Turso cloud database (${TURSO_URL.split('@').pop()})...`);
+
+  readyPromise = (async () => {
+    await libsqlClient.execute('PRAGMA foreign_keys = ON;');
+    for (const stmt of SCHEMA_TABLES) {
+      await libsqlClient.execute(stmt);
+    }
+    for (const alterSql of SCHEMA_MIGRATIONS) {
+      try {
+        await libsqlClient.execute(alterSql);
+      } catch (_) {
+        // Column already exists
       }
-      console.log(`[INFO] [DevSecOps] Migrated legacy database to: ${DB_PATH}`);
-    } catch (migErr) {
-      console.warn('[WARN] [DevSecOps] Could not rename legacy database automatically:', migErr.message);
     }
-  }
-}
-
-// Initialize SQLite connection with serialized execution mode
-const db = new sqlite3.Database(DB_PATH, (err) => {
-  if (err) {
-    console.error(`[CRITICAL] [DevSecOps] Failed to connect to SQLite database at ${DB_PATH}:`, err.message);
+    for (const fixSql of SCHEMA_DATA_FIXUPS) {
+      await libsqlClient.execute(fixSql);
+    }
+    for (const idxSql of SCHEMA_INDEXES) {
+      await libsqlClient.execute(idxSql);
+    }
+    console.log('[INFO] [DevSecOps] Turso schema and indexes verified successfully.');
+  })().catch((err) => {
+    console.error('[CRITICAL] [DevSecOps] Failed initializing Turso database:', err.message);
     process.exit(1);
+  });
+} else {
+  const dbDir = path.dirname(DB_PATH);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
   }
-  console.log(`[INFO] [DevSecOps] Connected to SQLite database: ${DB_PATH}`);
-});
 
-/**
- * Configure database pragmas and execute initial schema creation.
- */
-db.serialize(() => {
-  // Enforce referential integrity & enterprise concurrency settings
-  db.run('PRAGMA foreign_keys = ON;');
-  db.run('PRAGMA journal_mode = WAL;');
-  db.run('PRAGMA synchronous = NORMAL;');
-  db.run('PRAGMA busy_timeout = 5000;');
-
-  // Table 1: candidates (Positions & Roles Support)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS candidates (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      role TEXT DEFAULT 'junior',
-      access_token TEXT UNIQUE NOT NULL,
-      is_online INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Table 2: activity_logs (Telemetry Engine: Workstation Focus vs External Task Work)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS activity_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER NOT NULL,
-      session_start DATETIME DEFAULT CURRENT_TIMESTAMP,
-      last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
-      active_seconds INTEGER DEFAULT 0,
-      workstation_seconds INTEGER DEFAULT 0,
-      external_work_seconds INTEGER DEFAULT 0,
-      idle_seconds INTEGER DEFAULT 0,
-      active_task_id INTEGER,
-      total_interactions INTEGER DEFAULT 0,
-      last_work_log TEXT,
-      status TEXT CHECK(status IN ('active', 'idle', 'closed')) DEFAULT 'active',
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE,
-      FOREIGN KEY (active_task_id) REFERENCES tasks(id) ON DELETE SET NULL
-    );
-  `);
-
-  // Table 3: tasks
-  db.run(`
-    CREATE TABLE IF NOT EXISTS tasks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      description TEXT,
-      assigned_to INTEGER,
-      deadline DATETIME NOT NULL,
-      status TEXT CHECK(status IN ('pending', 'in_progress', 'submitted', 'completed', 'overdue')) DEFAULT 'pending',
-      submission_url TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (assigned_to) REFERENCES candidates(id) ON DELETE SET NULL
-    );
-  `);
-
-  // Table 4: audit_trail
-  db.run(`
-    CREATE TABLE IF NOT EXISTS audit_trail (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER,
-      event_type TEXT NOT NULL,
-      details TEXT,
-      timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE SET NULL
-    );
-  `);
-
-  // Table 5: tickets (Support & Incident Ticketing)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS tickets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER NOT NULL,
-      subject TEXT NOT NULL,
-      category TEXT CHECK(category IN ('technical', 'task_blocker', 'access_issue', 'extension_request', 'general')) DEFAULT 'technical',
-      priority TEXT CHECK(priority IN ('critical', 'high', 'medium', 'low')) DEFAULT 'medium',
-      description TEXT NOT NULL,
-      status TEXT CHECK(status IN ('open', 'in_progress', 'resolved', 'closed')) DEFAULT 'open',
-      admin_notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
-    );
-  `);
-
-  // Table 6: notifications (In-app Notification Center)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS notifications (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER,
-      title TEXT NOT NULL,
-      message TEXT NOT NULL,
-      type TEXT CHECK(type IN ('info', 'warning', 'success', 'urgent')) DEFAULT 'info',
-      is_read INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE
-    );
-  `);
-
-  // Table 7: work_logs (Proof-of-Work Check-Ins & Real-Time Activity Stream)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS work_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER NOT NULL,
-      task_id INTEGER,
-      log_type TEXT CHECK(log_type IN ('progress', 'git_commit', 'blocker', 'checkpoint')) DEFAULT 'progress',
-      message TEXT NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE,
-      FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL
-    );
-  `);
-
-  // Safe schema migrations for existing database columns
-  db.run(`ALTER TABLE tasks ADD COLUMN priority TEXT CHECK(priority IN ('critical', 'high', 'medium', 'low')) DEFAULT 'medium'`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN score INTEGER`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN grade TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN rubric_breakdown TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN review_feedback TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN submission_notes TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN task_category TEXT DEFAULT 'general'`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN file_url TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN file_name TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN file_size INTEGER`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN submission_file_url TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN submission_file_name TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN is_archived INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN handover_from TEXT`, () => {});
-  db.run(`ALTER TABLE tasks ADD COLUMN handover_status TEXT DEFAULT 'assigned'`, () => {});
-
-  db.run(`ALTER TABLE tickets ADD COLUMN is_archived INTEGER DEFAULT 0`, () => {});
-
-  db.run(`ALTER TABLE candidates ADD COLUMN default_token TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN custom_token_set INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN custom_token_created_at DATETIME`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN token_reset_requested INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN token_reset_reason TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN token_entropy_score TEXT`, () => {});
-
-  // Aerospace DO-326A Governance & Telemetry Schema Migrations
-  db.run(`ALTER TABLE candidates ADD COLUMN governance_status TEXT DEFAULT 'active'`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN exit_reason TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN exit_timestamp DATETIME`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN do326a_track TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN target_repo_path TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN github_username TEXT`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN failsafe_active INTEGER DEFAULT 0`, () => {});
-
-  // Security Hardening & Compliance Migrations (CIS / OWASP / NIST SP 800-63B)
-  db.run(`ALTER TABLE candidates ADD COLUMN failed_attempts INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN locked_until DATETIME`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN must_change_token INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN last_login_at DATETIME`, () => {});
-  db.run(`ALTER TABLE candidates ADD COLUMN last_login_ip TEXT`, () => {});
-
-  // Table 7: shadow_codebase (Lead Architect Failsafe Protocol)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS shadow_codebase (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      module_code TEXT UNIQUE NOT NULL,
-      module_name TEXT NOT NULL,
-      do326a_track TEXT NOT NULL,
-      target_path TEXT NOT NULL,
-      readiness_pct INTEGER DEFAULT 100,
-      is_deployed INTEGER DEFAULT 0,
-      lead_backfilled_at DATETIME,
-      notes TEXT,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  // Table 8: pipeline_telemetry (GitHub Actions CI & Path-Guards)
-  db.run(`
-    CREATE TABLE IF NOT EXISTS pipeline_telemetry (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      candidate_id INTEGER REFERENCES candidates(id),
-      candidate_name TEXT,
-      branch TEXT NOT NULL,
-      target_path TEXT,
-      pr_number INTEGER,
-      pr_title TEXT,
-      pr_url TEXT,
-      commit_sha TEXT,
-      path_guard_status TEXT CHECK(path_guard_status IN ('passed', 'failed', 'running', 'pending')) DEFAULT 'pending',
-      ci_status TEXT CHECK(ci_status IN ('passed', 'failed', 'running', 'pending')) DEFAULT 'pending',
-      ci_run_url TEXT,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  db.run(`
-    CREATE TABLE IF NOT EXISTS public_documents (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      category TEXT CHECK(category IN ('architecture', 'research', 'compliance', 'sprint_report', 'release_notes', 'whitepaper', 'general')) DEFAULT 'general',
-      summary TEXT NOT NULL,
-      version TEXT DEFAULT 'v1.0',
-      file_name TEXT NOT NULL,
-      stored_filename TEXT UNIQUE NOT NULL,
-      file_size INTEGER NOT NULL,
-      mime_type TEXT NOT NULL,
-      sha256_hash TEXT NOT NULL,
-      redaction_note TEXT DEFAULT 'Sanitized for public release — internal credentials, tokens, and telemetry excluded.',
-      is_published INTEGER DEFAULT 1,
-      download_count INTEGER DEFAULT 0,
-      published_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_public_docs_published ON public_documents(is_published, id DESC);`);
-
-  db.run(`UPDATE candidates SET default_token = access_token WHERE default_token IS NULL;`, () => {});
-  db.run(`UPDATE candidates SET governance_status = 'active' WHERE governance_status IS NULL;`, () => {});
-  db.run(`UPDATE candidates SET must_change_token = CASE WHEN custom_token_set = 0 THEN 1 ELSE 0 END WHERE must_change_token IS NULL OR must_change_token = 0 AND custom_token_set = 0;`, () => {});
-  db.run(`UPDATE candidates SET role = 'junior';`, () => {});
-
-  db.run(`ALTER TABLE activity_logs ADD COLUMN workstation_seconds INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE activity_logs ADD COLUMN external_work_seconds INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE activity_logs ADD COLUMN idle_seconds INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE activity_logs ADD COLUMN active_task_id INTEGER REFERENCES tasks(id)`, () => {});
-  db.run(`ALTER TABLE activity_logs ADD COLUMN total_interactions INTEGER DEFAULT 0`, () => {});
-  db.run(`ALTER TABLE activity_logs ADD COLUMN last_work_log TEXT`, () => {});
-
-  // Performance & Security Indexes
-  db.run(`CREATE INDEX IF NOT EXISTS idx_candidates_access_token ON candidates(access_token);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_candidates_default_token ON candidates(default_token);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_candidates_locked_until ON candidates(locked_until);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_candidates_github_username ON candidates(github_username);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_candidate_id ON activity_logs(candidate_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_status ON activity_logs(status);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_active_task ON activity_logs(active_task_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON tasks(assigned_to);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_audit_trail_candidate_id ON audit_trail(candidate_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_audit_trail_event_type ON audit_trail(event_type);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_tickets_candidate_id ON tickets(candidate_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_notifications_candidate_id ON notifications(candidate_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_work_logs_candidate_id ON work_logs(candidate_id);`);
-  db.run(`CREATE INDEX IF NOT EXISTS idx_work_logs_task_id ON work_logs(task_id);`);
-
-  // Safe migration: Expand role/position constraint to allow full company hierarchy
-  db.get("SELECT sql FROM sqlite_master WHERE type='table' AND name='candidates'", (err, row) => {
-    if (row && row.sql && row.sql.includes("CHECK(role IN")) {
-      db.serialize(() => {
-        db.run("PRAGMA foreign_keys = OFF;");
-        db.run(`
-          CREATE TABLE IF NOT EXISTS candidates_new (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            role TEXT DEFAULT 'junior',
-            access_token TEXT UNIQUE NOT NULL,
-            is_online INTEGER DEFAULT 0,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-        db.run("INSERT OR IGNORE INTO candidates_new SELECT id, name, role, access_token, is_online, created_at FROM candidates;");
-        db.run("DROP TABLE candidates;");
-        db.run("ALTER TABLE candidates_new RENAME TO candidates;");
-        db.run("CREATE INDEX IF NOT EXISTS idx_candidates_access_token ON candidates(access_token);");
-        db.run("PRAGMA foreign_keys = ON;");
-        console.log('[INFO] [DevSecOps] Migrated candidates table to support enterprise company positions.');
-      });
+  // Seamless one-time migration from legacy cyberforge.db -> tomos.db when using default path
+  if (!process.env.DATABASE_PATH && !fs.existsSync(DB_PATH)) {
+    const legacyDbPath = path.resolve(process.cwd(), 'cyberforge.db');
+    if (fs.existsSync(legacyDbPath)) {
+      try {
+        for (const suffix of ['', '-wal', '-shm']) {
+          if (fs.existsSync(`${legacyDbPath}${suffix}`)) {
+            fs.renameSync(`${legacyDbPath}${suffix}`, `${DB_PATH}${suffix}`);
+          }
+        }
+        console.log(`[INFO] [DevSecOps] Migrated legacy database to: ${DB_PATH}`);
+      } catch (migErr) {
+        console.warn('[WARN] [DevSecOps] Could not rename legacy database automatically:', migErr.message);
+      }
     }
+  }
+
+  db = new sqlite3.Database(DB_PATH, (err) => {
+    if (err) {
+      console.error(`[CRITICAL] [DevSecOps] Failed to connect to SQLite database at ${DB_PATH}:`, err.message);
+      process.exit(1);
+    }
+    console.log(`[INFO] [DevSecOps] Connected to local SQLite database: ${DB_PATH}`);
   });
 
-  console.log('[INFO] [DevSecOps] Database schema and indexes verified successfully.');
-});
+  readyPromise = new Promise((resolve) => {
+    db.serialize(() => {
+      db.run('PRAGMA foreign_keys = ON;');
+      db.run('PRAGMA journal_mode = WAL;');
+      db.run('PRAGMA synchronous = NORMAL;');
+      db.run('PRAGMA busy_timeout = 5000;');
 
-/**
- * Promise-based parameterized RUN wrapper (INSERT, UPDATE, DELETE)
- * Guarantees parameterized input handling to eliminate SQL injection vulnerabilities.
- *
- * @param {string} sql - Parameterized SQL query
- * @param {Array|Object} params - Query parameters
- * @returns {Promise<{lastID: number, changes: number}>}
- */
-function run(sql, params = []) {
+      for (const stmt of SCHEMA_TABLES) {
+        db.run(stmt);
+      }
+      for (const alterSql of SCHEMA_MIGRATIONS) {
+        db.run(alterSql, () => {});
+      }
+      for (const fixSql of SCHEMA_DATA_FIXUPS) {
+        db.run(fixSql, () => {});
+      }
+      for (const idxSql of SCHEMA_INDEXES) {
+        db.run(idxSql);
+      }
+
+      db.get("SELECT sql FROM sqlite_master WHERE type='table' AND name='candidates'", (err, row) => {
+        if (row && row.sql && row.sql.includes('CHECK(role IN')) {
+          db.serialize(() => {
+            db.run('PRAGMA foreign_keys = OFF;');
+            db.run(`
+              CREATE TABLE IF NOT EXISTS candidates_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                role TEXT DEFAULT 'junior',
+                access_token TEXT UNIQUE NOT NULL,
+                is_online INTEGER DEFAULT 0,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+              );
+            `);
+            db.run('INSERT OR IGNORE INTO candidates_new SELECT id, name, role, access_token, is_online, created_at FROM candidates;');
+            db.run('DROP TABLE candidates;');
+            db.run('ALTER TABLE candidates_new RENAME TO candidates;');
+            db.run('CREATE INDEX IF NOT EXISTS idx_candidates_access_token ON candidates(access_token);');
+            db.run('PRAGMA foreign_keys = ON;', () => {
+              console.log('[INFO] [DevSecOps] Database schema and indexes verified successfully.');
+              resolve();
+            });
+          });
+        } else {
+          db.run('SELECT 1', () => {
+            console.log('[INFO] [DevSecOps] Database schema and indexes verified successfully.');
+            resolve();
+          });
+        }
+      });
+    });
+  });
+}
+
+async function run(sql, params = []) {
+  await readyPromise;
+  const cleanArgs = sanitizeParams(params);
+  if (IS_TURSO) {
+    try {
+      const res = await libsqlClient.execute({ sql, args: cleanArgs });
+      return {
+        lastID: res.lastInsertRowid !== undefined && res.lastInsertRowid !== null ? Number(res.lastInsertRowid) : 0,
+        changes: Number(res.rowsAffected || 0)
+      };
+    } catch (err) {
+      console.error('[ERROR] [Database::run] Turso query execution failed:', { query: sql, error: err.message });
+      throw err;
+    }
+  }
+
   return new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
+    db.run(sql, cleanArgs, function (err) {
       if (err) {
-        console.error('[ERROR] [Database::run] Query execution failed:', {
-          query: sql,
-          error: err.message
-        });
+        console.error('[ERROR] [Database::run] Query execution failed:', { query: sql, error: err.message });
         return reject(err);
       }
       resolve({ lastID: this.lastID, changes: this.changes });
@@ -344,21 +377,24 @@ function run(sql, params = []) {
   });
 }
 
-/**
- * Promise-based parameterized GET wrapper (SELECT single row)
- *
- * @param {string} sql - Parameterized SQL query
- * @param {Array|Object} params - Query parameters
- * @returns {Promise<Object|undefined>}
- */
-function get(sql, params = []) {
+async function get(sql, params = []) {
+  await readyPromise;
+  const cleanArgs = sanitizeParams(params);
+  if (IS_TURSO) {
+    try {
+      const res = await libsqlClient.execute({ sql, args: cleanArgs });
+      if (!res.rows || res.rows.length === 0) return undefined;
+      return normalizeLibsqlRow(res.rows[0], res.columns || []);
+    } catch (err) {
+      console.error('[ERROR] [Database::get] Turso query execution failed:', { query: sql, error: err.message });
+      throw err;
+    }
+  }
+
   return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
+    db.get(sql, cleanArgs, (err, row) => {
       if (err) {
-        console.error('[ERROR] [Database::get] Query execution failed:', {
-          query: sql,
-          error: err.message
-        });
+        console.error('[ERROR] [Database::get] Query execution failed:', { query: sql, error: err.message });
         return reject(err);
       }
       resolve(row);
@@ -366,21 +402,24 @@ function get(sql, params = []) {
   });
 }
 
-/**
- * Promise-based parameterized ALL wrapper (SELECT multiple rows)
- *
- * @param {string} sql - Parameterized SQL query
- * @param {Array|Object} params - Query parameters
- * @returns {Promise<Array<Object>>}
- */
-function all(sql, params = []) {
+async function all(sql, params = []) {
+  await readyPromise;
+  const cleanArgs = sanitizeParams(params);
+  if (IS_TURSO) {
+    try {
+      const res = await libsqlClient.execute({ sql, args: cleanArgs });
+      const cols = res.columns || [];
+      return (res.rows || []).map((r) => normalizeLibsqlRow(r, cols));
+    } catch (err) {
+      console.error('[ERROR] [Database::all] Turso query execution failed:', { query: sql, error: err.message });
+      throw err;
+    }
+  }
+
   return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
+    db.all(sql, cleanArgs, (err, rows) => {
       if (err) {
-        console.error('[ERROR] [Database::all] Query execution failed:', {
-          query: sql,
-          error: err.message
-        });
+        console.error('[ERROR] [Database::all] Query execution failed:', { query: sql, error: err.message });
         return reject(err);
       }
       resolve(rows);
@@ -388,13 +427,18 @@ function all(sql, params = []) {
   });
 }
 
-/**
- * Promise-based EXEC wrapper for multi-statement DDL/maintenance scripts
- *
- * @param {string} sql - SQL batch commands
- * @returns {Promise<void>}
- */
-function exec(sql) {
+async function exec(sql) {
+  await readyPromise;
+  if (IS_TURSO) {
+    try {
+      await libsqlClient.executeMultiple(sql);
+    } catch (err) {
+      console.error('[ERROR] [Database::exec] Turso exec failed:', err.message);
+      throw err;
+    }
+    return;
+  }
+
   return new Promise((resolve, reject) => {
     db.exec(sql, (err) => {
       if (err) {
@@ -427,15 +471,6 @@ function sanitizeAuditValue(value, depth = 0) {
   return value;
 }
 
-/**
- * Dedicated DevSecOps Audit Trail Recorder
- * Automatically persists governance events with ISO-8601 UTC timestamps and redacted secrets.
- *
- * @param {number|null} candidateId - Associated candidate ID
- * @param {string} eventType - Event category (e.g., 'AUTH_LOGIN', 'TASK_SUBMISSION')
- * @param {string|object} details - Additional metadata or context
- * @returns {Promise<{lastID: number, changes: number}>}
- */
 async function logAudit(candidateId, eventType, details = null) {
   const utcTimestamp = new Date().toISOString();
   let serializedDetails;
@@ -456,9 +491,6 @@ async function logAudit(candidateId, eventType, details = null) {
   return run(sql, [candidateId, eventType, serializedDetails]);
 }
 
-/**
- * In-App Notification Recorder
- */
 async function createNotification(candidateId, title, message, type = 'info') {
   const sql = `
     INSERT INTO notifications (candidate_id, title, message, type)
@@ -467,11 +499,17 @@ async function createNotification(candidateId, title, message, type = 'info') {
   return run(sql, [candidateId || null, title, message, type]);
 }
 
-/**
- * Graceful connection termination
- * @returns {Promise<void>}
- */
 function close() {
+  if (IS_TURSO) {
+    try {
+      if (libsqlClient && typeof libsqlClient.close === 'function') {
+        libsqlClient.close();
+      }
+    } catch (_) {}
+    console.log('[INFO] [DevSecOps] Turso database client closed cleanly.');
+    return Promise.resolve();
+  }
+
   return new Promise((resolve, reject) => {
     db.close((err) => {
       if (err) {
@@ -484,12 +522,10 @@ function close() {
   });
 }
 
-// Graceful signal handlers for server shutdown
 const shutdownHandler = async () => {
   try {
     await close();
   } catch (_) {
-    // Already logged in close()
   } finally {
     process.exit(0);
   }
@@ -501,6 +537,8 @@ process.on('SIGTERM', shutdownHandler);
 module.exports = {
   db,
   DB_PATH,
+  IS_TURSO,
+  ready: () => readyPromise,
   run,
   get,
   all,
@@ -509,4 +547,3 @@ module.exports = {
   createNotification,
   close
 };
-

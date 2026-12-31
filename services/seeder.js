@@ -97,13 +97,12 @@ async function seedInitialCandidates() {
     for (const member of INITIAL_COHORT) {
       const existingByName = await get('SELECT * FROM candidates WHERE name = ? OR id = ?', [member.name, member.id]);
       if (existingByName) {
-        // Keep each candidate on ONE permanent credential
+        // Preserve any custom key the candidate already configured; otherwise keep default_token cleanly
         await run(
           `UPDATE candidates 
            SET role = 'junior',
                default_token = ?,
-               access_token = ?,
-               custom_token_set = 0,
+               access_token = CASE WHEN custom_token_set = 1 AND access_token IS NOT NULL AND access_token != '' THEN access_token ELSE ? END,
                must_change_token = 0,
                do326a_track = ?,
                target_repo_path = ?,

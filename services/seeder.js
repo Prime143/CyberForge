@@ -140,7 +140,7 @@ async function seedInitialCandidates() {
       'services/ingress_gateway/filters/kinematics.py',
       'services/ingress_gateway/filters/replay_guard.py'
     ]);
-    await run('DELETE FROM shadow_codebase WHERE module_code NOT IN ("MOD-01", "MOD-02", "MOD-03", "MOD-04", "MOD-05")');
+    await run("DELETE FROM shadow_codebase WHERE module_code NOT IN ('MOD-01', 'MOD-02', 'MOD-03', 'MOD-04', 'MOD-05')");
     for (const mod of INITIAL_SHADOW_MODULES) {
       const existing = await get('SELECT id FROM shadow_codebase WHERE module_code = ?', [mod.module_code]);
       const deployed = attritionPaths.has(mod.target_path) ? 1 : 0;
@@ -167,7 +167,7 @@ async function seedInitialCandidates() {
     }
 
     // 3. Clear all fake/mock PR telemetry & legacy test task so every candidate starts with clean Sprint 1 slate
-    await run('DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE "%CyberForge/core%"');
+    await run("DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE '%CyberForge/core%'");
     await run("DELETE FROM tasks WHERE title = 'Checking if the task get to you or not'");
 
     console.log('[DevSecOps] TOMOS Corporation Swarm-Sec Cohort Matrix and Shadow Codebase synchronized.');

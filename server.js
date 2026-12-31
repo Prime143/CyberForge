@@ -3772,7 +3772,7 @@ app.post('/api/webhooks/github', async (req, res) => {
       }
       if (!matched && branch) {
         matched = await get(
-          'SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(?) LIKE "%" || LOWER(name) || "%"',
+          "SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(?) LIKE '%' || LOWER(name) || '%'",
           [branch]
         );
       }
@@ -3963,6 +3963,11 @@ app.get('/docs', (req, res) => {
 // Default gateway root & dedicated public project portfolio page
 app.get('/projects', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'projects.html'));
+});
+
+app.get(['/favicon.ico', '/favicon.png'], (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.status(204).end();
 });
 
 app.get('/', (req, res) => {

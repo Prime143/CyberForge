@@ -1308,7 +1308,7 @@
        CLIENT LOGIC & TELEMETRY CONTROLLER
        ====================================================================== -->
   <script>
-    let TOKEN = sessionStorage.getItem('cyberforge_candidate_token') || '';
+    let TOKEN = sessionStorage.getItem('tomos_candidate_token') || '';
     let currentCandidate = null;
     let sessionSeconds = 0;
     let baseCumulativeSeconds = 0;
@@ -1373,7 +1373,7 @@
           }
         });
         if (!res.ok) {
-          sessionStorage.removeItem('cyberforge_candidate_token');
+          sessionStorage.removeItem('tomos_candidate_token');
           TOKEN = '';
           return;
         }
@@ -1382,7 +1382,7 @@
         updateCandidateKeyUI();
         initWorkstation();
       } catch (_) {
-        sessionStorage.removeItem('cyberforge_candidate_token');
+        sessionStorage.removeItem('tomos_candidate_token');
         TOKEN = '';
       }
     }
@@ -1453,7 +1453,7 @@
       }
 
       TOKEN = token;
-      sessionStorage.setItem('cyberforge_candidate_token', TOKEN);
+      sessionStorage.setItem('tomos_candidate_token', TOKEN);
 
       submitBtn.disabled = true;
       spinner.style.display = 'inline';
@@ -1470,7 +1470,7 @@
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          sessionStorage.removeItem('cyberforge_candidate_token');
+          sessionStorage.removeItem('tomos_candidate_token');
           TOKEN = '';
           submitBtn.disabled = false;
           spinner.style.display = 'none';
@@ -2395,7 +2395,7 @@
 
         const data = await res.json();
         TOKEN = custom_token;
-        sessionStorage.setItem('cyberforge_candidate_token', TOKEN);
+        sessionStorage.setItem('tomos_candidate_token', TOKEN);
         if (currentCandidate) {
           currentCandidate.custom_token_set = 1;
           currentCandidate.must_change_token = 0;
@@ -2715,7 +2715,7 @@
       clearInterval(deliverableTimerInterval);
       clearInterval(heartbeatInterval);
       clearInterval(syncInterval);
-      sessionStorage.removeItem('cyberforge_candidate_token');
+      sessionStorage.removeItem('tomos_candidate_token');
       TOKEN = '';
       activeTaskId = null;
       cachedTasks = [];

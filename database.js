@@ -13,15 +13,32 @@ const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
 require('dotenv').config();
 
-const rawDbPath = process.env.DATABASE_PATH || 'cyberforge.db';
+const rawDbPath = process.env.DATABASE_PATH || 'tomos.db';
 const DB_PATH = path.isAbsolute(rawDbPath)
   ? rawDbPath
   : path.resolve(process.cwd(), rawDbPath);
 
-// Ensure parent storage directory exists (e.g. for /data/cyberforge.db in Docker volumes)
+// Ensure parent storage directory exists (e.g. for /data/tomos.db in Docker volumes)
 const dbDir = path.dirname(DB_PATH);
 if (!fs.existsSync(dbDir)) {
   fs.mkdirSync(dbDir, { recursive: true });
+}
+
+// Seamless one-time migration from legacy cyberforge.db -> tomos.db when using default path
+if (!process.env.DATABASE_PATH && !fs.existsSync(DB_PATH)) {
+  const legacyDbPath = path.resolve(process.cwd(), 'cyberforge.db');
+  if (fs.existsSync(legacyDbPath)) {
+    try {
+      for (const suffix of ['', '-wal', '-shm']) {
+        if (fs.existsSync(`${legacyDbPath}${suffix}`)) {
+          fs.renameSync(`${legacyDbPath}${suffix}`, `${DB_PATH}${suffix}`);
+        }
+      }
+      console.log(`[INFO] [DevSecOps] Migrated legacy database to: ${DB_PATH}`);
+    } catch (migErr) {
+      console.warn('[WARN] [DevSecOps] Could not rename legacy database automatically:', migErr.message);
+    }
+  }
 }
 
 // Initialize SQLite connection with serialized execution mode

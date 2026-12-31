@@ -3,7 +3,7 @@
  *
  * STRICT DEVSECOPS SAFETY RULE:
  * This test suite operates strictly on an isolated temporary test database ('test-sandbox.db').
- * It is completely isolated from the live 'cyberforge.db' production database.
+ * It is completely isolated from the live 'tomos.db' production database.
  */
 
 const assert = require('assert');
@@ -171,6 +171,7 @@ async function runTestSuite() {
       delete process.env.COMPANY_CIN;
       const pre = getCompanyProfile();
       assert.strictEqual(pre.displayName, 'TOMOS Corporation');
+      assert.strictEqual(pre.websiteUrl, 'https://tomoscorp.in');
       assert.strictEqual(pre.incorporationStatus, false);
       assert.strictEqual(pre.cin, '[PENDING_MCA_ISSUANCE]');
       assert(pre.entityStatusLine.includes('Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited'));

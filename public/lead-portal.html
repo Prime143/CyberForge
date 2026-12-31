@@ -2142,7 +2142,11 @@
        CLIENT SCRIPT & LEAD OPERATIONS CONTROLLER
        ====================================================================== -->
   <script>
-    let ADMIN_KEY = localStorage.getItem('cyberforge_admin_key') || '';
+    let ADMIN_KEY = localStorage.getItem('tomos_admin_key') || localStorage.getItem('cyberforge_admin_key') || '';
+    if (localStorage.getItem('cyberforge_admin_key')) {
+      if (ADMIN_KEY) localStorage.setItem('tomos_admin_key', ADMIN_KEY);
+      localStorage.removeItem('cyberforge_admin_key');
+    }
     let cachedCandidates = [];
     let cachedTasks = [];
     let cachedTickets = [];
@@ -2207,7 +2211,7 @@
     function handleSaveKey(e) {
       e.preventDefault();
       ADMIN_KEY = document.getElementById('adminKeyInput').value.trim();
-      localStorage.setItem('cyberforge_admin_key', ADMIN_KEY);
+      localStorage.setItem('tomos_admin_key', ADMIN_KEY);
       updateKeyDisplay();
       closeKeyModal();
       loadAllData();
@@ -2217,7 +2221,7 @@
       if (!confirm('Log out and lock Lead Governance Console? Your administrative session key will be cleared.')) return;
 
       ADMIN_KEY = '';
-      localStorage.removeItem('cyberforge_admin_key');
+      localStorage.removeItem('tomos_admin_key');
       document.getElementById('adminKeyInput').value = '';
       updateKeyDisplay();
 

@@ -1,5 +1,5 @@
 {
-  "name": "cyberforge-backend",
+  "name": "tomos-governance-backend",
   "version": "1.0.0",
   "description": "TOMOS Corporation (Threat Oversight, Monitoring & Open Security) — Candidate Activity Tracking & Governance Platform",
   "main": "server.js",

@@ -58,7 +58,7 @@ try {
   fs.unlinkSync(probeFile);
 } catch (err) {
   console.warn('[WARN] [DevSecOps] Local upload directory unwritable or permission denied. Falling back to OS tmpdir:', err.message);
-  UPLOADS_BASE = path.join(os.tmpdir(), 'cyberforge_uploads');
+  UPLOADS_BASE = path.join(os.tmpdir(), 'tomos_uploads');
   UPLOADS_DIR = path.join(UPLOADS_BASE, 'tasks');
   try {
     if (!fs.existsSync(UPLOADS_DIR)) {

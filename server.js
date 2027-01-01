@@ -4039,6 +4039,53 @@ app.get('/projects', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'projects.html'));
 });
 
+app.get('/robots.txt', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.get('host') || 'tomoscorp.in';
+  const leadSlug = LEAD_PORTAL_ROUTE.startsWith('/') ? LEAD_PORTAL_ROUTE : `/${LEAD_PORTAL_ROUTE}`;
+  res.type('text/plain');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send([
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /projects',
+    'Allow: /docs',
+    'Allow: /compliance',
+    'Allow: /privacy',
+    'Allow: /terms',
+    'Allow: /security',
+    `Disallow: ${leadSlug}`,
+    'Disallow: /workstation',
+    'Disallow: /api/',
+    'Disallow: /uploads/',
+    `Sitemap: ${proto}://${host}/sitemap.xml`
+  ].join('\n'));
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.get('host') || 'tomoscorp.in';
+  const baseUrl = `${proto}://${host}`;
+  const urls = [
+    { loc: '/', priority: '1.0', changefreq: 'daily' },
+    { loc: '/projects', priority: '0.9', changefreq: 'weekly' },
+    { loc: '/docs', priority: '0.9', changefreq: 'weekly' },
+    { loc: '/compliance', priority: '0.5', changefreq: 'monthly' },
+    { loc: '/privacy', priority: '0.4', changefreq: 'monthly' },
+    { loc: '/terms', priority: '0.4', changefreq: 'monthly' },
+    { loc: '/security', priority: '0.6', changefreq: 'monthly' }
+  ];
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map((u) => `  <url><loc>${baseUrl}${u.loc}</loc><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`),
+    '</urlset>'
+  ].join('\n');
+  res.type('application/xml');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(xml);
+});
+
 app.get(['/favicon.ico', '/favicon.png'], (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.status(204).end();

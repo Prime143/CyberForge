@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +9,9 @@
   <title>TOMOS Corporation | Candidate Engineering Workstation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
   <style>
     :root {
       --bg-root: #090908;
@@ -39,14 +42,39 @@
     }
 
     /* Custom Defense-Grade Scrollbars */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg-root); }
-    ::-webkit-scrollbar-thumb { background: rgba(230, 204, 178, 0.18); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(230, 204, 178, 0.32); }
-    * { scrollbar-width: thin; scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root); }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
 
-    html { overflow-x: clip; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-root);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(230, 204, 178, 0.18);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(230, 204, 178, 0.32);
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(230, 204, 178, 0.18) var(--bg-root);
+    }
+
+    html {
+      overflow-x: clip;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       background-color: var(--bg-root);
       color: var(--text-primary);
@@ -59,8 +87,14 @@
     }
 
     /* Common Components */
-    a { color: var(--accent-blue); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
 
     .btn {
       display: inline-flex;
@@ -77,6 +111,7 @@
       white-space: nowrap;
       font-family: inherit;
     }
+
     .btn-primary {
       background: var(--accent-blue);
       color: #090908;
@@ -84,28 +119,43 @@
       border-color: var(--accent-gold-bright);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
-    .btn-primary:hover { background: var(--accent-blue-hover); }
+
+    .btn-primary:hover {
+      background: var(--accent-blue-hover);
+    }
+
     .btn-secondary {
       background: var(--bg-surface-elevated);
       color: var(--text-primary);
       border-color: var(--border-strong);
     }
-    .btn-secondary:hover { background: var(--bg-surface-hover); }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface-hover);
+    }
+
     .btn-danger {
       background: transparent;
       color: var(--status-red);
       border-color: var(--border-strong);
     }
-    .btn-danger:hover { background: var(--status-red-bg); border-color: var(--status-red); }
+
+    .btn-danger:hover {
+      background: var(--status-red-bg);
+      border-color: var(--status-red);
+    }
+
     .btn-danger-outline {
       background: transparent;
       color: var(--status-red);
       border: 1px solid rgba(244, 63, 94, 0.35);
     }
+
     .btn-danger-outline:hover {
       background: var(--status-red-bg);
       border-color: var(--status-red);
     }
+
     .status-dot {
       width: 7px;
       height: 7px;
@@ -113,20 +163,43 @@
       display: inline-block;
       flex-shrink: 0;
     }
-    .status-dot.online { background-color: var(--status-green); }
-    .status-dot.offline { background-color: var(--text-muted); }
-    .status-dot.idle { background-color: var(--status-amber); }
-    .status-dot.danger { background-color: var(--status-red); }
-    .status-dot.neutral { background-color: #e6ccb2; }
+
+    .status-dot.online {
+      background-color: var(--status-green);
+    }
+
+    .status-dot.offline {
+      background-color: var(--text-muted);
+    }
+
+    .status-dot.idle {
+      background-color: var(--status-amber);
+    }
+
+    .status-dot.danger {
+      background-color: var(--status-red);
+    }
+
+    .status-dot.neutral {
+      background-color: #e6ccb2;
+    }
+
     .btn-success {
       background: var(--status-green);
       color: #090908;
       font-weight: 600;
       border-color: var(--status-green);
     }
-    .btn-sm { padding: 0.25rem 0.5rem; font-size: 11px; }
 
-    .form-group { margin-bottom: 0.9rem; }
+    .btn-sm {
+      padding: 0.25rem 0.5rem;
+      font-size: 11px;
+    }
+
+    .form-group {
+      margin-bottom: 0.9rem;
+    }
+
     .form-label {
       display: block;
       font-size: 11px;
@@ -134,7 +207,10 @@
       color: var(--text-secondary);
       margin-bottom: 4px;
     }
-    .form-input, .form-select, .form-textarea {
+
+    .form-input,
+    .form-select,
+    .form-textarea {
       width: 100%;
       background: var(--bg-root);
       border: 1px solid var(--border-strong);
@@ -145,11 +221,17 @@
       padding: 0.45rem 0.65rem;
       transition: border-color 0.15s;
     }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
       outline: none;
       border-color: var(--border-focus);
     }
-    .form-input-mono { font-family: var(--font-mono); }
+
+    .form-input-mono {
+      font-family: var(--font-mono);
+    }
 
     .badge {
       display: inline-flex;
@@ -162,16 +244,66 @@
       font-family: var(--font-mono);
       border: 1px solid transparent;
     }
-    .badge-devsecops { background: rgba(220, 38, 38, 0.15); color: #f87171; border-color: rgba(220, 38, 38, 0.3); }
-    .badge-core { background: rgba(230, 204, 178, 0.14); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
-    .badge-junior { background: rgba(255, 255, 255, 0.08); color: #f5efe6; border-color: rgba(230, 204, 178, 0.22); }
-    .badge-online { background: var(--status-green-bg); color: #34d399; border-color: rgba(5, 150, 105, 0.3); }
-    .badge-external { background: var(--status-blue-bg); color: #e6ccb2; border-color: rgba(230, 204, 178, 0.32); }
-    .badge-idle { background: var(--status-amber-bg); color: #f2be7e; border-color: rgba(217, 160, 91, 0.35); }
-    .badge-critical { background: var(--status-red-bg); color: #f87171; border-color: var(--status-red); }
-    .badge-high { background: var(--status-amber-bg); color: #f2be7e; border-color: var(--status-amber); }
-    .badge-medium { background: rgba(230, 204, 178, 0.12); color: #e6ccb2; border-color: var(--border-strong); }
-    .badge-low { background: rgba(255, 255, 255, 0.06); color: #b5ada2; border-color: var(--border-strong); }
+
+    .badge-devsecops {
+      background: rgba(220, 38, 38, 0.15);
+      color: #f87171;
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+
+    .badge-core {
+      background: rgba(230, 204, 178, 0.14);
+      color: #e6ccb2;
+      border-color: rgba(230, 204, 178, 0.32);
+    }
+
+    .badge-junior {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5efe6;
+      border-color: rgba(230, 204, 178, 0.22);
+    }
+
+    .badge-online {
+      background: var(--status-green-bg);
+      color: #34d399;
+      border-color: rgba(5, 150, 105, 0.3);
+    }
+
+    .badge-external {
+      background: var(--status-blue-bg);
+      color: #e6ccb2;
+      border-color: rgba(230, 204, 178, 0.32);
+    }
+
+    .badge-idle {
+      background: var(--status-amber-bg);
+      color: #f2be7e;
+      border-color: rgba(217, 160, 91, 0.35);
+    }
+
+    .badge-critical {
+      background: var(--status-red-bg);
+      color: #f87171;
+      border-color: var(--status-red);
+    }
+
+    .badge-high {
+      background: var(--status-amber-bg);
+      color: #f2be7e;
+      border-color: var(--status-amber);
+    }
+
+    .badge-medium {
+      background: rgba(230, 204, 178, 0.12);
+      color: #e6ccb2;
+      border-color: var(--border-strong);
+    }
+
+    .badge-low {
+      background: rgba(255, 255, 255, 0.06);
+      color: #b5ada2;
+      border-color: var(--border-strong);
+    }
 
     /* Filter Controls */
     .filter-bar {
@@ -181,6 +313,7 @@
       margin-bottom: 0.85rem;
       flex-wrap: wrap;
     }
+
     .filter-btn {
       background: var(--bg-surface-elevated);
       color: var(--text-secondary);
@@ -193,7 +326,12 @@
       font-family: inherit;
       transition: background-color 0.15s, color 0.15s;
     }
-    .filter-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+
+    .filter-btn:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+
     .filter-btn.active {
       background: var(--accent-blue);
       color: #090908;
@@ -208,11 +346,13 @@
       overflow-x: auto;
       background: var(--bg-surface);
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       text-align: left;
     }
+
     th {
       background: var(--bg-surface-elevated);
       color: var(--text-secondary);
@@ -221,14 +361,21 @@
       padding: 0.55rem 0.85rem;
       border-bottom: 1px solid var(--border-strong);
     }
+
     td {
       padding: 0.55rem 0.85rem;
       border-bottom: 1px solid var(--border-subtle);
       color: var(--text-primary);
       vertical-align: middle;
     }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: var(--bg-surface-hover); }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: var(--bg-surface-hover);
+    }
 
     /* ==========================================================================
        LOGIN VIEW
@@ -241,6 +388,7 @@
       padding: 1.5rem;
       background: var(--bg-root);
     }
+
     .login-panel {
       width: 100%;
       max-width: 440px;
@@ -250,22 +398,26 @@
       border-radius: 6px;
       padding: 2rem;
     }
+
     .login-header {
       border-bottom: 1px solid var(--border-subtle);
       padding-bottom: 1.25rem;
       margin-bottom: 1.25rem;
     }
+
     .login-title {
       font-size: 16px;
       font-weight: 700;
       color: var(--text-primary);
       letter-spacing: 0.02em;
     }
+
     .login-subtitle {
       font-size: 12px;
       color: var(--text-secondary);
       margin-top: 2px;
     }
+
     .alert-banner {
       background: rgba(230, 204, 178, 0.08);
       border-left: 3px solid var(--accent-blue);
@@ -279,6 +431,7 @@
       border-radius: 3px;
       line-height: 1.45;
     }
+
     .alert-error {
       background: var(--status-red-bg);
       border-left-color: var(--status-red);
@@ -289,8 +442,13 @@
     /* ==========================================================================
        AUTHENTICATED WORKSTATION VIEW
        ========================================================================== */
-    .app-screen { display: none; }
-    .app-screen.active { display: block; }
+    .app-screen {
+      display: none;
+    }
+
+    .app-screen.active {
+      display: block;
+    }
 
     /* Header Bar */
     .top-header {
@@ -304,18 +462,21 @@
       top: 0;
       z-index: 50;
     }
+
     .header-left {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem 0.85rem;
     }
+
     .sys-brand {
       font-weight: 700;
       font-size: 14px;
       color: var(--text-primary);
       letter-spacing: 0.04em;
     }
+
     .sys-tag {
       font-size: 11px;
       color: var(--text-muted);
@@ -324,6 +485,7 @@
       border-left: 1px solid var(--border-strong);
       padding-left: 0.8rem;
     }
+
     .header-right {
       display: flex;
       align-items: center;
@@ -341,16 +503,19 @@
       gap: 1rem;
       flex-wrap: wrap;
     }
+
     .deliv-meta {
       display: flex;
       align-items: center;
       gap: 0.75rem;
     }
+
     .deliv-title {
       font-size: 13px;
       font-weight: 600;
       color: var(--text-primary);
     }
+
     .deliv-clock {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
@@ -377,6 +542,7 @@
       border-bottom: 1px solid var(--border-strong);
       margin-bottom: 1.25rem;
     }
+
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -392,7 +558,12 @@
       border-radius: 4px 4px 0 0;
       font-family: inherit;
     }
-    .tab-btn:hover { color: var(--text-primary); background: var(--bg-surface-elevated); }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+
     .tab-btn.active {
       color: var(--accent-gold-bright);
       background: var(--bg-surface);
@@ -401,6 +572,7 @@
       border-bottom: 1px solid var(--bg-surface);
       margin-bottom: -1px;
     }
+
     .tab-counter {
       background: var(--bg-surface-elevated);
       color: var(--text-secondary);
@@ -419,6 +591,7 @@
       padding: 1rem;
       margin-bottom: 1.25rem;
     }
+
     .panel-header {
       display: flex;
       justify-content: space-between;
@@ -429,11 +602,12 @@
       padding-bottom: 0.75rem;
       margin-bottom: 1rem;
     }
+
     .panel-title {
       font-size: 13px;
       font-weight: 600;
       color: var(--text-primary);
-      }
+    }
 
     /* Modals */
     .modal-overlay {
@@ -448,7 +622,11 @@
       z-index: 100;
       padding: 1rem;
     }
-    .modal-overlay.open { display: flex; }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
     .modal-box {
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
@@ -460,6 +638,7 @@
       overflow-y: auto;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
     }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
@@ -468,6 +647,7 @@
       padding-bottom: 0.75rem;
       margin-bottom: 1.25rem;
     }
+
     .modal-title {
       font-size: 14px;
       font-weight: 700;
@@ -485,40 +665,153 @@
       font-size: 11px;
       margin-top: 2rem;
     }
+
     /* Universal Screen Responsiveness */
     @media (max-width: 768px) {
-      .top-header { position: static; flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.75rem 0.9rem; }
-      .header-left { gap: 0.45rem 0.65rem; }
-      .sys-tag { border-left: none; padding-left: 0; }
-      #userIdentityGroup { margin-left: 0 !important; }
-      .header-right { justify-content: flex-start; flex-wrap: wrap; gap: 0.45rem; }
-      .active-deliverable-bar { flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.65rem 0.9rem; }
-      .main-container { padding: 0.75rem; }
-      .standing-orders-deadline { align-items: flex-start !important; }
-      .panel { padding: 0.85rem; }
-      .panel-header { flex-direction: column; align-items: flex-start; }
-      .panel-header > div { width: 100%; flex-wrap: wrap; }
-      .table-container { -webkit-overflow-scrolling: touch; }
-      .table-container table { min-width: 680px; }
-      #paneCheckpoints form { grid-template-columns: 1fr !important; }
-      #paneScorecard [style*="repeat(3, 1fr)"] { grid-template-columns: 1fr !important; gap: 0.65rem !important; }
-      #scorecardList [style*="repeat(4, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
-      .tab-bar { overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-      .tab-bar::-webkit-scrollbar { display: none; }
-      .modal-box { width: 95vw !important; max-width: 95vw !important; padding: 1rem; }
-      .modal-box [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
-      .footer-bar { flex-direction: column; gap: 0.5rem; text-align: center; }
+      .top-header {
+        position: static;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        padding: 0.75rem 0.9rem;
+      }
+
+      .header-left {
+        gap: 0.45rem 0.65rem;
+      }
+
+      .sys-tag {
+        border-left: none;
+        padding-left: 0;
+      }
+
+      #userIdentityGroup {
+        margin-left: 0 !important;
+      }
+
+      .header-right {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+
+      .active-deliverable-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.65rem 0.9rem;
+      }
+
+      .main-container {
+        padding: 0.75rem;
+      }
+
+      .standing-orders-deadline {
+        align-items: flex-start !important;
+      }
+
+      .panel {
+        padding: 0.85rem;
+      }
+
+      .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .panel-header>div {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .table-container {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .table-container table {
+        min-width: 680px;
+      }
+
+      #paneCheckpoints form {
+        grid-template-columns: 1fr !important;
+      }
+
+      #paneScorecard [style*="repeat(3, 1fr)"] {
+        grid-template-columns: 1fr !important;
+        gap: 0.65rem !important;
+      }
+
+      #scorecardList [style*="repeat(4, 1fr)"] {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+
+      .tab-bar {
+        overflow-x: auto;
+        white-space: nowrap;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .tab-bar::-webkit-scrollbar {
+        display: none;
+      }
+
+      .modal-box {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        padding: 1rem;
+      }
+
+      .modal-box [style*="grid-template-columns"] {
+        grid-template-columns: 1fr !important;
+      }
+
+      .footer-bar {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+      }
     }
+
     @media (max-width: 480px) {
-      .sys-tag { display: none; }
-      .login-container { padding: 1rem; }
-      .login-panel { width: 100% !important; max-width: 100% !important; padding: 1.25rem; }
-      .deliv-meta { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
-      #notifDropdown { position: fixed !important; left: 0.75rem !important; right: 0.75rem !important; top: 4.5rem !important; width: auto !important; max-width: none !important; }
-      .form-input, .form-select, .form-textarea { font-size: 16px; }
+      .sys-tag {
+        display: none;
+      }
+
+      .login-container {
+        padding: 1rem;
+      }
+
+      .login-panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 1.25rem;
+      }
+
+      .deliv-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+      }
+
+      #notifDropdown {
+        position: fixed !important;
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        top: 4.5rem !important;
+        width: auto !important;
+        max-width: none !important;
+      }
+
+      .form-input,
+      .form-select,
+      .form-textarea {
+        font-size: 16px;
+      }
     }
   </style>
 </head>
+
 <body>
 
   <!-- ======================================================================
@@ -529,8 +822,9 @@
       <div class="login-header">
         <div style="display:flex; align-items:center; gap:0.55rem;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
-            <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
+            <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37"
+              stroke-width="1.6" />
+            <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2" />
           </svg>
           <div class="login-title">TOMOS Corporation Proving Ground</div>
         </div>
@@ -539,7 +833,8 @@
 
       <div class="alert-banner">
         <strong>Restricted Access Proving Ground</strong><br>
-        Enter your assigned candidate credential to initialize workstation telemetry and connect to active sprint infrastructure.
+        Enter your assigned candidate credential to initialize workstation telemetry and connect to active sprint
+        infrastructure.
       </div>
 
       <div id="authErrorBanner" class="alert-banner alert-error">
@@ -550,21 +845,11 @@
         <div class="form-group">
           <label class="form-label" for="tokenInput">Candidate Access Key</label>
           <div style="position:relative; display:flex; align-items:center;">
-            <input 
-              type="password" 
-              id="tokenInput" 
-              class="form-input form-input-mono" 
-              placeholder="" 
-              autocomplete="off" 
-              spellcheck="false" 
-              required 
-            />
-            <button 
-              type="button" 
-              onclick="toggleTokenMask()" 
+            <input type="password" id="tokenInput" class="form-input form-input-mono" placeholder="" autocomplete="off"
+              spellcheck="false" required />
+            <button type="button" onclick="toggleTokenMask()"
               style="position:absolute; right:8px; background:transparent; border:none; color:var(--text-secondary); cursor:pointer; font-size:12px;"
-              title="Toggle visibility"
-            >
+              title="Toggle visibility">
               show
             </button>
           </div>
@@ -572,7 +857,8 @@
             <div style="font-size:11px; color:var(--text-muted);">
               Key assigned by lead engineering coordinators.
             </div>
-            <a href="javascript:void(0)" onclick="openRequestResetModal(true)" style="font-size:11px; color:var(--accent-blue); text-decoration:none;">
+            <a href="javascript:void(0)" onclick="openRequestResetModal(true)"
+              style="font-size:11px; color:var(--accent-blue); text-decoration:none;">
               Forgot / Request Reset?
             </a>
           </div>
@@ -584,8 +870,10 @@
         </button>
       </form>
 
-      <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border-subtle); font-size:11px; color:var(--text-muted); line-height:1.4;">
-        Notice: All session durations, git commit milestones, and deliverable submissions are recorded in an append-only audit trail for candidate evaluation.
+      <div
+        style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border-subtle); font-size:11px; color:var(--text-muted); line-height:1.4;">
+        Notice: All session durations, git commit milestones, and deliverable submissions are recorded in an append-only
+        audit trail for candidate evaluation.
       </div>
     </div>
   </div>
@@ -594,26 +882,34 @@
        2. AUTHENTICATED WORKSTATION CONSOLE
        ====================================================================== -->
   <div id="appScreen" class="app-screen">
-    
+
     <!-- Top System Header -->
     <header class="top-header">
       <div class="header-left">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37" stroke-width="1.6"/>
-          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2"/>
+          <path d="M12 2L20 6V12C20 17.2 16.6 20.9 12 22C7.4 20.9 4 17.2 4 12V6L12 2Z" stroke="#d4af37"
+            stroke-width="1.6" />
+          <path d="M12 7L15.5 12L12 17L8.5 12L12 7Z" fill="#e6ccb2" />
         </svg>
         <div class="sys-brand">TOMOS Corporation</div>
         <div class="sys-tag">Threat Oversight, Monitoring &amp; Open Security</div>
-        <div id="userIdentityGroup" style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem; flex-wrap:wrap;">
+        <div id="userIdentityGroup"
+          style="display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem; flex-wrap:wrap;">
           <span id="userNameLabel" style="font-weight:600; color:var(--text-primary); font-size:12px;">Candidate</span>
           <span id="userRoleBadge" class="badge badge-junior">Junior</span>
-          <span id="userTrackBadge" class="badge" style="background:rgba(230, 204, 178, 0.12); color:#e6ccb2; border-color:rgba(230, 204, 178, 0.30); font-size:10px;">DO-326A Track</span>
+          <span id="userTrackBadge" class="badge"
+            style="background:rgba(230, 204, 178, 0.12); color:#e6ccb2; border-color:rgba(230, 204, 178, 0.30); font-size:10px;">DO-326A
+            Track</span>
           <span id="userGovBadge" class="badge badge-online" style="font-size:10px;">● Good Standing</span>
           <span id="userKeyTypeBadge" class="badge badge-medium" style="display:none; font-size:10px;"></span>
-          <button id="btnChangeKeyDirect" class="btn btn-secondary btn-sm" onclick="openCustomTokenModal()" style="font-size:10px; padding:2px 8px; height:22px;" title="Set or update your personal defense access token">
+          <button id="btnChangeKeyDirect" class="btn btn-secondary btn-sm" onclick="openCustomTokenModal()"
+            style="font-size:10px; padding:2px 8px; height:22px;"
+            title="Set or update your personal defense access token">
             Change Key
           </button>
-          <a id="authResetKeyLink" href="javascript:void(0)" onclick="openRequestResetModal(false)" style="display:none; font-size:10px; color:var(--text-secondary); text-decoration:underline;">Request Reset</a>
+          <a id="authResetKeyLink" href="javascript:void(0)" onclick="openRequestResetModal(false)"
+            style="display:none; font-size:10px; color:var(--text-secondary); text-decoration:underline;">Request
+            Reset</a>
         </div>
       </div>
 
@@ -627,22 +923,28 @@
         <span id="sessionTimerBadge" class="badge badge-medium" style="color:var(--text-primary);">
           Session: <span id="sessionTimerDisplay" style="margin-left:3px;">00:00:00</span>
         </span>
-        <span id="totalLoggedBadge" class="badge badge-medium" style="color:var(--accent-gold-bright);" title="Cumulative logged time persisted across all sessions">
+        <span id="totalLoggedBadge" class="badge badge-medium" style="color:var(--accent-gold-bright);"
+          title="Cumulative logged time persisted across all sessions">
           Total: <span id="totalLoggedDisplay" style="margin-left:3px;">00:00:00</span>
         </span>
 
         <!-- Notifications -->
         <div style="position:relative;">
           <button class="btn btn-secondary btn-sm" onclick="toggleNotifMenu()">
-            Alerts <span id="notifBadge" class="tab-counter" style="background:var(--accent-blue); color:#090908; font-weight:700;">0</span>
+            Alerts <span id="notifBadge" class="tab-counter"
+              style="background:var(--accent-blue); color:#090908; font-weight:700;">0</span>
           </button>
-          <div id="notifDropdown" style="display:none; position:absolute; right:0; top:35px; width:min(340px, calc(100vw - 1.5rem)); background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; box-shadow:0 10px 25px rgba(0,0,0,0.5); z-index:60; max-height:400px; overflow-y:auto;">
-            <div style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+          <div id="notifDropdown"
+            style="display:none; position:absolute; right:0; top:35px; width:min(340px, calc(100vw - 1.5rem)); background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:4px; box-shadow:0 10px 25px rgba(0,0,0,0.5); z-index:60; max-height:400px; overflow-y:auto;">
+            <div
+              style="padding:0.6rem 0.8rem; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:11px; font-weight:600;">System notifications</span>
-              <button class="btn btn-secondary btn-sm" style="padding:2px 5px; font-size:10px;" onclick="markAllNotifsRead()">Mark Read</button>
+              <button class="btn btn-secondary btn-sm" style="padding:2px 5px; font-size:10px;"
+                onclick="markAllNotifsRead()">Mark Read</button>
             </div>
             <div id="notifList" style="padding:0.4rem;">
-              <div style="padding:0.8rem; text-align:center; color:var(--text-muted); font-size:11px;">No active alerts.</div>
+              <div style="padding:0.8rem; text-align:center; color:var(--text-muted); font-size:11px;">No active alerts.
+              </div>
             </div>
           </div>
         </div>
@@ -658,8 +960,11 @@
     <div class="active-deliverable-bar">
       <div class="deliv-meta">
         <span style="font-size:11px; font-weight:600; color:var(--text-secondary);">Active focus:</span>
-        <span id="currentDeliverableBadge" class="badge" style="background:var(--bg-surface-elevated); color:var(--text-secondary); border-color:var(--border-strong);">NO DELIVERABLE BOUND</span>
-        <span id="currentDeliverableTitle" class="deliv-title" style="color:var(--text-secondary);">Select "Clock In" on an assigned task below to bind workstation telemetry.</span>
+        <span id="currentDeliverableBadge" class="badge"
+          style="background:var(--bg-surface-elevated); color:var(--text-secondary); border-color:var(--border-strong);">NO
+          DELIVERABLE BOUND</span>
+        <span id="currentDeliverableTitle" class="deliv-title" style="color:var(--text-secondary);">Select "Clock In" on
+          an assigned task below to bind workstation telemetry.</span>
       </div>
 
       <div style="display:flex; align-items:center; gap:0.6rem;">
@@ -677,38 +982,50 @@
     <main class="main-container">
 
       <!-- DO-326A Current Standing Orders & Governance Hub -->
-      <div class="panel" style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-left:4px solid var(--accent-blue); padding:1rem 1.25rem; margin-bottom:1.25rem;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:0.85rem;">
+      <div class="panel"
+        style="background:var(--bg-surface); border:1px solid var(--border-subtle); border-left:4px solid var(--accent-blue); padding:1rem 1.25rem; margin-bottom:1.25rem;">
+        <div
+          style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:0.85rem;">
           <div>
             <div style="font-size:10px; font-weight:500; color:var(--text-muted);">
               Current Standing Orders · TOMOS Swarm-Sec Track
             </div>
-            <div style="font-size:16px; font-weight:700; color:var(--text-primary); margin-top:2px;" id="orderTrackTitle">
+            <div style="font-size:16px; font-weight:700; color:var(--text-primary); margin-top:2px;"
+              id="orderTrackTitle">
               Distroless Docker Infrastructure
             </div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <div
+              style="font-size:12px; color:var(--text-secondary); margin-top:4px; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
               <span>Target Repo Path:</span>
-              <code id="orderTargetPath" style="font-family:var(--font-mono); color:#e6ccb2; background:var(--bg-root); padding:2px 7px; border-radius:3px; border:1px solid var(--border-strong);">infra/docker/Dockerfile.gateway</code>
-              <button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="copyTargetPath()">Copy Path</button>
+              <code id="orderTargetPath"
+                style="font-family:var(--font-mono); color:#e6ccb2; background:var(--bg-root); padding:2px 7px; border-radius:3px; border:1px solid var(--border-strong);">infra/docker/Dockerfile.gateway</code>
+              <button class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;"
+                onclick="copyTargetPath()">Copy Path</button>
             </div>
           </div>
 
-          <div class="standing-orders-deadline" style="display:flex; flex-direction:column; align-items:flex-end; gap:0.4rem;">
+          <div class="standing-orders-deadline"
+            style="display:flex; flex-direction:column; align-items:flex-end; gap:0.4rem;">
             <div style="font-size:10px; font-weight:500; color:var(--text-muted);">Sprint cutoff:</div>
-            <div id="sprintCountdownDisplay" style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#fbbf24;">
+            <div id="sprintCountdownDisplay"
+              style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:#fbbf24;">
               04d 18h 32m 10s
             </div>
-            <span id="orderGovBadge" class="badge badge-online"><span class="status-dot online"></span> In Good Standing</span>
+            <span id="orderGovBadge" class="badge badge-online"><span class="status-dot online"></span> In Good
+              Standing</span>
           </div>
         </div>
 
         <!-- Action Links Toolbar -->
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:0.6rem; border-top:1px solid var(--border-subtle); gap:0.5rem; flex-wrap:wrap;">
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; padding-top:0.6rem; border-top:1px solid var(--border-subtle); gap:0.5rem; flex-wrap:wrap;">
           <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-            <a href="https://github.com/Prime143/tomos-swarm-sec" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+            <a href="https://github.com/Prime143/tomos-swarm-sec" target="_blank" rel="noopener noreferrer"
+              class="btn btn-secondary btn-sm">
               GitHub Repository
             </a>
-            <a id="btnCodeStub" href="https://github.com/Prime143/tomos-swarm-sec" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+            <a id="btnCodeStub" href="https://github.com/Prime143/tomos-swarm-sec" target="_blank"
+              rel="noopener noreferrer" class="btn btn-secondary btn-sm">
               Assigned Code Stub
             </a>
             <button class="btn btn-secondary btn-sm" onclick="openDirectiveModal()">
@@ -717,21 +1034,24 @@
           </div>
 
           <div style="display:flex; gap:0.5rem; align-items:center;">
-            <button class="btn btn-danger-outline btn-sm" onclick="openVoluntaryExitModal()" title="Honorable withdrawal protocol recording a Neutral Log">
+            <button class="btn btn-danger-outline btn-sm" onclick="openVoluntaryExitModal()"
+              title="Honorable withdrawal protocol recording a Neutral Log">
               Voluntary Exit Protocol
             </button>
           </div>
         </div>
       </div>
-      
+
       <!-- Custom Token Prompt Banner (Hidden — single assigned credential mode) -->
-      <div id="customTokenPromptBanner" style="display:none; background:rgba(245, 158, 11, 0.08); border:1px solid var(--status-amber); border-left:4px solid var(--status-amber); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+      <div id="customTokenPromptBanner"
+        style="display:none; background:rgba(245, 158, 11, 0.08); border:1px solid var(--status-amber); border-left:4px solid var(--status-amber); padding:0.75rem 1rem; border-radius:4px; margin-bottom:1.25rem; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
         <div>
           <div style="font-weight:700; font-size:12px; color:#fbbf24;">
             Default Cryptographic Key Active
           </div>
           <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
-            You are currently operating with a default access key. Please configure your personal defense access key below for enhanced security.
+            You are currently operating with a default access key. Please configure your personal defense access key
+            below for enhanced security.
           </div>
         </div>
         <button class="btn btn-primary btn-sm" onclick="openCustomTokenModal()">
@@ -761,14 +1081,18 @@
           <div class="panel-header">
             <div>
               <span class="panel-title">Assigned Engineering Deliverables</span>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Strict completion deadlines enforced by continuous governance sweeper</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Strict completion deadlines enforced
+                by continuous governance sweeper</div>
             </div>
             <div class="filter-bar" style="margin-bottom:0;">
               <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
               <button class="filter-btn active" id="myTaskFilterAll" onclick="filterMyTasks('all', this)">All</button>
-              <button class="filter-btn" id="myTaskFilterActive" onclick="filterMyTasks('active', this)">Active Sprint</button>
-              <button class="filter-btn" id="myTaskFilterSubmitted" onclick="filterMyTasks('submitted', this)">Under Review</button>
-              <button class="filter-btn" id="myTaskFilterCompleted" onclick="filterMyTasks('completed', this)">Completed History</button>
+              <button class="filter-btn" id="myTaskFilterActive" onclick="filterMyTasks('active', this)">Active
+                Sprint</button>
+              <button class="filter-btn" id="myTaskFilterSubmitted" onclick="filterMyTasks('submitted', this)">Under
+                Review</button>
+              <button class="filter-btn" id="myTaskFilterCompleted" onclick="filterMyTasks('completed', this)">Completed
+                History</button>
             </div>
           </div>
 
@@ -803,14 +1127,17 @@
           <div class="panel-header">
             <div>
               <span class="panel-title">Transmit Engineering Status / Checkpoint</span>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Dispatches real-time commits, research progress, and milestone logs directly to the Lead Command Center</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Dispatches real-time commits,
+                research progress, and milestone logs directly to the Lead Command Center</div>
             </div>
           </div>
 
-          <form onsubmit="handleQuickCheckin(event)" style="display:grid; grid-template-columns: 1fr 180px 160px; gap:0.75rem; margin-bottom:1rem;">
+          <form onsubmit="handleQuickCheckin(event)"
+            style="display:grid; grid-template-columns: 1fr 180px 160px; gap:0.75rem; margin-bottom:1rem;">
             <div>
               <label class="form-label">Checkpoint Summary / Commit Reference</label>
-              <input type="text" id="quickLogMsg" class="form-input form-input-mono" placeholder="e.g. Implemented constant-time signature verifier [commit: 8a4c2f]" required />
+              <input type="text" id="quickLogMsg" class="form-input form-input-mono"
+                placeholder="e.g. Implemented constant-time signature verifier [commit: 8a4c2f]" required />
             </div>
             <div>
               <label class="form-label">Log Classification</label>
@@ -828,13 +1155,17 @@
             </div>
           </form>
 
-          <div id="logTransmittedNotice" style="display:none; padding:0.75rem 1rem; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); border-radius:4px; font-size:12px; color:var(--status-green); margin-top:0.75rem;">
-            Status log transmitted to Lead Command Center. All engineering activity streams are centrally monitored and audited on Lead Hub.
+          <div id="logTransmittedNotice"
+            style="display:none; padding:0.75rem 1rem; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.3); border-radius:4px; font-size:12px; color:var(--status-green); margin-top:0.75rem;">
+            Status log transmitted to Lead Command Center. All engineering activity streams are centrally monitored and
+            audited on Lead Hub.
           </div>
 
-          <div id="logArchiveReceipt" style="padding:0.7rem 1rem; background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; font-size:11px; color:var(--text-secondary); margin-top:0.75rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <div id="logArchiveReceipt"
+            style="padding:0.7rem 1rem; background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; font-size:11px; color:var(--text-secondary); margin-top:0.75rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <span id="logArchiveStatusText">Lead Hub Archive: Checking stored checkpoints...</span>
-            <span style="font-family:var(--font-mono); color:var(--text-muted);">Persisted centrally on Lead Hub across sessions</span>
+            <span style="font-family:var(--font-mono); color:var(--text-muted);">Persisted centrally on Lead Hub across
+              sessions</span>
           </div>
         </div>
       </section>
@@ -845,14 +1176,18 @@
           <div class="panel-header">
             <div>
               <span class="panel-title">Technical Blocker & Support Triage</span>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">File escalations for lead resolution guidance</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">File escalations for lead resolution
+                guidance</div>
             </div>
             <div style="display:flex; gap:0.5rem; align-items:center;">
               <div class="filter-bar" style="margin-bottom:0;">
                 <span style="font-size:11px; color:var(--text-secondary); font-weight:500;">Filter:</span>
-                <button class="filter-btn active" id="myTicketFilterAll" onclick="filterMyTickets('all', this)">All</button>
-                <button class="filter-btn" id="myTicketFilterActive" onclick="filterMyTickets('active', this)">Active Blockers</button>
-                <button class="filter-btn" id="myTicketFilterResolved" onclick="filterMyTickets('resolved', this)">Resolved History</button>
+                <button class="filter-btn active" id="myTicketFilterAll"
+                  onclick="filterMyTickets('all', this)">All</button>
+                <button class="filter-btn" id="myTicketFilterActive" onclick="filterMyTickets('active', this)">Active
+                  Blockers</button>
+                <button class="filter-btn" id="myTicketFilterResolved"
+                  onclick="filterMyTickets('resolved', this)">Resolved History</button>
               </div>
               <button class="btn btn-primary btn-sm" onclick="openRaiseTicketModal()">
                 + Open Escalation Ticket
@@ -895,23 +1230,33 @@
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem; margin-bottom:1.5rem;">
-            <div style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
+            <div
+              style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
               <div style="font-size:11px; color:var(--text-secondary); font-weight:500;">Overall grade</div>
-              <div id="scorecardOverallGrade" style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">—</div>
+              <div id="scorecardOverallGrade"
+                style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">
+                —</div>
             </div>
-            <div style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
+            <div
+              style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
               <div style="font-size:11px; color:var(--text-secondary); font-weight:500;">Cumulative average</div>
-              <div id="scorecardAvgScore" style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">— / 100</div>
+              <div id="scorecardAvgScore"
+                style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">
+                — / 100</div>
             </div>
-            <div style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
+            <div
+              style="background:var(--bg-surface-elevated); padding:1rem; border-radius:4px; border:1px solid var(--border-subtle);">
               <div style="font-size:11px; color:var(--text-secondary); font-weight:500;">Deliverables evaluated</div>
-              <div id="scorecardCompletedCount" style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">0</div>
+              <div id="scorecardCompletedCount"
+                style="font-size:24px; font-weight:800; font-family:var(--font-mono); color:var(--text-primary); margin-top:0.25rem;">
+                0</div>
             </div>
           </div>
 
           <div class="panel-title" style="margin-bottom:0.75rem; font-size:12px;">Evaluated Deliverable Records</div>
           <div id="scorecardList">
-            <div style="padding:2rem; text-align:center; color:var(--text-muted); border:1px solid var(--border-subtle); border-radius:4px;">
+            <div
+              style="padding:2rem; text-align:center; color:var(--text-muted); border:1px solid var(--border-subtle); border-radius:4px;">
               No reviewed deliverables recorded yet. Submissions undergo lead review against 4 rubric dimensions.
             </div>
           </div>
@@ -932,13 +1277,18 @@
           <a href="/terms">Terms</a>
           <a href="/security">Security</a>
           <a href="/.well-known/security.txt">security.txt</a>
-          <a href="javascript:void(0)" onclick="openDirectiveModal()" style="color:var(--text-secondary); font-weight:500;">
+          <a href="javascript:void(0)" onclick="openDirectiveModal()"
+            style="color:var(--text-secondary); font-weight:500;">
             System Directive &amp; Rules of Engagement
           </a>
         </div>
       </div>
       <div id="wsFooterMeta" style="font-size:10.5px; color:var(--text-muted); line-height:1.5;">
-        Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress) &middot; Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect &middot; &copy; 2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).
+        Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited
+        (incorporation in progress) &middot; Location: Pune, Maharashtra, India (pre-incorporation operating location)
+        &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect &middot; &copy;
+        2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir
+        Murudkar, Pune, India).
       </div>
     </footer>
   </div>
@@ -959,7 +1309,10 @@
             Section A — Strategic Purpose
           </h4>
           <p>
-            TOMOS Corporation operates an open engineering proving ground and threat oversight platform. The facility bridges theoretical computer science education into disciplined, production-grade engineering practice through live-infrastructure sprints. Candidates build defensive tooling, security verification suites, and fault-tolerant software engineered for public utility, civic governance, and national infrastructure.
+            TOMOS Corporation operates an open engineering proving ground and threat oversight platform. The facility
+            bridges theoretical computer science education into disciplined, production-grade engineering practice
+            through live-infrastructure sprints. Candidates build defensive tooling, security verification suites, and
+            fault-tolerant software engineered for public utility, civic governance, and national infrastructure.
           </p>
         </div>
 
@@ -968,10 +1321,15 @@
             Section B — Standards of Engagement
           </h4>
           <ul style="padding-left:1.25rem;">
-            <li><strong>Credential Non-Disclosure:</strong> Access keys are non-transferable cryptographic credentials bound to single candidates. Disclosure or sharing triggers immediate revocation.</li>
-            <li><strong>Telemetry Integrity:</strong> Zero tolerance for heartbeat spoofing, automated keep-alive inflation, or synthetic interaction generators. Telemetry monitors workstation focus versus external tooling to ensure realistic production discipline.</li>
-            <li><strong>Hard Deadlines:</strong> Deliverables must be submitted before deadline expiration. Automated sweepers flag overdue tasks every 60 seconds.</li>
-            <li><strong>Code Hygiene & Verification:</strong> All submitted software must be defensive, parameterized against SQL injection, resilient to malformed payloads, and accompanied by verifiable test suites.</li>
+            <li><strong>Credential Non-Disclosure:</strong> Access keys are non-transferable cryptographic credentials
+              bound to single candidates. Disclosure or sharing triggers immediate revocation.</li>
+            <li><strong>Telemetry Integrity:</strong> Zero tolerance for heartbeat spoofing, automated keep-alive
+              inflation, or synthetic interaction generators. Telemetry monitors workstation focus versus external
+              tooling to ensure realistic production discipline.</li>
+            <li><strong>Hard Deadlines:</strong> Deliverables must be submitted before deadline expiration. Automated
+              sweepers flag overdue tasks every 60 seconds.</li>
+            <li><strong>Code Hygiene & Verification:</strong> All submitted software must be defensive, parameterized
+              against SQL injection, resilient to malformed payloads, and accompanied by verifiable test suites.</li>
           </ul>
         </div>
 
@@ -980,7 +1338,9 @@
             Section C — Immutable Auditing & Non-Repudiation
           </h4>
           <p>
-            All workstation interactions—including authentication handshakes, state transitions, milestone checkpoints, and artifact submissions—are committed to an immutable append-only audit trail. This records candidate progression objectively for technical certifications and recommendations.
+            All workstation interactions—including authentication handshakes, state transitions, milestone checkpoints,
+            and artifact submissions—are committed to an immutable append-only audit trail. This records candidate
+            progression objectively for technical certifications and recommendations.
           </p>
         </div>
       </div>
@@ -1013,15 +1373,19 @@
         </div>
 
         <!-- Optional Deliverable File Attachment -->
-        <div class="form-group" style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
+        <div class="form-group"
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
           <label class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
             <span>Attach Deliverable Asset / File Archive (ZIP, PDF, Code Bundle up to 10MB)</span>
             <span style="font-size:10px; color:var(--text-muted); text-transform:none;">Optional</span>
           </label>
           <input type="file" id="submitFileInput" class="form-input" onchange="handleSubmitFileSelected(event)" />
-          <div id="submitFilePreview" style="display:none; margin-top:6px; padding:4px 8px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:3px; align-items:center; justify-content:space-between;">
-            <span id="submitFileNameSize" style="font-family:var(--font-mono); font-size:11px; color:var(--status-green);"></span>
-            <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;" onclick="clearSubmitFile()">✕ Remove</button>
+          <div id="submitFilePreview"
+            style="display:none; margin-top:6px; padding:4px 8px; background:var(--bg-surface-elevated); border:1px solid var(--border-strong); border-radius:3px; align-items:center; justify-content:space-between;">
+            <span id="submitFileNameSize"
+              style="font-family:var(--font-mono); font-size:11px; color:var(--status-green);"></span>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px; font-size:10px;"
+              onclick="clearSubmitFile()">✕ Remove</button>
           </div>
         </div>
 
@@ -1031,7 +1395,8 @@
         </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
           <button type="button" class="btn btn-secondary" onclick="closeSubmitModal()">Cancel</button>
-          <button type="submit" id="btnDeliverableSubmit" class="btn btn-primary">Transmit Deliverable for Lead Review</button>
+          <button type="submit" id="btnDeliverableSubmit" class="btn btn-primary">Transmit Deliverable for Lead
+            Review</button>
         </div>
       </form>
     </div>
@@ -1077,7 +1442,8 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="ticketDescription">Technical Details & Reproduction Logs</label>
-          <textarea id="ticketDescription" class="form-textarea form-input-mono" rows="4" placeholder="" required></textarea>
+          <textarea id="ticketDescription" class="form-textarea form-input-mono" rows="4" placeholder=""
+            required></textarea>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem;">
           <button type="button" class="btn btn-secondary" onclick="closeRaiseTicketModal()">Cancel</button>
@@ -1099,44 +1465,39 @@
 
       <div class="alert-banner" style="margin-bottom:1rem;">
         <strong>Defense Access Control Directive (CIS & NIST SP 800-63B)</strong><br>
-        Personal access credentials must be at least 12 characters long. Once updated, your new cryptographic token is saved and required for all subsequent logins. You can rotate this key at any time.
+        Personal access credentials must be at least 12 characters long. Once updated, your new cryptographic token is
+        saved and required for all subsequent logins. You can rotate this key at any time.
       </div>
 
       <form onsubmit="handleCustomTokenSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="customTokenInput">New Personal Access Key</label>
           <div style="position:relative; display:flex; align-items:center;">
-            <input 
-              type="password" 
-              id="customTokenInput" 
-              class="form-input form-input-mono" 
-              placeholder="" 
-              autocomplete="off" 
-              spellcheck="false" 
-              required 
-              oninput="handleCustomTokenInput(this.value)"
-            />
-            <button 
-              type="button" 
-              onclick="toggleCustomTokenMask()" 
+            <input type="password" id="customTokenInput" class="form-input form-input-mono" placeholder=""
+              autocomplete="off" spellcheck="false" required oninput="handleCustomTokenInput(this.value)" />
+            <button type="button" onclick="toggleCustomTokenMask()"
               style="position:absolute; right:8px; background:transparent; border:none; color:var(--text-secondary); cursor:pointer; font-size:12px;"
-              title="Toggle visibility"
-            >
+              title="Toggle visibility">
               show
             </button>
           </div>
         </div>
 
         <!-- Real-Time Entropy Assessment Meter -->
-        <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem; margin-bottom:1rem;">
+        <div
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem; margin-bottom:1rem;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
             <span style="font-size:11px; color:var(--text-muted); font-weight:500;">Security strength:</span>
             <span id="customTokenEntropyBadge" class="badge badge-medium">Evaluating</span>
           </div>
-          <div style="height:4px; background:var(--bg-surface-elevated); border-radius:2px; overflow:hidden; margin-bottom:0.6rem;">
-            <div id="customTokenEntropyBar" style="height:100%; width:0%; background:var(--status-red); transition:width 0.2s, background-color 0.2s;"></div>
+          <div
+            style="height:4px; background:var(--bg-surface-elevated); border-radius:2px; overflow:hidden; margin-bottom:0.6rem;">
+            <div id="customTokenEntropyBar"
+              style="height:100%; width:0%; background:var(--status-red); transition:width 0.2s, background-color 0.2s;">
+            </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:11px; color:var(--text-muted);">
+          <div
+            style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:11px; color:var(--text-muted);">
             <div id="ruleLength">○ Minimum 12 characters</div>
             <div id="ruleUpper">○ Uppercase & Lowercase letters</div>
             <div id="ruleNumber">○ Numerical digits (0-9)</div>
@@ -1163,7 +1524,8 @@
       </div>
 
       <div class="alert-banner" style="margin-bottom:1rem;">
-        If you have lost, forgotten, or experienced compromise with your personal access key, dispatch an official reset assistance request directly to Lead Operations.
+        If you have lost, forgotten, or experienced compromise with your personal access key, dispatch an official reset
+        assistance request directly to Lead Operations.
       </div>
 
       <form onsubmit="handleRequestResetSubmit(event)">
@@ -1194,26 +1556,35 @@
         <div class="modal-title" id="viewSubModalTitle">Deliverable Submission Record</div>
         <button class="btn btn-secondary btn-sm" onclick="closeViewSubmissionModal()">✕</button>
       </div>
-      <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+      <div
+        style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
           <span style="font-size:11px; color:var(--text-muted); font-weight:500;">Status</span>
           <span id="viewSubStatusBadge" class="badge">Submitted</span>
         </div>
         <div style="font-size:11px; color:var(--text-muted); font-weight:500); margin-top:8px;">Artifact / PR URL:</div>
         <div style="margin-top:2px;">
-          <a id="viewSubUrlLink" href="#" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-blue); word-break:break-all;"></a>
+          <a id="viewSubUrlLink" href="#" target="_blank" rel="noopener noreferrer"
+            style="font-family:var(--font-mono); font-size:12px; color:var(--accent-blue); word-break:break-all;"></a>
         </div>
-        <div style="font-size:11px; color:var(--text-muted); font-weight:500); margin-top:12px;">Engineering remarks:</div>
-        <div id="viewSubRemarks" style="font-size:12px; color:var(--text-secondary); margin-top:2px; font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px;"></div>
+        <div style="font-size:11px; color:var(--text-muted); font-weight:500); margin-top:12px;">Engineering remarks:
+        </div>
+        <div id="viewSubRemarks"
+          style="font-size:12px; color:var(--text-secondary); margin-top:2px; font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px;">
+        </div>
       </div>
 
-      <div id="viewSubReviewSection" style="display:none; background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+      <div id="viewSubReviewSection"
+        style="display:none; background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
           <span style="font-size:11px; font-weight:600; color:var(--text-primary);">Lead evaluator review</span>
-          <span id="viewSubScoreDisplay" style="font-family:var(--font-mono); font-size:14px; font-weight:800; color:var(--status-green);">— / 100</span>
+          <span id="viewSubScoreDisplay"
+            style="font-family:var(--font-mono); font-size:14px; font-weight:800; color:var(--status-green);">— /
+            100</span>
         </div>
         <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Feedback:</div>
-        <div id="viewSubFeedback" style="font-size:12px; color:var(--text-secondary); margin-top:2px; line-height:1.5;"></div>
+        <div id="viewSubFeedback" style="font-size:12px; color:var(--text-secondary); margin-top:2px; line-height:1.5;">
+        </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end;">
@@ -1231,7 +1602,8 @@
         <div class="modal-title" id="ticketDetailModalTitle">Escalation Ticket Details</div>
         <button class="btn btn-secondary btn-sm" onclick="closeTicketDetailModal()">✕</button>
       </div>
-      <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+      <div
+        style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
           <div style="display:flex; gap:0.4rem;">
             <span id="ticketDetailCategory" class="badge badge-medium">technical</span>
@@ -1239,12 +1611,17 @@
           </div>
           <span id="ticketDetailStatus" class="badge">open</span>
         </div>
-        <div id="ticketDetailSubject" style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;"></div>
-        <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Technical details &amp; reproduction logs:</div>
-        <div id="ticketDetailDescription" style="font-size:11px; color:var(--text-secondary); font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px; max-height:160px; overflow-y:auto; margin-top:2px;"></div>
+        <div id="ticketDetailSubject"
+          style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;"></div>
+        <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Technical details &amp; reproduction
+          logs:</div>
+        <div id="ticketDetailDescription"
+          style="font-size:11px; color:var(--text-secondary); font-family:var(--font-mono); white-space:pre-wrap; background:rgba(0,0,0,0.2); padding:0.5rem; border-radius:3px; max-height:160px; overflow-y:auto; margin-top:2px;">
+        </div>
       </div>
 
-      <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
+      <div
+        style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:0.85rem; margin-bottom:1rem;">
         <div style="font-size:11px; font-weight:600; color:var(--text-primary); margin-bottom:4px;">Lead guidance:</div>
         <div id="ticketDetailGuidance" style="font-size:12px; color:var(--text-secondary); line-height:1.5;"></div>
       </div>
@@ -1267,33 +1644,37 @@
         <button class="btn btn-secondary btn-sm" onclick="closeVoluntaryExitModal()">✕</button>
       </div>
 
-      <div class="alert-banner" style="background:rgba(230, 204, 178, 0.08); border-left:4px solid var(--accent-blue); margin-bottom:1rem; font-size:12px; line-height:1.5;">
+      <div class="alert-banner"
+        style="background:rgba(230, 204, 178, 0.08); border-left:4px solid var(--accent-blue); margin-bottom:1rem; font-size:12px; line-height:1.5;">
         <strong>Honorable Departure Standard (DO-326A Section 4):</strong><br>
-        Engineering candidates encountering irreconcilable scheduling conflicts, academic priorities, or career transitions may execute this formal exit protocol.
+        Engineering candidates encountering irreconcilable scheduling conflicts, academic priorities, or career
+        transitions may execute this formal exit protocol.
         <ul style="margin-top:0.4rem; padding-left:1.2rem; color:var(--text-secondary); font-size:11px;">
           <li>Your record will be officially designated as a <strong>Neutral Log</strong> (honorable discharge).</li>
-          <li>Your assigned module (<code id="exitTrackName">Module</code>) will be immediately backfilled by the Lead Golden Master codebase to ensure zero disruption to the cohort.</li>
-          <li>Unlike unannounced abandonment or ghosting (which files a permanent <strong>Adverse Log</strong>), a Neutral Log preserves your professional standing and eligibility for future fellowships.</li>
+          <li>Your assigned module (<code id="exitTrackName">Module</code>) will be immediately backfilled by the Lead
+            Golden Master codebase to ensure zero disruption to the cohort.</li>
+          <li>Unlike unannounced abandonment or ghosting (which files a permanent <strong>Adverse Log</strong>), a
+            Neutral Log preserves your professional standing and eligibility for future fellowships.</li>
         </ul>
       </div>
 
       <form onsubmit="handleVoluntaryExitSubmit(event)">
         <div class="form-group">
-          <label class="form-label" for="exitReasonInput">Formal Departure Statement & Handover Notes (Min. 10 chars)</label>
-          <textarea 
-            id="exitReasonInput" 
-            class="form-textarea form-input-mono" 
-            rows="3" 
-            placeholder="Please detail your reason for departure and any active handover notes for Lead engineering..." 
-            required 
-            minlength="10"
-          ></textarea>
+          <label class="form-label" for="exitReasonInput">Formal Departure Statement & Handover Notes (Min. 10
+            chars)</label>
+          <textarea id="exitReasonInput" class="form-textarea form-input-mono" rows="3"
+            placeholder="Please detail your reason for departure and any active handover notes for Lead engineering..."
+            required minlength="10"></textarea>
         </div>
 
-        <div class="form-group" style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
-          <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:11px; color:var(--text-primary); cursor:pointer;">
+        <div class="form-group"
+          style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.75rem;">
+          <label
+            style="display:flex; align-items:flex-start; gap:0.5rem; font-size:11px; color:var(--text-primary); cursor:pointer;">
             <input type="checkbox" id="exitAckCheckbox" required style="margin-top:2px;" />
-            <span>I confirm that I am respectfully withdrawing from the TOMOS Corporation proving ground. I acknowledge that my access credential will be decommissioned and my module transferred to Lead Golden Master backfill.</span>
+            <span>I confirm that I am respectfully withdrawing from the TOMOS Corporation proving ground. I acknowledge
+              that my access credential will be decommissioned and my module transferred to Lead Golden Master
+              backfill.</span>
           </label>
         </div>
 
@@ -1309,7 +1690,35 @@
        CLIENT LOGIC & TELEMETRY CONTROLLER
        ====================================================================== -->
   <script>
-    let TOKEN = sessionStorage.getItem('tomos_candidate_token') || '';
+    const TOKEN_KEY = 'tomos_candidate_token';
+    const ACTIVE_TASK_KEY = 'tomos_active_task_id';
+
+    function getStoredToken() {
+      return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+    }
+    function setStoredToken(tokenVal) {
+      if (tokenVal) {
+        localStorage.setItem(TOKEN_KEY, tokenVal);
+        sessionStorage.setItem(TOKEN_KEY, tokenVal);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+      }
+    }
+    function getStoredActiveTaskId() {
+      const raw = localStorage.getItem(ACTIVE_TASK_KEY);
+      const parsed = raw ? parseInt(raw, 10) : 0;
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    }
+    function setStoredActiveTaskId(taskId) {
+      if (taskId) {
+        localStorage.setItem(ACTIVE_TASK_KEY, String(taskId));
+      } else {
+        localStorage.removeItem(ACTIVE_TASK_KEY);
+      }
+    }
+
+    let TOKEN = getStoredToken();
     let currentCandidate = null;
     let sessionSeconds = 0;
     let baseCumulativeSeconds = 0;
@@ -1317,10 +1726,13 @@
     let timerInterval = null;
     let deliverableTimerInterval = null;
     let heartbeatInterval = null;
+    let heartbeatWorker = null;
+    let lastHeartbeatAtMs = 0;
+    let isRecoveringSession = false;
     let syncInterval = null;
     let cachedTasks = [];
     let cachedTickets = [];
-    let activeTaskId = null;
+    let activeTaskId = getStoredActiveTaskId();
     let activeMyTaskFilter = 'all';
     let activeMyTicketFilter = 'all';
     let selectedSubmitFile = null;
@@ -1335,14 +1747,24 @@
         }, { passive: true });
       });
 
-      // Page Visibility API: Detect when candidate switches tabs
+      // Page Visibility API & Focus: Immediately sync heartbeat when candidate returns to workstation tab
       document.addEventListener('visibilitychange', () => {
         updateTelemetryHUD();
+        if (!document.hidden && TOKEN) {
+          sendHeartbeat(true);
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (TOKEN) sendHeartbeat(true);
+      });
+      window.addEventListener('online', () => {
+        if (TOKEN) sendHeartbeat(true);
       });
 
-      // Strict Presence: Closing or navigating away from workstation immediately marks candidate offline
+      // Only send immediate tab-close logout if candidate is NOT actively clocked into a deliverable.
+      // Clocked-in sessions stay alive across IDE work, page reloads, and brief browser sleeps until explicit End Session.
       window.addEventListener('pagehide', () => {
-        if (!TOKEN) return;
+        if (!TOKEN || activeTaskId) return;
         try {
           fetch('/api/session/logout', {
             method: 'POST',
@@ -1353,7 +1775,7 @@
             body: JSON.stringify({ reason: 'tab_closed' }),
             keepalive: true
           });
-        } catch (_) {}
+        } catch (_) { }
       });
 
       if (TOKEN) {
@@ -1373,18 +1795,20 @@
             'Authorization': `Bearer ${TOKEN}`
           }
         });
-        if (!res.ok) {
-          sessionStorage.removeItem('tomos_candidate_token');
+        if (res.status === 401 || res.status === 403 || res.status === 423) {
+          setStoredToken('');
+          setStoredActiveTaskId(null);
           TOKEN = '';
+          activeTaskId = null;
           return;
         }
+        if (!res.ok) return;
         const data = await res.json();
         currentCandidate = data.candidate;
         updateCandidateKeyUI();
         initWorkstation();
       } catch (_) {
-        sessionStorage.removeItem('tomos_candidate_token');
-        TOKEN = '';
+        // Keep stored credential on transient network / deploy restarts
       }
     }
 
@@ -1454,7 +1878,7 @@
       }
 
       TOKEN = token;
-      sessionStorage.setItem('tomos_candidate_token', TOKEN);
+      setStoredToken(TOKEN);
 
       submitBtn.disabled = true;
       spinner.style.display = 'inline';
@@ -1471,7 +1895,7 @@
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          sessionStorage.removeItem('tomos_candidate_token');
+          setStoredToken('');
           TOKEN = '';
           submitBtn.disabled = false;
           spinner.style.display = 'none';
@@ -1654,7 +2078,27 @@
       el.innerText = `${String(days).padStart(2, '0')}d ${String(hours).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
     }
 
-    function initWorkstation() {
+    function startHeartbeatTicker() {
+      clearInterval(heartbeatInterval);
+      if (heartbeatWorker) {
+        try { heartbeatWorker.terminate(); } catch (_) { }
+        heartbeatWorker = null;
+      }
+
+      // Backup standard interval
+      heartbeatInterval = setInterval(() => sendHeartbeat(false), 15000);
+
+      // Web Worker timer resists aggressive background-tab throttling when candidate works in IDE/terminal
+      try {
+        const blob = new Blob(['setInterval(() => postMessage(1), 15000);'], { type: 'application/javascript' });
+        const workerUrl = URL.createObjectURL(blob);
+        heartbeatWorker = new Worker(workerUrl);
+        heartbeatWorker.onmessage = () => sendHeartbeat(false);
+        URL.revokeObjectURL(workerUrl);
+      } catch (_) { }
+    }
+
+    async function initWorkstation() {
       document.getElementById('authScreen').style.display = 'none';
       document.getElementById('appScreen').classList.add('active');
 
@@ -1680,10 +2124,9 @@
         if (totalEl) totalEl.innerText = formatClock(baseCumulativeSeconds + sessionSeconds);
       }, 1000);
 
-      // Start periodic 15-second heartbeat telemetry
-      clearInterval(heartbeatInterval);
-      sendHeartbeat();
-      heartbeatInterval = setInterval(sendHeartbeat, 15000);
+      // Start periodic 15-second heartbeat telemetry (Web Worker + fallback interval)
+      sendHeartbeat(true);
+      startHeartbeatTicker();
 
       // Start periodic 20-second background data sync (tasks, alerts, tickets)
       clearInterval(syncInterval);
@@ -1695,14 +2138,71 @@
         }
       }, 20000);
 
-      loadMyTasks();
+      await loadMyTasks();
+      const savedTaskId = getStoredActiveTaskId();
+      if (savedTaskId) {
+        const matchingTask = cachedTasks.find(t => t.id === savedTaskId && t.status !== 'completed');
+        if (matchingTask) {
+          await handleClockIn(savedTaskId, { silent: true });
+        } else {
+          setStoredActiveTaskId(null);
+          activeTaskId = null;
+        }
+      }
       loadMyWorkLogs();
       loadMyTickets();
       loadNotifications();
     }
 
-    async function sendHeartbeat() {
-      if (!TOKEN) return;
+    async function silentlyRecoverSession() {
+      if (!TOKEN || isRecoveringSession) return;
+      isRecoveringSession = true;
+      try {
+        const res = await fetch('/api/session/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${TOKEN}`
+          }
+        });
+
+        if (res.status === 401 || res.status === 403 || res.status === 423) {
+          await handleLogout({ skipApi: true });
+          return;
+        }
+        if (!res.ok) return;
+
+        const data = await res.json().catch(() => ({}));
+        if (data.candidate) {
+          currentCandidate = data.candidate;
+          baseCumulativeSeconds = Number(data.candidate.cumulative_active_seconds || baseCumulativeSeconds || 0);
+          sessionSeconds = 0;
+        }
+
+        // Re-bind clocked-in deliverable seamlessly on the newly recovered server session
+        if (activeTaskId) {
+          await fetch('/api/candidate/clock-in', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${TOKEN}`
+            },
+            body: JSON.stringify({ task_id: activeTaskId })
+          }).catch(() => { });
+        }
+        updateTelemetryHUD();
+      } catch (_) {
+        // Ignore transient offline errors; candidate stays logged in locally
+      } finally {
+        isRecoveringSession = false;
+      }
+    }
+
+    async function sendHeartbeat(force = false) {
+      if (!TOKEN || isRecoveringSession) return;
+      const now = Date.now();
+      if (!force && (now - lastHeartbeatAtMs) < 8000) return;
+      lastHeartbeatAtMs = now;
       const isVisible = !document.hidden;
 
       try {
@@ -1715,15 +2215,19 @@
           body: JSON.stringify({ is_tab_focused: isVisible, active_task_id: activeTaskId })
         });
 
-        if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 423) {
-          handleLogout();
+        if (res.status === 401 || res.status === 403 || res.status === 423) {
+          await handleLogout({ skipApi: true });
+          return;
+        }
+        if (res.status === 400) {
+          await silentlyRecoverSession();
           return;
         }
         const data = await res.json().catch(() => ({}));
         if (data.status === 'idle') {
-          handleLogout();
+          await silentlyRecoverSession();
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function filterMyTasks(filter, btn) {
@@ -1750,7 +2254,7 @@
         document.getElementById('tabCountTasks').innerText = cachedTasks.length;
 
         renderMyTasksTable();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function renderMyTasksTable() {
@@ -1798,10 +2302,10 @@
         } else {
           actionButtons = `
             <div style="display:flex; justify-content:flex-end; gap:0.4rem;">
-              ${isClocked 
-                ? `<button class="btn btn-secondary btn-sm" onclick="handleClockOut()">Pause</button>` 
-                : `<button class="btn btn-primary btn-sm" onclick="handleClockIn(${t.id})">Clock In</button>`
-              }
+              ${isClocked
+              ? `<button class="btn btn-secondary btn-sm" onclick="handleClockOut()">Pause</button>`
+              : `<button class="btn btn-primary btn-sm" onclick="handleClockIn(${t.id})">Clock In</button>`
+            }
               <button class="btn btn-secondary btn-sm" onclick="openSubmitModal(${t.id}, '${escapeHtml(t.title).replace(/'/g, "\\'")}')">
                 Submit
               </button>
@@ -1905,7 +2409,7 @@
       });
     }
 
-    async function handleClockIn(taskId) {
+    async function handleClockIn(taskId, opts = {}) {
       try {
         const res = await fetch('/api/candidate/clock-in', {
           method: 'POST',
@@ -1918,6 +2422,7 @@
         if (!res.ok) return;
 
         activeTaskId = taskId;
+        setStoredActiveTaskId(taskId);
         const task = cachedTasks.find(t => t.id === taskId);
         document.getElementById('currentDeliverableBadge').className = 'badge badge-online';
         document.getElementById('currentDeliverableBadge').innerText = `TASK #${taskId}`;
@@ -1925,7 +2430,7 @@
         document.getElementById('currentDeliverableTitle').style.color = 'var(--text-primary)';
         document.getElementById('deliverableClockWrapper').style.display = 'inline-flex';
 
-        deliverableSeconds = 0;
+        if (!opts.silent) deliverableSeconds = 0;
         clearInterval(deliverableTimerInterval);
         deliverableTimerInterval = setInterval(() => {
           deliverableSeconds++;
@@ -1937,7 +2442,7 @@
 
         updateTelemetryHUD();
         loadMyTasks();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function handleClockOut() {
@@ -1948,6 +2453,7 @@
         });
 
         activeTaskId = null;
+        setStoredActiveTaskId(null);
         clearInterval(deliverableTimerInterval);
         document.getElementById('currentDeliverableBadge').className = 'badge';
         document.getElementById('currentDeliverableBadge').innerText = 'NO DELIVERABLE BOUND';
@@ -1957,7 +2463,7 @@
 
         updateTelemetryHUD();
         loadMyTasks();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function handleSubmitFileSelected(e) {
@@ -2100,7 +2606,7 @@
             statusEl.innerHTML = `Lead Hub Archive: <strong>${logs.length} checkpoint(s)</strong> permanently saved · Last entry: <span style="font-family:var(--font-mono);">${formatTimestamp(logs[0].created_at)}</span>`;
           }
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function handleQuickCheckin(e) {
@@ -2128,7 +2634,7 @@
           }
           await loadMyWorkLogs();
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function filterMyTickets(filter, btn) {
@@ -2151,7 +2657,7 @@
         document.getElementById('tabCountTickets').innerText = cachedTickets.filter(t => t.status !== 'closed' && t.status !== 'resolved').length;
 
         renderMyTicketsTable();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function renderMyTicketsTable() {
@@ -2396,7 +2902,7 @@
 
         const data = await res.json();
         TOKEN = custom_token;
-        sessionStorage.setItem('tomos_candidate_token', TOKEN);
+        setStoredToken(TOKEN);
         if (currentCandidate) {
           currentCandidate.custom_token_set = 1;
           currentCandidate.must_change_token = 0;
@@ -2581,7 +3087,7 @@
           loadMyTickets();
           alert('Escalation ticket filed. Lead engineering coordinators notified.');
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function loadScorecard() {
@@ -2614,7 +3120,7 @@
 
         list.innerHTML = evals.map(ev => {
           let rubric = null;
-          try { rubric = typeof ev.rubric_breakdown === 'string' ? JSON.parse(ev.rubric_breakdown) : ev.rubric_breakdown; } catch (_) {}
+          try { rubric = typeof ev.rubric_breakdown === 'string' ? JSON.parse(ev.rubric_breakdown) : ev.rubric_breakdown; } catch (_) { }
 
           return `
             <div style="background:var(--bg-surface-elevated); border:1px solid var(--border-subtle); border-radius:4px; padding:1.25rem; margin-bottom:1rem;">
@@ -2646,7 +3152,7 @@
           `;
         }).join('');
 
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function loadNotifications() {
@@ -2675,7 +3181,7 @@
             <div style="font-size:10px; color:var(--text-muted); margin-top:4px; font-family:var(--font-mono);">${formatTimestamp(n.created_at)}</div>
           </div>
         `).join('');
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function toggleNotifMenu() {
@@ -2690,15 +3196,15 @@
           headers: { 'Authorization': `Bearer ${TOKEN}` }
         });
         loadNotifications();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function openDirectiveModal() { document.getElementById('directiveModal').classList.add('open'); }
     function closeDirectiveModal() { document.getElementById('directiveModal').classList.remove('open'); }
 
-    async function handleLogout() {
+    async function handleLogout(opts = {}) {
       const tokenToRevoke = TOKEN;
-      if (tokenToRevoke) {
+      if (tokenToRevoke && !opts.skipApi) {
         try {
           await fetch('/api/session/logout', {
             method: 'POST',
@@ -2709,14 +3215,19 @@
             body: JSON.stringify({ reason: 'manual_logout' }),
             keepalive: true
           });
-        } catch (_) {}
+        } catch (_) { }
       }
 
       clearInterval(timerInterval);
       clearInterval(deliverableTimerInterval);
       clearInterval(heartbeatInterval);
+      if (heartbeatWorker) {
+        try { heartbeatWorker.terminate(); } catch (_) { }
+        heartbeatWorker = null;
+      }
       clearInterval(syncInterval);
-      sessionStorage.removeItem('tomos_candidate_token');
+      setStoredToken('');
+      setStoredActiveTaskId(null);
       TOKEN = '';
       activeTaskId = null;
       cachedTasks = [];
@@ -2754,7 +3265,8 @@
       const m = document.getElementById('wsFooterMeta');
       if (b) b.innerText = `${p.brandAttribution} · ${p.tagline}`;
       if (m) m.innerText = `${p.entityStatusLine} · Registered Office: ${p.registeredOffice} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
-    }).catch(() => {});
+    }).catch(() => { });
   </script>
 </body>
+
 </html>

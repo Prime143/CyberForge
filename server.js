@@ -246,7 +246,7 @@ app.get('/uploads/tasks/:filename', async (req, res) => {
     const buf = Buffer.from(row.file_data_b64, 'base64');
     try {
       fs.writeFileSync(diskPath, buf);
-    } catch (_) {}
+    } catch (_) { }
 
     res.setHeader('Content-Type', row.mime_type || 'application/octet-stream');
     res.setHeader('Content-Length', buf.length);
@@ -299,7 +299,7 @@ app.post('/api/upload', requireCandidateOrAdmin, express.json({ limit: '10mb' })
 
     try {
       fs.writeFileSync(targetPath, buffer);
-    } catch (_) {}
+    } catch (_) { }
 
     await run(
       `INSERT INTO stored_uploads (stored_key, original_name, mime_type, file_size, file_data_b64)
@@ -630,7 +630,9 @@ app.get('/api/admin/candidates', requireAdmin, async (req, res) => {
           SELECT 1 FROM activity_logs al_live
           WHERE al_live.candidate_id = c.id
             AND al_live.status = 'active'
-            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
+            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= (
+              CASE WHEN al_live.active_task_id IS NOT NULL THEN 14400 ELSE 180 END
+            )
         ) THEN 1 ELSE 0 END AS is_online,
         c.created_at,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
@@ -891,15 +893,22 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
     }
 
     const delta = Math.max(0, activeSession.delta_seconds || 0);
+    const hasServerClockIn = Boolean(activeSession.active_task_id);
+    const timeoutThreshold = hasServerClockIn ? (4 * 60 * 60) : 180;
 
-    // Anti-tampering rule: If elapsed delta exceeds 60 seconds, transition session to idle/offline
-    if (delta > 60) {
+    // Anti-tampering rule:
+    // - Unclocked sessions (active_task_id IS NULL) transition to idle after 180s without pings.
+    // - Clocked-in sessions (working in external IDE/Antigravity/terminal) are preserved up to 4 hours
+    //   so background browser tab throttling never forcefully logs candidates out.
+    if (delta > timeoutThreshold) {
       await run("UPDATE activity_logs SET status = 'idle' WHERE id = ?", [activeSession.id]);
       await run('UPDATE candidates SET is_online = 0 WHERE id = ?', [candidate.id]);
 
       await logAudit(candidate.id, 'HEARTBEAT_EXCEEDED_IDLE', {
         sessionId: activeSession.id,
+        activeTaskId: activeSession.active_task_id || null,
         deltaSeconds: delta,
+        timeoutThreshold,
         ip: req.ip || req.socket.remoteAddress
       });
 
@@ -916,7 +925,7 @@ app.post('/api/session/heartbeat', requireCandidate, async (req, res) => {
 
       return res.status(200).json({
         status: 'idle',
-        message: 'Heartbeat delta exceeded 60s threshold. Session transitioned to idle/offline.',
+        message: `Heartbeat delta exceeded ${timeoutThreshold}s threshold. Session transitioned to idle/offline.`,
         active_seconds: activeSession.active_seconds
       });
     }
@@ -1702,8 +1711,8 @@ app.patch('/api/admin/tasks/:id/assign', requireAdmin, async (req, res) => {
 
     res.json({
       success: true,
-      message: newAssignedTo 
-        ? `Task #${taskId} successfully reassigned to ${targetCandidate.name}.` 
+      message: newAssignedTo
+        ? `Task #${taskId} successfully reassigned to ${targetCandidate.name}.`
         : `Task #${taskId} is now unassigned.`,
       task_id: taskId,
       assigned_to: newAssignedTo,
@@ -3137,7 +3146,9 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
           SELECT 1 FROM activity_logs al_live
           WHERE al_live.candidate_id = c.id
             AND al_live.status = 'active'
-            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= 60
+            AND (strftime('%s', 'now') - strftime('%s', al_live.last_heartbeat)) <= (
+              CASE WHEN al_live.active_task_id IS NOT NULL THEN 14400 ELSE 180 END
+            )
         ) THEN 1 ELSE 0 END AS is_online,
         c.access_token, c.default_token, c.custom_token_set, c.token_entropy_score,
         COALESCE(SUM(al.active_seconds), 0) AS total_active_seconds,
@@ -4132,13 +4143,13 @@ app.use(visitorsTracker.createRouter(requireAdmin));
 app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, visitorsTracker, isAdminRequest }));
 
 app.get('/docs', (req, res) => {
-  visitorsTracker.recordVisitIfHuman(req, '/docs').catch(() => {});
+  visitorsTracker.recordVisitIfHuman(req, '/docs').catch(() => { });
   res.sendFile(path.join(__dirname, 'public', 'docs.html'));
 });
 
 // Default gateway root & dedicated public project portfolio page
 app.get('/projects', (req, res) => {
-  visitorsTracker.recordVisitIfHuman(req, '/projects').catch(() => {});
+  visitorsTracker.recordVisitIfHuman(req, '/projects').catch(() => { });
   res.sendFile(path.join(__dirname, 'public', 'projects.html'));
 });
 
@@ -4195,7 +4206,7 @@ app.get(['/favicon.ico', '/favicon.png'], (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  visitorsTracker.recordVisitIfHuman(req, '/').catch(() => {});
+  visitorsTracker.recordVisitIfHuman(req, '/').catch(() => { });
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -4250,15 +4261,32 @@ const server = app.listen(PORT, async () => {
     console.log(`[INFO] [DevSecOps] Initial backup DB mirror synced (${initSync.rowsMirrored} rows).`);
   }
   const mirrorTimer = setInterval(() => {
-    syncBackupDatabase().catch(() => {});
+    syncBackupDatabase().catch(() => { });
   }, 30 * 60 * 1000);
   if (mirrorTimer.unref) mirrorTimer.unref();
 
-  // Reconcile strict presence on startup: close any dangling sessions from previous runs
-  await run("UPDATE activity_logs SET status = 'closed' WHERE status = 'active'");
-  await run("UPDATE candidates SET is_online = 0");
+  // Reconcile presence on startup: close unclocked or >4h stale sessions, preserve live clocked-in sessions across restarts
+  await run(`
+    UPDATE activity_logs
+    SET status = 'closed'
+    WHERE status = 'active'
+      AND (
+        active_task_id IS NULL
+        OR (strftime('%s', 'now') - strftime('%s', last_heartbeat)) > 14400
+      )
+  `);
+  await run(`
+    UPDATE candidates
+    SET is_online = CASE WHEN EXISTS (
+      SELECT 1 FROM activity_logs al
+      WHERE al.candidate_id = candidates.id
+        AND al.status = 'active'
+        AND al.active_task_id IS NOT NULL
+        AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) <= 14400
+    ) THEN 1 ELSE 0 END
+  `);
   await logAudit(null, 'SERVER_STARTUP_PRESENCE_RESET', {
-    message: 'All dangling sessions closed; all candidates reset to strict offline state on server boot.'
+    message: 'Unclocked/stale sessions closed on boot; active clocked-in deliverable sessions preserved.'
   });
 
   // Start background governance sweeper (session idle & task overdue checks)

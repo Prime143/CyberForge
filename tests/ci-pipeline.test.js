@@ -432,6 +432,119 @@ async function runTestSuite() {
         stdio: 'pipe'
       });
       console.log(' -> [PASS] DB-persisted docs recovery & Option C visitor check-in/analytics verified.');
+
+      // Test 12: Clocked-In Workstation Session Persistence vs Unclocked Idle Timeout
+      const sessionPersistenceProbeScript = `
+        const assert = require('assert');
+        const fs = require('fs');
+        (async () => {
+          const { server } = require('./server');
+          const db = require('./database');
+          const { runSessionSweep, stopSweeper } = require('./services/sweeper');
+          await db.ready();
+          if (!server.listening) {
+            await new Promise(resolve => server.once('listening', resolve));
+          }
+          const base = 'http://127.0.0.1:' + server.address().port;
+
+          let kaif = null;
+          for (let attempt = 0; attempt < 25; attempt++) {
+            kaif = await db.get("SELECT id, access_token FROM candidates WHERE role = 'junior' ORDER BY id ASC LIMIT 1");
+            if (kaif && kaif.access_token) break;
+            await new Promise(r => setTimeout(r, 100));
+          }
+          assert(kaif && kaif.access_token);
+
+          await db.run(
+            "INSERT INTO tasks (title, description, assigned_to, deadline, status) VALUES (?, ?, ?, ?, 'pending')",
+            ['Clock-In Probe Task', 'Verify background IDE persistence', kaif.id, '2027-01-10T00:00:00Z']
+          );
+          const taskRow = await db.get("SELECT id FROM tasks WHERE assigned_to = ? ORDER BY id DESC LIMIT 1", [kaif.id]);
+
+          // 1. Login and Clock Into deliverable
+          const loginRes = await fetch(base + '/api/session/login', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + kaif.access_token }
+          });
+          assert.strictEqual(loginRes.status, 200);
+
+          const ciRes = await fetch(base + '/api/candidate/clock-in', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + kaif.access_token },
+            body: JSON.stringify({ task_id: taskRow.id })
+          });
+          assert.strictEqual(ciRes.status, 200);
+
+          // 2. Simulate 10-minute Chrome background throttling while working externally in Antigravity IDE (-600s)
+          await db.run(
+            "UPDATE activity_logs SET last_heartbeat = datetime('now', '-600 seconds') WHERE candidate_id = ? AND status = 'active'",
+            [kaif.id]
+          );
+
+          // Sweeper must keep clocked-in session online
+          await runSessionSweep();
+          const stillOnline = await db.get('SELECT is_online FROM candidates WHERE id = ?', [kaif.id]);
+          assert.strictEqual(stillOnline.is_online, 1);
+
+          // Heartbeat at -600s must stay acknowledged and credit external_work_seconds
+          const hbClockedRes = await fetch(base + '/api/session/heartbeat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + kaif.access_token },
+            body: JSON.stringify({ is_tab_focused: false, active_task_id: taskRow.id })
+          });
+          assert.strictEqual(hbClockedRes.status, 200);
+          const hbClockedJson = await hbClockedRes.json();
+          assert.strictEqual(hbClockedJson.status, 'acknowledged');
+          assert(hbClockedJson.external_work_seconds >= 595, 'Expected external work seconds >= 595');
+
+          // 3. Clock out, simulate >180s abandoned unclocked tab (-220s) -> must transition to idle/offline
+          const coRes = await fetch(base + '/api/candidate/clock-out', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + kaif.access_token }
+          });
+          assert.strictEqual(coRes.status, 200);
+
+          await db.run(
+            "UPDATE activity_logs SET last_heartbeat = datetime('now', '-220 seconds') WHERE candidate_id = ? AND status = 'active'",
+            [kaif.id]
+          );
+          const hbUnclockedRes = await fetch(base + '/api/session/heartbeat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + kaif.access_token },
+            body: JSON.stringify({ is_tab_focused: false })
+          });
+          const hbUnclockedJson = await hbUnclockedRes.json();
+          assert.strictEqual(hbUnclockedJson.status, 'idle');
+          const afterIdle = await db.get('SELECT is_online FROM candidates WHERE id = ?', [kaif.id]);
+          assert.strictEqual(afterIdle.is_online, 0);
+
+          stopSweeper();
+          await new Promise((resolve) => {
+            if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+            server.close(() => resolve());
+          });
+          await db.close();
+          await new Promise((r) => setTimeout(r, 50));
+          if (process.env.DATABASE_PATH && fs.existsSync(process.env.DATABASE_PATH)) {
+            try { fs.unlinkSync(process.env.DATABASE_PATH); } catch (_) {}
+          }
+        })().catch((e) => { console.error(e); process.exitCode = 1; });
+      `;
+      const tmpProbeDb12 = path.join(require('os').tmpdir(), 'tomos_probe_test12_' + Date.now() + '.db');
+      execFileSync(process.execPath, ['-e', sessionPersistenceProbeScript], {
+        cwd: path.resolve(__dirname, '..'),
+        env: {
+          ...process.env,
+          PORT: '0',
+          DATABASE_PATH: tmpProbeDb12,
+          TURSO_DATABASE_URL: '',
+          TURSO_AUTH_TOKEN: '',
+          TURSO_BACKUP_DATABASE_URL: '',
+          TURSO_BACKUP_AUTH_TOKEN: ''
+        },
+        stdio: 'pipe'
+      });
+      console.log(' -> [PASS] Clocked-in IDE session persistence (10m gap preserved) vs unclocked idle timeout (>180s) verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

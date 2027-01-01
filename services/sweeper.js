@@ -10,23 +10,31 @@ const { run, all, logAudit, createNotification } = require('../database');
 const { sendAlert } = require('../notifier');
 
 const SWEEP_INTERVAL_MS = 30 * 1000; // 30 seconds
-const HEARTBEAT_TIMEOUT_SECONDS = 60; // Strict 60s offline threshold (client pings every 15s)
+const HEARTBEAT_TIMEOUT_SECONDS = 180; // 3m offline threshold when NOT clocked into a deliverable
+const CLOCKED_IN_TIMEOUT_SECONDS = 4 * 60 * 60; // 4h background IDE/terminal allowance when clocked into a deliverable
 let sweepTimer = null;
 
 async function runSessionSweep() {
   try {
-    // 1. Find active sessions with last heartbeat older than 60 seconds
+    // 1. Find stale active sessions respecting deliverable clock-in state:
+    //    - Unclocked (active_task_id IS NULL): idle after 180s without heartbeat
+    //    - Clocked into a deliverable (active_task_id IS NOT NULL): stays active up to 4 hours while working in external IDE/terminal
     const staleSessions = await all(`
       SELECT 
         al.id AS session_id,
         al.candidate_id,
+        al.active_task_id,
         c.name AS candidate_name,
         CAST(strftime('%s', 'now') - strftime('%s', al.last_heartbeat) AS INTEGER) AS elapsed_seconds
       FROM activity_logs al
       JOIN candidates c ON al.candidate_id = c.id
       WHERE al.status = 'active'
-        AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) > ?;
-    `, [HEARTBEAT_TIMEOUT_SECONDS]);
+        AND (
+          (al.active_task_id IS NULL AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) > ?)
+          OR
+          (al.active_task_id IS NOT NULL AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) > ?)
+        );
+    `, [HEARTBEAT_TIMEOUT_SECONDS, CLOCKED_IN_TIMEOUT_SECONDS]);
 
     for (const session of staleSessions) {
       // Mark session as idle
@@ -37,6 +45,7 @@ async function runSessionSweep() {
       // Record DevSecOps audit trail
       await logAudit(session.candidate_id, 'SESSION_SWEEP_IDLE', {
         sessionId: session.session_id,
+        activeTaskId: session.active_task_id || null,
         elapsedSeconds: session.elapsed_seconds
       });
 
@@ -64,9 +73,13 @@ async function runSessionSweep() {
           SELECT 1 FROM activity_logs al
           WHERE al.candidate_id = candidates.id
             AND al.status = 'active'
-            AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) <= ?
+            AND (
+              (al.active_task_id IS NULL AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) <= ?)
+              OR
+              (al.active_task_id IS NOT NULL AND (strftime('%s', 'now') - strftime('%s', al.last_heartbeat)) <= ?)
+            )
         )
-    `, [HEARTBEAT_TIMEOUT_SECONDS]);
+    `, [HEARTBEAT_TIMEOUT_SECONDS, CLOCKED_IN_TIMEOUT_SECONDS]);
   } catch (err) {
     console.error('[ERROR] [Sweeper] Session sweep failed:', err.message);
   }

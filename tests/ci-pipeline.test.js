@@ -360,7 +360,7 @@ async function runTestSuite() {
           const upJson = await upRes.json();
           const docId = upJson.document.id;
 
-          // Wipe disk directory to prove Turso/DB restores file bytes
+          // Wipe disk directory to prove DB restores file bytes
           for (const f of fs.readdirSync(tmpDocsDir)) {
             fs.unlinkSync(path.join(tmpDocsDir, f));
           }
@@ -413,14 +413,18 @@ async function runTestSuite() {
           });
           fs.rmSync(tmpDocsDir, { recursive: true, force: true });
           await db.close();
-          setTimeout(() => process.exit(0), 25);
-        })().catch((e) => { console.error(e); process.exit(1); });
+          if (process.env.DATABASE_PATH && fs.existsSync(process.env.DATABASE_PATH)) {
+            try { fs.unlinkSync(process.env.DATABASE_PATH); } catch (_) {}
+          }
+        })().catch((e) => { console.error(e); process.exitCode = 1; });
       `;
+      const tmpProbeDb = path.join(require('os').tmpdir(), 'tomos_probe_test11_' + Date.now() + '.db');
       execFileSync(process.execPath, ['-e', visitorDocProbeScript], {
         cwd: path.resolve(__dirname, '..'),
         env: {
           ...process.env,
-          TURSO_DATABASE_URL: ':memory:',
+          DATABASE_PATH: tmpProbeDb,
+          TURSO_DATABASE_URL: '',
           TURSO_AUTH_TOKEN: '',
           TURSO_BACKUP_DATABASE_URL: '',
           TURSO_BACKUP_AUTH_TOKEN: ''

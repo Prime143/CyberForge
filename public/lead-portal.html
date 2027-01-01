@@ -903,23 +903,23 @@
        ====================================================================== -->
   <div class="lead-container">
 
-    <!-- DO-326A Aerospace Governance & Telemetry Strip -->
+    <!-- Candidate Evaluation & Telemetry Strip -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">DO-326A Airworthiness Compliance</div>
-        <div class="kpi-value" id="kpiAirworthiness" style="color:var(--status-green);">100% (6/6 Seats)</div>
+        <div class="kpi-label">Deliverables Completed</div>
+        <div class="kpi-value" id="kpiAirworthiness" style="color:var(--text-primary);">0% (0/0 Done)</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Active Engineering Seats</div>
-        <div class="kpi-value" id="kpiActiveWorkstations">6 Active · 0 Adverse</div>
+        <div class="kpi-label">Avg Task Accuracy (Scored)</div>
+        <div class="kpi-value" id="kpiActiveWorkstations" style="color:var(--accent-cyan);">Pending Reviews</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Shadow Codebase Failsafe</div>
-        <div class="kpi-value" id="kpiShadowReadiness" style="color:#e6ccb2;">6/6 Standby Ready</div>
+        <div class="kpi-label">Cohort Work Queue</div>
+        <div class="kpi-value" id="kpiShadowReadiness" style="color:#e6ccb2;">0 Active · 0 Review</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">CI Path-Guards Verification</div>
-        <div class="kpi-value" id="kpiPathGuardRate" style="color:var(--status-green);">100% Passing</div>
+        <div class="kpi-label">CI Path-Guards &amp; PRs</div>
+        <div class="kpi-value" id="kpiPathGuardRate" style="color:var(--text-muted);">0 PRs Logged</div>
       </div>
     </div>
 
@@ -1022,7 +1022,7 @@
                 <th style="width:130px;">Target Repo Path</th>
                 <th style="width:120px;">Governance HR</th>
                 <th style="width:110px;">Failsafe Status</th>
-                <th style="width:90px;">Focus %</th>
+                <th style="width:155px;">Work Evaluation</th>
                 <th style="width:160px;">Tracked Time</th>
                 <th style="width:130px;">Access Key</th>
                 <th style="width:230px; text-align:right;">Actions</th>
@@ -1067,8 +1067,8 @@
           <div class="kpi-value" id="kpiTotalFailsafes" style="font-size:18px;">5 Configured</div>
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
-          <div class="kpi-label">Readiness Index</div>
-          <div class="kpi-value" style="font-size:18px; color:var(--status-green);">100% Verified</div>
+          <div class="kpi-label">Lead Backup Codebase</div>
+          <div class="kpi-value" style="font-size:18px; color:var(--status-green);">5 / 5 Ready</div>
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Active Lead Backfills</div>
@@ -2471,11 +2471,31 @@
 
         document.getElementById('tabCountCohort').innerText = cachedCandidates.length;
 
-        // Update Aerospace Governance Metric Strip
-        const complianceRate = summary.do326a_compliance_rate !== undefined ? summary.do326a_compliance_rate : 100;
-        document.getElementById('kpiAirworthiness').innerText = `${complianceRate}% (${summary.active_candidates || 0}/${cachedCandidates.length} Seats)`;
-        document.getElementById('kpiActiveWorkstations').innerText = `${summary.active_candidates || 0} Active · ${summary.adverse_logs || 0} Adverse · ${summary.neutral_exits || 0} Neutral`;
-        document.getElementById('kpiShadowReadiness').innerText = `${summary.failsafe_engaged || 0} Engaged / ${cachedCandidates.length} Standby`;
+        // Update Real Work-Based KPI Strip
+        const totalTasks = summary.total_assigned_tasks || 0;
+        const completedTasks = summary.total_completed_tasks || 0;
+        const compPct = summary.cohort_completion_pct !== undefined ? summary.cohort_completion_pct : 0;
+        const compEl = document.getElementById('kpiAirworthiness');
+        if (compEl) {
+          compEl.innerText = `${compPct}% (${completedTasks}/${totalTasks} Done)`;
+          compEl.style.color = compPct >= 75 ? 'var(--status-green)' : (totalTasks > 0 ? 'var(--accent-gold-bright)' : 'var(--text-muted)');
+        }
+
+        const accEl = document.getElementById('kpiActiveWorkstations');
+        if (accEl) {
+          if (summary.cohort_accuracy_pct !== null && summary.cohort_accuracy_pct !== undefined) {
+            accEl.innerText = `${summary.cohort_accuracy_pct}% Avg (${summary.scored_tasks_count || 0} Scored)`;
+            accEl.style.color = summary.cohort_accuracy_pct >= 75 ? 'var(--status-green)' : 'var(--status-amber)';
+          } else {
+            accEl.innerText = `Pending Reviews (${summary.active_candidates || 0}/${cachedCandidates.length} Active)`;
+            accEl.style.color = 'var(--text-secondary)';
+          }
+        }
+
+        const queueEl = document.getElementById('kpiShadowReadiness');
+        if (queueEl) {
+          queueEl.innerText = `${summary.total_in_progress_tasks || 0} Active · ${summary.total_submitted_tasks || 0} Review · ${summary.total_pending_tasks || 0} Pending`;
+        }
 
         // Populate Assignee Selectors for Task Creation & Broadcast
         const taskAssignee = document.getElementById('taskAssignee');
@@ -2524,7 +2544,14 @@
           ? '<span class="badge badge-high" style="font-size:10px;">Lead Backfill Active</span>'
           : '<span class="badge badge-online" style="font-size:10px;">Assignee Primary</span>';
 
-        const focusScore = c.focus_score !== undefined ? c.focus_score : (c.is_online ? 100 : 0);
+        const ev = c.evaluation || {};
+        const compPct = ev.completion_pct !== undefined ? ev.completion_pct : 0;
+        const accPct = ev.accuracy_pct;
+        const workScore = ev.work_score_pct;
+        const focusScore = c.has_session_telemetry ? c.focus_score : null;
+        const totalTasks = c.task_counts?.total_tasks || 0;
+        const doneTasks = c.task_counts?.completed_count || 0;
+        const prStats = c.pr_stats || { pr_total: 0, pr_passed: 0 };
         const latestPr = c.latest_pipeline;
 
         return `
@@ -2614,14 +2641,35 @@
                 ` : ''}
               </div>
 
-              <!-- Focus & Telemetry Progress -->
-              <div style="margin-bottom:0.5rem;">
-                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:2px;">
-                  <span style="color:var(--text-muted);">Workstation Focus:</span>
-                  <span style="font-family:var(--font-mono); font-weight:700; color:${focusScore >= 70 ? 'var(--status-green)' : (focusScore >= 40 ? 'var(--status-amber)' : 'var(--status-red)')};">${focusScore}%</span>
+              <!-- Concrete Work Evaluation (Completion, Accuracy & Session Focus) -->
+              <div style="background:var(--bg-root); border:1px solid var(--border-subtle); border-radius:4px; padding:0.55rem 0.65rem; margin-bottom:0.55rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-bottom:4px;">
+                  <span style="color:var(--text-secondary); font-weight:600;">Work Evaluation</span>
+                  <span style="font-family:var(--font-mono); font-weight:700; color:${workScore === null ? 'var(--text-muted)' : (workScore >= 75 ? 'var(--status-green)' : (workScore >= 40 ? 'var(--accent-gold-bright)' : 'var(--status-amber)'))};">
+                    ${workScore === null ? 'No Tasks' : `Overall: ${workScore}%`}
+                  </span>
                 </div>
-                <div style="height:4px; background:var(--bg-root); border-radius:2px; overflow:hidden;">
-                  <div style="height:100%; width:${focusScore}%; background:${focusScore >= 70 ? 'var(--status-green)' : (focusScore >= 40 ? 'var(--status-amber)' : 'var(--status-red)')};"></div>
+                <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:2px;">
+                  <span style="color:var(--text-muted);">Deliverables (${doneTasks}/${totalTasks}):</span>
+                  <span style="font-family:var(--font-mono); font-weight:700; color:${compPct >= 75 ? 'var(--status-green)' : (compPct > 0 ? 'var(--accent-gold-bright)' : 'var(--text-secondary)')};">${compPct}%</span>
+                </div>
+                <div style="height:4px; background:var(--bg-surface); border-radius:2px; overflow:hidden; margin-bottom:5px;">
+                  <div style="height:100%; width:${compPct}%; background:${compPct >= 75 ? 'var(--status-green)' : 'var(--accent-gold)'};"></div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:10.5px;">
+                  <div>
+                    <span style="color:var(--text-muted);">Accuracy:</span>
+                    <strong style="font-family:var(--font-mono); color:${accPct === null ? 'var(--text-muted)' : (accPct >= 75 ? 'var(--status-green)' : 'var(--status-amber)')};">${accPct === null ? 'Pending' : `${accPct}%`}</strong>
+                  </div>
+                  <div style="text-align:right;">
+                    <span style="color:var(--text-muted);">Focus:</span>
+                    <strong style="font-family:var(--font-mono); color:${focusScore === null ? 'var(--text-muted)' : (focusScore >= 70 ? 'var(--status-green)' : 'var(--status-amber)')};">${focusScore === null ? 'No session' : `${focusScore}%`}</strong>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:4px; padding-top:4px; border-top:1px dashed var(--border-subtle);">
+                  <span>Logs: ${c.work_checkpoints_count || 0}</span>
+                  <span>PRs Pass: ${prStats.pr_passed}/${prStats.pr_total}</span>
+                  <span>Time: ${formatSeconds(c.total_active_seconds || 0)}</span>
                 </div>
               </div>
 
@@ -2694,8 +2742,10 @@
       }
 
       tbody.innerHTML = list.map((c, idx) => {
-        const totalSec = (c.total_active_seconds || 0) + (c.idle_seconds || 0);
-        const focusScore = c.focus_score !== undefined ? c.focus_score : (c.is_online ? 100 : 0);
+        const ev = c.evaluation || {};
+        const compPct = ev.completion_pct !== undefined ? ev.completion_pct : 0;
+        const accLabel = ev.accuracy_pct !== null && ev.accuracy_pct !== undefined ? `${ev.accuracy_pct}%` : '—';
+        const focusLabel = c.has_session_telemetry && c.focus_score !== null ? `${c.focus_score}%` : '—';
         const roleName = (c.role || 'junior').toLowerCase();
         const status = c.governance_status || 'active';
 
@@ -2726,9 +2776,8 @@
             <td>${statusBadge}</td>
             <td>${failsafeBadge}</td>
             <td>
-              <span style="font-family:var(--font-mono); font-weight:700; color:${focusScore >= 70 ? 'var(--status-green)' : (focusScore >= 40 ? 'var(--status-amber)' : 'var(--status-red)')};">
-                ${focusScore}%
-              </span>
+              <div style="font-family:var(--font-mono); font-size:11px; font-weight:700; color:${compPct >= 75 ? 'var(--status-green)' : 'var(--text-primary)'};">Done: ${compPct}% (${c.task_counts?.completed_count || 0}/${c.task_counts?.total_tasks || 0})</div>
+              <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">Acc: ${accLabel} · Focus: ${focusLabel}</div>
             </td>
             <td>
               <div style="font-family:var(--font-mono); font-size:12px; font-weight:600;">${formatSeconds(c.total_active_seconds || 0)}</div>
@@ -3014,6 +3063,18 @@
       try {
         const data = await apiFetch('/api/governance/pipeline');
         const list = data.pipeline || [];
+        const pgEl = document.getElementById('kpiPathGuardRate');
+        if (pgEl) {
+          if (list.length === 0) {
+            pgEl.innerText = '0 PRs Logged';
+            pgEl.style.color = 'var(--text-muted)';
+          } else {
+            const passed = list.filter(p => p.path_guard_status === 'passed' && p.ci_status === 'passed').length;
+            const rate = Math.round((passed / list.length) * 100);
+            pgEl.innerText = `${rate}% (${passed}/${list.length} Passing)`;
+            pgEl.style.color = rate === 100 ? 'var(--status-green)' : 'var(--status-amber)';
+          }
+        }
         const tbody = document.getElementById('pipelineTableBody');
         if (!tbody) return;
 

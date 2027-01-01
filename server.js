@@ -3162,7 +3162,7 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
       telemetryMap[t.candidate_id] = t;
     });
 
-    // Fetch dynamic live task metrics for each candidate
+    // Fetch dynamic live task & accuracy metrics for each candidate (excluding archived tasks)
     const taskRows = await all(`
       SELECT 
         assigned_to,
@@ -3171,20 +3171,44 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
         SUM(CASE WHEN status = 'in_progress' AND (deadline IS NULL OR datetime(deadline) >= datetime('now')) THEN 1 ELSE 0 END) AS in_progress_count,
         SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) AS submitted_count,
         SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_count,
-        SUM(CASE WHEN status = 'overdue' OR (status != 'completed' AND datetime(deadline) < datetime('now')) THEN 1 ELSE 0 END) AS overdue_count
+        SUM(CASE WHEN status = 'overdue' OR (status != 'completed' AND datetime(deadline) < datetime('now')) THEN 1 ELSE 0 END) AS overdue_count,
+        SUM(CASE WHEN score IS NOT NULL THEN 1 ELSE 0 END) AS scored_count,
+        AVG(CASE WHEN score IS NOT NULL THEN score ELSE NULL END) AS avg_score,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS on_time_count
       FROM tasks
-      WHERE assigned_to IS NOT NULL
+      WHERE assigned_to IS NOT NULL AND COALESCE(is_archived, 0) = 0
       GROUP BY assigned_to
     `);
     const taskMap = {};
     taskRows.forEach(r => {
       taskMap[r.assigned_to] = {
-        total_tasks: r.total_tasks || 0,
-        pending_count: r.pending_count || 0,
-        in_progress_count: r.in_progress_count || 0,
-        submitted_count: r.submitted_count || 0,
-        completed_count: r.completed_count || 0,
-        overdue_count: r.overdue_count || 0
+        total_tasks: Number(r.total_tasks || 0),
+        pending_count: Number(r.pending_count || 0),
+        in_progress_count: Number(r.in_progress_count || 0),
+        submitted_count: Number(r.submitted_count || 0),
+        completed_count: Number(r.completed_count || 0),
+        overdue_count: Number(r.overdue_count || 0),
+        scored_count: Number(r.scored_count || 0),
+        avg_score: r.avg_score !== null && r.avg_score !== undefined ? Number(r.avg_score) : null,
+        on_time_count: Number(r.on_time_count || 0)
+      };
+    });
+
+    // Fetch PR / CI pass ratio per candidate
+    const prStatRows = await all(`
+      SELECT
+        candidate_id,
+        COUNT(*) AS pr_total,
+        SUM(CASE WHEN path_guard_status = 'passed' AND ci_status = 'passed' THEN 1 ELSE 0 END) AS pr_passed
+      FROM pipeline_telemetry
+      WHERE candidate_id IS NOT NULL
+      GROUP BY candidate_id
+    `);
+    const prStatsMap = {};
+    prStatRows.forEach(r => {
+      prStatsMap[r.candidate_id] = {
+        pr_total: Number(r.pr_total || 0),
+        pr_passed: Number(r.pr_passed || 0)
       };
     });
 
@@ -3192,7 +3216,7 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
     const activeTasks = await all(`
       SELECT t.id, t.assigned_to, t.title, t.status, t.deadline
       FROM tasks t
-      WHERE t.assigned_to IS NOT NULL AND t.status IN ('in_progress', 'pending', 'submitted', 'overdue')
+      WHERE t.assigned_to IS NOT NULL AND COALESCE(t.is_archived, 0) = 0 AND t.status IN ('in_progress', 'pending', 'submitted', 'overdue')
       ORDER BY 
         CASE 
           WHEN t.status = 'in_progress' THEN 1
@@ -3210,7 +3234,7 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
       }
     });
 
-    // Fetch latest work log message for each candidate
+    // Fetch latest work log & checkpoint counts for each candidate
     const workLogs = await all(`
       SELECT wl.candidate_id, wl.message, wl.created_at
       FROM work_logs wl
@@ -3223,18 +3247,70 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
       workLogMap[w.candidate_id] = w;
     });
 
+    const workLogCounts = await all(`
+      SELECT candidate_id, COUNT(*) AS cnt FROM work_logs GROUP BY candidate_id
+    `);
+    const workLogCountMap = {};
+    workLogCounts.forEach(w => {
+      workLogCountMap[w.candidate_id] = Number(w.cnt || 0);
+    });
+
     const enriched = candidates.map(c => {
-      const active = c.total_active_seconds || 0;
-      const idle = c.idle_seconds || 0;
+      const active = Number(c.total_active_seconds || 0);
+      const idle = Number(c.idle_seconds || 0);
       const total = active + idle;
-      const focusScore = total > 0 ? Math.round((active / total) * 100) : (c.is_online ? 100 : 0);
-      const taskStats = taskMap[c.id] || { total_tasks: 0, pending_count: 0, in_progress_count: 0, submitted_count: 0, completed_count: 0, overdue_count: 0 };
+      const focusScore = total >= 60 ? Math.round((active / total) * 100) : null;
+      const taskStats = taskMap[c.id] || {
+        total_tasks: 0,
+        pending_count: 0,
+        in_progress_count: 0,
+        submitted_count: 0,
+        completed_count: 0,
+        overdue_count: 0,
+        scored_count: 0,
+        avg_score: null,
+        on_time_count: 0
+      };
+      const prStats = prStatsMap[c.id] || { pr_total: 0, pr_passed: 0 };
+      const checkpointsCount = workLogCountMap[c.id] || 0;
+      const completionPct = taskStats.total_tasks > 0
+        ? Math.round((taskStats.completed_count / taskStats.total_tasks) * 100)
+        : 0;
+      const accuracyPct = taskStats.scored_count > 0 && taskStats.avg_score !== null
+        ? Math.round(taskStats.avg_score)
+        : null;
+      const onTimePct = taskStats.completed_count > 0
+        ? Math.round((taskStats.on_time_count / taskStats.completed_count) * 100)
+        : null;
+
+      let workScorePct = null;
+      if (taskStats.total_tasks > 0) {
+        if (accuracyPct !== null) {
+          const focusComponent = focusScore !== null ? focusScore : completionPct;
+          workScorePct = Math.round((0.50 * completionPct) + (0.35 * accuracyPct) + (0.15 * focusComponent));
+        } else {
+          const credit = taskStats.completed_count + (0.5 * taskStats.submitted_count) + (0.15 * taskStats.in_progress_count);
+          workScorePct = Math.min(100, Math.round((credit / taskStats.total_tasks) * 100));
+        }
+      }
+
       const curTask = activeTaskMap[c.id] || null;
       const curLog = workLogMap[c.id] || null;
 
       return {
         ...c,
         focus_score: focusScore,
+        has_session_telemetry: total >= 60,
+        work_checkpoints_count: checkpointsCount,
+        pr_stats: prStats,
+        evaluation: {
+          completion_pct: completionPct,
+          accuracy_pct: accuracyPct,
+          on_time_pct: onTimePct,
+          focus_pct: focusScore,
+          work_score_pct: workScorePct,
+          scored_count: taskStats.scored_count
+        },
         latest_pipeline: telemetryMap[c.id] || null,
         task_counts: taskStats,
         assigned_tasks_count: taskStats.total_tasks,
@@ -3251,6 +3327,20 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
     const adverseLogCount = enriched.filter(c => c.governance_status === 'adverse_log').length;
     const failsafeCount = enriched.filter(c => c.failsafe_active === 1).length;
 
+    const cohortTaskTotals = enriched.reduce((acc, c) => {
+      acc.assigned += c.task_counts.total_tasks;
+      acc.completed += c.task_counts.completed_count;
+      acc.submitted += c.task_counts.submitted_count;
+      acc.in_progress += c.task_counts.in_progress_count;
+      acc.pending += c.task_counts.pending_count;
+      acc.overdue += c.task_counts.overdue_count;
+      if (c.evaluation.accuracy_pct !== null && c.task_counts.scored_count > 0) {
+        acc.scoredSum += c.evaluation.accuracy_pct * c.task_counts.scored_count;
+        acc.scoredCount += c.task_counts.scored_count;
+      }
+      return acc;
+    }, { assigned: 0, completed: 0, submitted: 0, in_progress: 0, pending: 0, overdue: 0, scoredSum: 0, scoredCount: 0 });
+
     res.json({
       cohort_summary: {
         total_seats: enriched.length,
@@ -3258,7 +3348,20 @@ app.get('/api/governance/cohort', requireAdmin, async (req, res) => {
         neutral_exits: neutralExitCount,
         adverse_logs: adverseLogCount,
         failsafe_engaged: failsafeCount,
-        do326a_compliance_rate: enriched.length > 0 ? Math.round((activeCount / enriched.length) * 100) : 100
+        do326a_compliance_rate: enriched.length > 0 ? Math.round((activeCount / enriched.length) * 100) : 0,
+        total_assigned_tasks: cohortTaskTotals.assigned,
+        total_completed_tasks: cohortTaskTotals.completed,
+        total_submitted_tasks: cohortTaskTotals.submitted,
+        total_in_progress_tasks: cohortTaskTotals.in_progress,
+        total_pending_tasks: cohortTaskTotals.pending,
+        total_overdue_tasks: cohortTaskTotals.overdue,
+        cohort_completion_pct: cohortTaskTotals.assigned > 0
+          ? Math.round((cohortTaskTotals.completed / cohortTaskTotals.assigned) * 100)
+          : 0,
+        cohort_accuracy_pct: cohortTaskTotals.scoredCount > 0
+          ? Math.round(cohortTaskTotals.scoredSum / cohortTaskTotals.scoredCount)
+          : null,
+        scored_tasks_count: cohortTaskTotals.scoredCount
       },
       candidates: enriched
     });

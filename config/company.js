@@ -2,7 +2,7 @@
  * TOMOS Corporation — Centralized Corporate & Statutory Identity Configuration
  *
  * Single source of truth consumed by Express routes, server-rendered legal/compliance
- * pages, JSON API metadata (GET /api/public/company-profile), audit banners, and frontend HUDs.
+ * pages, JSON API metadata (GET /api/public/company-profile), and frontend pages.
  *
  * Indian Companies Act, 2013 Section 453 Compliance:
  * Never display "Private Limited" as an active incorporated status or invent a CIN
@@ -17,8 +17,8 @@ function cleanEnv(key, fallback) {
 }
 
 /**
- * Resolves live corporate identity and statutory disclosure metadata from environment variables.
- * Evaluated dynamically per request so env toggles are reflected immediately.
+ * Resolves live corporate identity and pre/post-incorporation disclosure metadata.
+ * Evaluated dynamically per request so environment toggles apply immediately.
  */
 function getCompanyProfile() {
   const incorporationStatus = process.env.COMPANY_INCORPORATED === 'true';
@@ -26,17 +26,19 @@ function getCompanyProfile() {
   const shortName = 'TOMOS';
   const tagline = 'Threat Oversight, Monitoring & Open Security';
   const registeredName = 'TOMOS Security Operations Private Limited';
-  const cin = cleanEnv('COMPANY_CIN', '[PENDING_MCA_ISSUANCE]');
+  const cin = incorporationStatus
+    ? cleanEnv('COMPANY_CIN', 'Registered with MCA')
+    : cleanEnv('COMPANY_CIN', 'Registration in progress (MCA)');
   const registeredOffice = cleanEnv(
     'COMPANY_REGISTERED_OFFICE',
-    'Pune, Maharashtra, India (Registered Office Address Pending MCA Verification)'
+    'Pune, Maharashtra, India (pre-incorporation operating location)'
   );
   const email = cleanEnv('COMPANY_EMAIL', 'security@tomoscorp.in');
-  const contactEmail = cleanEnv('COMPANY_CONTACT_EMAIL', cleanEnv('COMPANY_EMAIL', 'contact@tomoscorp.in'));
-  const phone = cleanEnv('COMPANY_PHONE', '[CONFIGURE_IN_ENV]');
+  const contactEmail = cleanEnv('COMPANY_CONTACT_EMAIL', 'contact@tomoscorp.in');
+  const phone = cleanEnv('COMPANY_PHONE', 'Via email: contact@tomoscorp.in');
   const grievanceOfficer = cleanEnv(
     'COMPANY_GRIEVANCE_OFFICER',
-    'Vijay Bhagwat Ukande, Founder, CEO & Lead Systems Architect'
+    'Vijay Bhagwat Ukande, Founder & Lead Systems Architect'
   );
   const jurisdiction = cleanEnv('COMPANY_JURISDICTION', 'Pune, Maharashtra, India');
 
@@ -45,12 +47,16 @@ function getCompanyProfile() {
     : displayName;
 
   const entityStatusLine = incorporationStatus
-    ? `Incorporated Legal Entity: ${registeredName} | CIN: ${cin}`
-    : `Proposed Legal Entity (Incorporation in Progress): ${registeredName} | CIN: ${cin}`;
+    ? `Incorporated Legal Entity: ${registeredName} · CIN: ${cin}`
+    : `Pre-Incorporation Engineering Project — Proposed Entity: ${registeredName} (incorporation in progress)`;
 
   const legalNotice = incorporationStatus
-    ? `${displayName} is an operating brand of ${registeredName} (CIN: ${cin}).`
-    : `Pre-Incorporation Disclosure (Companies Act, 2013 Section 453): ${registeredName} is currently undergoing registration with the Ministry of Corporate Affairs (MCA). Active Private Limited status and CIN are pending official issuance.`;
+    ? `${displayName} operates under ${registeredName} (CIN: ${cin}).`
+    : `Pre-Incorporation Notice (Companies Act, 2013 Section 453): ${registeredName} is not yet incorporated. Incorporation filing with the Ministry of Corporate Affairs (MCA) is in progress.`;
+
+  const copyright = incorporationStatus
+    ? `© 2026–2027 ${displayName} (${registeredName}). All rights reserved.`
+    : `© 2026–2027 ${displayName} (Pre-incorporation engineering team: Vijay Bhagwat Ukande & Nadir Murudkar, Pune, India).`;
 
   return {
     displayName,
@@ -70,7 +76,7 @@ function getCompanyProfile() {
     jurisdiction,
     websiteUrl: (process.env.PUBLIC_BASE_URL || 'https://tomoscorp.in').trim(),
     repositoryUrl: 'https://github.com/Prime143/cyberforge-swarm-sec',
-    copyright: `© 2026 ${displayName} (${registeredName}). All rights reserved.`
+    copyright
   };
 }
 

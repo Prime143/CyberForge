@@ -422,41 +422,42 @@
 
       <nav class="nav-menu" aria-label="Primary navigation">
         <a href="/" class="nav-link">Company</a>
+        <a href="/#leadership" class="nav-link">Team</a>
+        <a href="/#roadmap" class="nav-link">Roadmap</a>
         <a href="/projects" class="nav-link">Projects</a>
         <a href="/docs" class="nav-link active">Documentation</a>
         <a href="/compliance" class="nav-link">Compliance</a>
-        <a href="/privacy" class="nav-link">Privacy</a>
         <a href="/security" class="nav-link">Security</a>
       </nav>
 
       <div>
-        <a href="/" class="btn-primary-nav">&larr; Back to Home</a>
+        <a href="/projects" class="btn-primary-nav">Projects &rarr;</a>
       </div>
     </div>
 
     <nav class="mobile-nav-strip" aria-label="Mobile quick navigation">
       <a href="/">Company</a>
+      <a href="/#leadership">Team</a>
+      <a href="/#roadmap">Roadmap</a>
       <a href="/projects">Projects</a>
-      <a href="/docs">Documentation</a>
+      <a href="/docs" class="active">Documentation</a>
       <a href="/compliance">Compliance</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
       <a href="/security">Security</a>
     </nav>
   </header>
 
   <main class="container">
     <div class="page-header">
-      <div class="eyebrow">// PUBLIC TECHNICAL REPOSITORY &amp; CLEARED BRIEFINGS</div>
-      <h1>Work Documentation &amp; Downloadable Reports</h1>
+      <div class="eyebrow">// PUBLIC TECHNICAL REPOSITORY &amp; SPECIFICATIONS</div>
+      <h1>Work Documentation &amp; Technical Reports</h1>
       <p class="lead">
-        Official technical specifications, architecture briefs, compliance summaries, and cleared sprint reports published by <strong>TOMOS Corporation</strong> for public verification and evaluator download.
+        Architecture specifications, threat models, and engineering reports published by <strong>TOMOS Corporation</strong> for public review and download.
       </p>
     </div>
 
     <div class="clearance-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
       <div>
-        <strong>Public Clearance &amp; Redaction Standard:</strong> Only reviewed, publicly cleared documents appear on this portal. Internal credentials, API secrets, candidate keys, private governance logs, and sensitive infrastructure endpoints are strictly excluded or redacted prior to publication. Every downloadable asset carries a verifiable SHA-256 checksum.
+        <strong>Public Distribution Policy:</strong> Only reviewed public technical documents appear on this page. Credentials, private team keys, and internal operational records are excluded prior to publication, and each file provides a verifiable SHA-256 checksum.
       </div>
       <button type="button" class="filter-pill" style="border-color:rgba(34,211,238,0.45); color:var(--accent-cyan); white-space:nowrap;" onclick="if (window.openVisitorCheckinModal) window.openVisitorCheckinModal();">
         Evaluator Check-In
@@ -484,11 +485,10 @@
     <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <strong id="footerBrandTitle" style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span id="footerTagline">Threat Oversight, Monitoring &amp; Open Security</span><br>
-          <span id="footerEntityLine" style="font-size:11px; color:var(--text-secondary);">Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+          <strong style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span>Threat Oversight, Monitoring &amp; Open Security</span><br>
+          <span style="font-size:11px; color:var(--text-secondary);">Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress)</span>
         </div>
         <div class="footer-links">
-          <a href="/">Company</a>
           <a href="/projects">Projects</a>
           <a href="/docs">Documentation</a>
           <a href="/compliance">Compliance</a>
@@ -496,18 +496,17 @@
           <a href="/terms">Terms of Use</a>
           <a href="/security">Security Policy</a>
           <a href="/.well-known/security.txt">security.txt</a>
+          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan);">GitHub Repository &nearr;</a>
         </div>
       </div>
-      <div id="footerStatutoryMeta" class="footer-statutory">
-        Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
-        &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
-      </div>
-      <div style="font-size:11px; color:var(--text-muted); margin-top:0.55rem;">
-        Analytics &amp; Transparency Notice: Page views and file downloads log browser, referrer, and city/network metadata transparently. Identifying contact details are stored only upon voluntary submission.
+      <div class="footer-statutory">
+        Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect<br>
+        &copy; 2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).
       </div>
     </div>
   </footer>
 
+  <script src="/js/site-chrome.js"></script>
   <script src="/js/visitor-checkin.js"></script>
   <script>
     let allDocs = [];
@@ -573,8 +572,8 @@
       if (list.length === 0) {
         grid.innerHTML = `
           <div class="empty-state">
-            <strong style="color:var(--text-primary); display:block; margin-bottom:0.35rem;">No Public Documentation Published Yet</strong>
-            <span>Cleared technical documentation, architecture specs, and redacted audit summaries will appear here once published by TOMOS leadership.</span>
+            <strong style="color:var(--text-primary); display:block; margin-bottom:0.35rem;">January 2027 Documentation Schedule</strong>
+            <span>Architecture specifications, threat summaries, and Sprint 1&ndash;3 reports (January 1&ndash;25, 2027) publish directly here with verifiable SHA-256 checksums.</span>
           </div>
         `;
         return;
@@ -631,24 +630,6 @@
       .catch(() => {
         renderDocs();
       });
-
-    fetch('/api/public/company-profile')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((p) => {
-        if (!p) return;
-        const fTitle = document.getElementById('footerBrandTitle');
-        const fTag = document.getElementById('footerTagline');
-        const fEnt = document.getElementById('footerEntityLine');
-        const fMeta = document.getElementById('footerStatutoryMeta');
-        if (fTitle) fTitle.innerText = p.brandAttribution;
-        if (fTag) fTag.innerText = p.tagline;
-        if (fEnt) fEnt.innerText = p.entityStatusLine;
-        if (fMeta) {
-          fMeta.innerHTML =
-            `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
-        }
-      })
-      .catch(() => {});
   </script>
 </body>
 </html>

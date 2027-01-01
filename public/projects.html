@@ -383,35 +383,36 @@
 
       <nav class="nav-menu" aria-label="Primary navigation">
         <a href="/" class="nav-link">Company</a>
+        <a href="/#leadership" class="nav-link">Team</a>
+        <a href="/#roadmap" class="nav-link">Roadmap</a>
         <a href="/projects" class="nav-link active">Projects</a>
         <a href="/docs" class="nav-link">Documentation</a>
         <a href="/compliance" class="nav-link">Compliance</a>
-        <a href="/privacy" class="nav-link">Privacy</a>
         <a href="/security" class="nav-link">Security</a>
       </nav>
 
-      <div>
-        <a href="/" class="btn-primary-nav">&larr; Back to Company</a>
+      <div class="nav-actions">
+        <a href="/docs" class="btn-primary-nav">Public Docs &rarr;</a>
       </div>
     </div>
 
     <nav class="mobile-nav-strip" aria-label="Mobile quick navigation">
       <a href="/">Company</a>
-      <a href="/projects">Projects</a>
+      <a href="/#leadership">Team</a>
+      <a href="/#roadmap">Roadmap</a>
+      <a href="/projects" class="active">Projects</a>
       <a href="/docs">Documentation</a>
       <a href="/compliance">Compliance</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
       <a href="/security">Security</a>
     </nav>
   </header>
 
   <main class="container">
     <div class="page-header">
-      <div class="eyebrow">// ENGINEERING &amp; RESEARCH PORTFOLIO</div>
-      <h1>Projects, Aims &amp; Operational Goals</h1>
+      <div class="eyebrow">// ENGINEERING PROJECTS &amp; TECHNICAL ARCHITECTURE</div>
+      <h1>Active Engineering Projects</h1>
       <p class="lead">
-        <strong>TOMOS Corporation</strong> builds defensive security systems, verification pipelines, and monitoring architectures designed to protect public infrastructure, critical telemetry links, and high-integrity autonomous platforms.
+        Technical design, module boundaries, and verification tooling built by <strong>TOMOS Corporation</strong> for autonomous UAV telemetry security and internal engineering workflow oversight.
       </p>
     </div>
 
@@ -419,74 +420,76 @@
     <section class="project-block" id="swarm-sec">
       <div class="project-top">
         <div>
-          <div class="project-code">PROJECT 01 // MAVLINK v2 ZERO-TRUST TELEMETRY SIDECAR</div>
-          <h2 class="project-title">Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Telemetry Sidecar for Autonomous UAVs</h2>
+          <div class="project-code">PROJECT 01 // MAVLINK v2 TELEMETRY SECURITY SIDECAR</div>
+          <h2 class="project-title">Project Swarm-Sec &mdash; Host-Side Telemetry Verification Gateway for Autonomous UAVs</h2>
         </div>
-        <span class="project-status-pill">ARDUPILOT SITL &amp; QGROUNDCONTROL VALIDATED</span>
+        <span class="project-status-pill">IN DEVELOPMENT &middot; SPRINT 1 (JAN 1&ndash;10, 2027)</span>
       </div>
 
       <div class="aim-goal-grid">
         <div class="info-box">
-          <h3>Core Value Proposition</h3>
+          <h3>Architecture &amp; Scope</h3>
           <p>
-            A lightweight, drop-in, RTCA DO-326A aligned runtime security gateway for commercial and dual-use ArduPilot/PX4 drone fleets. Sits in front of the flight controller inside a non-root Google Distroless container to block unsigned commands (Ed25519), replay attacks, and mid-flight GPS spoofing (+0.005&deg; physics anomaly detection) in real time without modifying flight-stack firmware.
+            A modular Python 3.11 container sidecar aligned with RTCA DO-326A separation principles for ArduPilot and PX4 flight setups. Sits ahead of the flight controller inside a non-root <code>gcr.io/distroless/python3</code> container, checking telemetry and command frames fail-closed without modifying autopilot firmware.
           </p>
         </div>
 
         <div class="info-box">
-          <h3>Target Utility &amp; Evaluators</h3>
-          <p>
-            Built as an open-source defense utility ready for immediate testing by <strong>drone startups, robotics labs, and defense/aerospace evaluators</strong>—validated end-to-end against live <strong>ArduPilot SITL</strong> &amp; <strong>QGroundControl</strong> hijack-defense simulations.
-          </p>
-        </div>
-
-        <div class="info-box">
-          <h3>Live Validation Stack &amp; Targets</h3>
+          <h3>Protocol &amp; Filter Design Notes</h3>
           <ul>
-            <li><strong>Stack:</strong> <code>Python 3.11</code>, <code>pymavlink</code>, <code>PyNaCl</code>, Google Distroless, ArduPilot SITL, QGroundControl, Red-Team UDP MITM Harness.</li>
-            <li><strong>Guarantees:</strong> 100% interception across 4 MAVLink attack vectors, 0% benign telemetry false positives, zero firmware modifications.</li>
-            <li><strong>Governance:</strong> Deterministic CI Path-Guard boundaries protecting every pipeline lane.</li>
+            <li><strong>Key Handling &amp; Link Policy:</strong> 32-byte Ed25519 public verification keys (<code>PyNaCl</code>) are mounted read-only inside the sidecar host container; signing keys stay with the ground issuer, never on the vehicle autopilot. Unverified or missing-signature frames drop fail-closed, allowing uniform security enforcement alongside standard protocol framing without reflashing firmware.</li>
+            <li><strong>Jump vs. Drift Threshold:</strong> Near the equator, <code>0.005&deg;</code> equals roughly 555 m. <code>KinematicFilter</code> checks every consecutive frame against a 3D WGS-84 tangent-plane envelope <code>(35.0 m/s &times; dt_sec) + 2.0 m</code> (and <code>8.0 m/s</code> max descent), rejecting abrupt single-packet coordinate teleports without mutating cached valid state.</li>
+            <li><strong>Replay Freshness Beyond 8 Bits:</strong> Because native MAVLink packet sequence counters are only 8 bits (<code>0&ndash;255</code>), normalized <code>TelemetryFrame</code> ingress enforces unbounded non-negative <code>sequence_id &ge; 0</code> in an <em>O(1)</em> sliding window (<code>window_size = 100</code>) paired with strictly monotonic nanosecond UTC timestamps (<code>dt_ns &gt; 0</code>).</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <h3>Repeatable Verification &amp; Targets</h3>
+          <ul>
+            <li><strong>Current Unit Baseline:</strong> <code>ReplayGuard</code> &amp; <code>KinematicFilter</code> suites run locally and on GitHub Actions via <code>python -m pytest</code>, <code>ruff check</code>, and <code>mypy --strict</code>.</li>
+            <li><strong>Planned SITL Cycle (Jan 11&ndash;18):</strong> Sequential pipeline evaluation against local ArduPilot SITL &amp; QGroundControl across four scripted vectors (forged/unsigned frame, replayed sequence, <code>+0.005&deg;</code> jump injection, and malformed schema input).</li>
+            <li><strong>Repository Controls:</strong> Automated GitHub Actions Path-Guard workflows isolate module pull requests per contributor lane.</li>
           </ul>
         </div>
       </div>
 
-      <div class="eyebrow" style="margin-bottom:0.4rem;">// MAVLINK v2 SIDECAR MODULES &amp; ARCHITECTURE</div>
+      <div class="eyebrow" style="margin-bottom:0.4rem;">// MAVLINK v2 SIDECAR MODULES</div>
       <div class="module-grid">
         <div class="module-card">
-          <div class="mod-tag">MOD-01 &middot; SIDECAR CONTAINER</div>
+          <div class="mod-tag">MOD-01 &middot; CONTAINER (SPRINT 1)</div>
           <h4>Distroless Container Gateway</h4>
-          <p>Multi-stage <code>python:3.11-slim</code> to <code>gcr.io/distroless/python3</code> MAVLink v2 sidecar running strictly as <code>nonroot</code> without modifying flight firmware.</p>
+          <p>Multi-stage <code>python:3.11-slim</code> to <code>gcr.io/distroless/python3</code> sidecar executing as <code>USER nonroot</code> with zero interactive shell tools.</p>
           <code>infra/docker/Dockerfile.gateway</code>
         </div>
         <div class="module-card">
-          <div class="mod-tag">MOD-02 &middot; CRYPTOGRAPHY</div>
+          <div class="mod-tag">MOD-02 &middot; CRYPTOGRAPHY (SPRINT 1)</div>
           <h4>Ed25519 Frame Verifier</h4>
-          <p>Canonical MAVLink v2 frame serialization and constant-time Ed25519 (<code>PyNaCl</code>) verification dropping unsigned or altered command packets.</p>
+          <p>Deterministic canonical UTF-8 JSON serialization paired with constant-time Ed25519 (<code>PyNaCl</code>) verification failing closed on malformed keys or signatures.</p>
           <code>services/ingress_gateway/crypto/verifier.py</code>
         </div>
         <div class="module-card">
-          <div class="mod-tag">MOD-03 &middot; PHYSICS GUARD</div>
-          <h4>Kinematics Anomaly Filter</h4>
-          <p>Real-time velocity &amp; trajectory gating rejecting mid-flight GPS spoofing (such as +0.005&deg; stealth drift injections).</p>
+          <div class="mod-tag">MOD-03 &middot; PHYSICS FILTER (MERGED)</div>
+          <h4>3D Kinematic Jump Filter</h4>
+          <p>3D WGS-84 tangent-plane velocity and descent check catching non-finite floats, clock reversals, and sudden multi-hundred-meter GPS jumps fail-closed.</p>
           <code>services/ingress_gateway/filters/kinematics.py</code>
         </div>
         <div class="module-card">
-          <div class="mod-tag">MOD-04 &middot; RED TEAM LAB</div>
-          <h4>Red-Team UDP MITM Harness</h4>
-          <p>Automated UDP MITM packet-tampering &amp; spoofing harness stress-testing MAVLink defenses against ArduPilot SITL streams.</p>
+          <div class="mod-tag">MOD-04 &middot; LAB HARNESS (SPRINT 1)</div>
+          <h4>Lab UDP MITM Fault Harness</h4>
+          <p>Controlled lab-only UDP fault injector simulating forged signatures, replayed packets, GPS jumps, and fuzz inputs against local ArduPilot SITL streams.</p>
           <code>services/adversary_harness/mitm_proxy.py</code>
         </div>
         <div class="module-card">
-          <div class="mod-tag">MOD-05 &middot; FRESHNESS</div>
-          <h4>Anti-Replay Sliding Window</h4>
-          <p>Bounded per-vehicle MAVLink sequence state cache blocking duplicate and delayed command/telemetry replay attacks.</p>
+          <div class="mod-tag">MOD-05 &middot; FRESHNESS (MERGED)</div>
+          <h4>O(1) Anti-Replay Sliding Window</h4>
+          <p>Per-vehicle <code>deque</code> + <code>set</code> window (default 100 packets) rejecting stale floors and duplicate sequences without cache poisoning.</p>
           <code>services/ingress_gateway/filters/replay_guard.py</code>
         </div>
       </div>
 
       <div class="project-actions">
         <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" class="btn-link">View Source Repository on GitHub &nearr;</a>
-        <a href="/security" class="btn-link">View Security Policy &amp; Lab Scope</a>
+        <a href="/docs" class="btn-link">Public Documentation Portal</a>
       </div>
     </section>
 
@@ -494,40 +497,42 @@
     <section class="project-block secondary" id="tomos-governance">
       <div class="project-top">
         <div>
-          <div class="project-code">PROJECT 02 // THREAT OVERSIGHT &amp; COMPLIANCE</div>
-          <h2 class="project-title">TOMOS Threat Oversight, Monitoring &amp; DevSecOps Control Plane</h2>
+          <div class="project-code">PROJECT 02 // OPERATIONS &amp; DOCUMENTATION PORTAL</div>
+          <h2 class="project-title">TOMOS Engineering Operations &amp; Security Test Suite</h2>
         </div>
-        <span class="project-status-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.35); background:rgba(34,211,238,0.09);">8/8 OWASP CONTROLS VERIFIED</span>
+        <span class="project-status-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.35); background:rgba(34,211,238,0.09);">VERIFIED VIA LOCAL CI &amp; AUDIT SCRIPTS</span>
       </div>
 
       <div class="aim-goal-grid">
         <div class="info-box">
-          <h3>Core Aim</h3>
+          <h3>Purpose</h3>
           <p>
-            Give engineering leads and infrastructure operators unified oversight across contributor authorization, Pull Request Path-Guards, cryptographic audit logging, and real-time operational alerting.
+            Lightweight Node.js/Express application serving TOMOS Corporation public pages, Turso-backed documentation hosting, privacy-hashed traffic analytics, GitHub CI webhooks, and contributor task tracking.
           </p>
         </div>
 
         <div class="info-box">
-          <h3>Strategic Goal &amp; National Utility</h3>
-          <p>
-            Provide a transparent, audit-ready DevSecOps control plane aligned with <strong>India DPDP Act, 2023</strong>, <strong>CERT-In 2022</strong> log retention standards, and <strong>OWASP ASVS</strong> hardening—ready to scale trustworthy public-sector and enterprise engineering teams.
-          </p>
-        </div>
-
-        <div class="info-box">
-          <h3>Security &amp; Compliance Benchmarks</h3>
+          <h3>Repeatable Automated Checks (<code>npm test</code> &amp; <code>audit-test.js</code>)</h3>
           <ul>
-            <li>Timing-safe credential validation, HMAC-SHA256 webhook verification, and IP brute-force protection.</li>
-            <li>ISO-8601 UTC immutable security audit logs with automated token/secret redaction.</li>
-            <li>Strict HTTP CSP, HSTS, X-Frame-Options, and parameterized SQLite WAL persistence.</li>
+            <li><strong>RBAC &amp; SQLi Checks (Controls 1&ndash;2):</strong> Unauthenticated/tampered key rejection (<code>401</code>), parameterized queries preserving SQL injection payloads as inert text.</li>
+            <li><strong>XSS, Telemetry &amp; Task Checks (Controls 3&ndash;5):</strong> JSON response encoding, server-side heartbeat rate guard, cross-account task ownership block (<code>403</code>).</li>
+            <li><strong>Audit Integrity, DoS &amp; Health (Controls 6&ndash;8):</strong> Blocked delete endpoints (<code>404</code>), <code>413 Payload Too Large</code> enforcement at 2 MB, and <code>/api/health</code> probe.</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <h3>Storage &amp; Audit Notes</h3>
+          <ul>
+            <li>Timing-safe credential comparison (<code>crypto.timingSafeEqual</code>), HMAC-SHA256 webhook checks, and IP-window auth rate limiting.</li>
+            <li>Audit rows use ISO-8601 UTC timestamps with token fields scrubbed prior to persistence and periodic backup database replication (stored in SQL tables without storage-layer cryptographic hash-chaining).</li>
+            <li>Helmet CSP/HSTS headers, sanitized downloads, and parameterized queries via Turso HTTP / SQLite.</li>
           </ul>
         </div>
       </div>
 
       <div class="project-actions">
-        <a href="/compliance" class="btn-link">Statutory Disclosures</a>
-        <a href="/privacy" class="btn-link">DPDP Privacy Notice</a>
+        <a href="/compliance" class="btn-link">Project Disclosures</a>
+        <a href="/privacy" class="btn-link">Privacy Policy (DPDP 2023)</a>
       </div>
     </section>
   </main>
@@ -536,11 +541,10 @@
     <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <strong id="footerBrandTitle" style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span id="footerTagline">Threat Oversight, Monitoring &amp; Open Security</span><br>
-          <span id="footerEntityLine" style="font-size:11px; color:var(--text-secondary);">Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+          <strong style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span>Threat Oversight, Monitoring &amp; Open Security</span><br>
+          <span style="font-size:11px; color:var(--text-secondary);">Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress)</span>
         </div>
         <div class="footer-links">
-          <a href="/">Company</a>
           <a href="/projects">Projects</a>
           <a href="/docs">Documentation</a>
           <a href="/compliance">Compliance</a>
@@ -548,33 +552,17 @@
           <a href="/terms">Terms of Use</a>
           <a href="/security">Security Policy</a>
           <a href="/.well-known/security.txt">security.txt</a>
+          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan);">GitHub Repository &nearr;</a>
         </div>
       </div>
-      <div id="footerStatutoryMeta" class="footer-statutory">
-        Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
-        &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
+      <div class="footer-statutory">
+        Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect<br>
+        &copy; 2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).
       </div>
     </div>
   </footer>
 
-  <script>
-    fetch('/api/public/company-profile')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((p) => {
-        if (!p) return;
-        const fTitle = document.getElementById('footerBrandTitle');
-        const fTag = document.getElementById('footerTagline');
-        const fEnt = document.getElementById('footerEntityLine');
-        const fMeta = document.getElementById('footerStatutoryMeta');
-        if (fTitle) fTitle.innerText = p.brandAttribution;
-        if (fTag) fTag.innerText = p.tagline;
-        if (fEnt) fEnt.innerText = p.entityStatusLine;
-        if (fMeta) {
-          fMeta.innerHTML =
-            `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
-        }
-      })
-      .catch(() => {});
-  </script>
+  <script src="/js/site-chrome.js"></script>
+  <script src="/js/visitor-checkin.js"></script>
 </body>
 </html>

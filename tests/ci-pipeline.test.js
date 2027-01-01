@@ -175,9 +175,11 @@ async function runTestSuite() {
       assert.strictEqual(pre.displayName, 'TOMOS Corporation');
       assert.strictEqual(pre.websiteUrl, 'https://tomoscorp.in');
       assert.strictEqual(pre.incorporationStatus, false);
-      assert.strictEqual(pre.cin, '[PENDING_MCA_ISSUANCE]');
-      assert(pre.entityStatusLine.includes('Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited'));
+      assert.strictEqual(pre.cin, 'Registration in progress (MCA)');
+      assert(!pre.cin.includes('[PENDING_MCA_ISSUANCE]'));
+      assert(pre.entityStatusLine.includes('Pre-Incorporation Engineering Project'));
       assert(!pre.entityStatusLine.includes('Incorporated Legal Entity:'));
+      assert(pre.copyright.includes('2026–2027') && !pre.copyright.includes('Private Limited'));
 
       process.env.COMPANY_INCORPORATED = 'true';
       process.env.COMPANY_CIN = 'U72900PN2026PTC000001';
@@ -186,6 +188,7 @@ async function runTestSuite() {
       assert.strictEqual(post.cin, 'U72900PN2026PTC000001');
       assert.strictEqual(post.brandAttribution, 'TOMOS Corporation — A brand of TOMOS Security Operations Private Limited');
       assert(post.entityStatusLine.includes('CIN: U72900PN2026PTC000001'));
+      assert(post.copyright.includes('TOMOS Security Operations Private Limited'));
       console.log(' -> [PASS] Company identity config pre/post-incorporation toggle verified.');
 
       // Test 5: Legal Pages & RFC 9116 security.txt Rendering
@@ -195,8 +198,8 @@ async function runTestSuite() {
       const termsHtml = renderTermsPage();
       const secHtml = renderSecurityPage();
       assert(compHtml.includes('TOMOS Corporation') && compHtml.includes('Companies Act'));
-      assert(privHtml.includes('Data Protection Board of India') && privHtml.includes('72 hours'));
-      assert(termsHtml.includes('Pune, Maharashtra, India') && termsHtml.includes('mitm_proxy.py'));
+      assert(privHtml.includes('Data Protection Board of India') && privHtml.includes('90 days') && privHtml.includes('180 days') && privHtml.includes('DPDP Erasure Request'));
+      assert(termsHtml.includes('Pune, Maharashtra, India') && termsHtml.includes('mitm_proxy.py') && !termsHtml.includes('ntfy'));
       assert(secHtml.includes('Safe Harbor') && secHtml.includes('security@tomoscorp.in'));
 
       const fakeReq = { headers: { 'x-forwarded-proto': 'https' }, protocol: 'https', get: () => 'tomos.example.com' };
@@ -214,11 +217,11 @@ async function runTestSuite() {
       assert.strictEqual(rm.internalCompletionDate, '2027-01-25');
       assert.strictEqual(rm.hardPublicCutoffDate, '2027-01-31');
       assert.strictEqual(rm.activeSprint.targetTag, 'v0.1.0-alpha');
-      assert(rm.headline.includes('MAVLink v2 Zero-Trust Telemetry Sidecar'));
+      assert(rm.headline.includes('MAVLink v2 Telemetry Security Sidecar'));
       assert(rm.techStackTags.includes('MAVLink v2') && rm.techStackTags.includes('ArduPilot SITL'));
       assert(rm.validationStack.includes('pymavlink') && rm.validationStack.includes('QGroundControl'));
       const tags = rm.milestones.map((m) => m.targetTag);
-      assert(tags.includes('v0.1.0-alpha') && tags.includes('v0.2.0-rc1') && tags.includes('v1.0.0'));
+      assert(tags.includes('Target: v0.1.0-alpha') && tags.includes('Target: v0.2.0-rc1') && tags.includes('Target: v1.0.0'));
       assert.deepStrictEqual(rm.activeSprint.activeSquadHandles, ['Prime143', 'Kaif2470', 'NadirMurudkar', 'MaazKhot']);
       const serialized = JSON.stringify(rm);
       assert(!serialized.includes('Tejal') && !serialized.includes('Prarthana') && !serialized.includes('access_token'));

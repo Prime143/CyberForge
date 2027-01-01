@@ -1,9 +1,9 @@
 /**
- * TOMOS Corporation — Canonical Project Swarm-Sec Program Schedule & KPI Config
+ * TOMOS Corporation — Canonical Project Swarm-Sec Program Schedule & Engineering Goals
  *
- * Single source of truth for public engineering milestone timelines, Sprint windows,
- * release tags (v0.1.0-alpha -> v0.2.0-rc1 -> v1.0.0), MAVLink v2 sidecar stack, and KPI targets.
- * Contains strictly public program metadata (zero candidate tokens or private HR logs).
+ * Single source of truth for public engineering milestone schedules, Sprint windows,
+ * release targets (v0.1.0-alpha -> v0.2.0-rc1 -> v1.0.0), MAVLink v2 sidecar scope,
+ * and repeatable verification commands. Strictly public metadata only.
  */
 
 function getProgramRoadmap() {
@@ -11,16 +11,16 @@ function getProgramRoadmap() {
     organization: 'TOMOS Corporation',
     proposedEntity: 'TOMOS Security Operations Private Limited',
     projectName: 'Project Swarm-Sec',
-    headline: 'Project Swarm-Sec — Real-World MAVLink v2 Zero-Trust Telemetry Sidecar for Autonomous UAVs',
+    headline: 'Project Swarm-Sec — MAVLink v2 Telemetry Security Sidecar for Autonomous UAVs',
     valueProposition:
-      'A lightweight, drop-in, RTCA DO-326A aligned runtime security gateway for commercial and dual-use ArduPilot/PX4 drone fleets. Sits in front of the flight controller inside a non-root Google Distroless container to block unsigned commands (Ed25519), replay attacks, and mid-flight GPS spoofing (+0.005° physics anomaly detection) in real time without modifying flight-stack firmware.',
+      'A lightweight host-side container sidecar aligned with RTCA DO-326A separation principles for ArduPilot and PX4 drone workflows. Validates telemetry and command envelopes via Ed25519 signatures, bounded sequence/timestamp replay checks, and 3D kinematic jump thresholds inside a non-root Google Distroless container without altering flight-controller firmware.',
     validationStack: ['Python 3.11', 'pymavlink', 'PyNaCl', 'Google Distroless', 'ArduPilot SITL', 'QGroundControl', 'Red-Team UDP MITM Harness'],
-    techStackTags: ['MAVLink v2', 'ArduPilot SITL', 'Ed25519', 'DO-326A', 'Distroless'],
+    techStackTags: ['MAVLink v2', 'ArduPilot SITL', 'Ed25519', 'DO-326A Aligned', 'Distroless'],
     targetAudience:
-      'Built as an open-source defense utility ready for immediate testing by drone startups, robotics labs, and defense/aerospace evaluators.',
-    standard: 'RTCA DO-326A / ED-202A Aligned',
+      'Open-source research and runtime defense utility designed for UAV engineering labs, robotics teams, and security evaluators.',
+    standard: 'RTCA DO-326A / ED-202A Process Principles',
     goal:
-      'Deploy a drop-in MAVLink v2 zero-trust telemetry sidecar validated against live ArduPilot SITL & QGroundControl flight streams—enforced by Ed25519 signatures, anti-replay windows, +0.005° GPS spoof physics anomaly gating, and non-root Google Distroless isolation without altering flight-controller firmware.',
+      'Assemble and evaluate a modular MAVLink v2 telemetry sidecar against local ArduPilot SITL & QGroundControl test streams using Ed25519 verification, sliding-window sequence freshness, 3D kinematic velocity bounds, and non-root Distroless isolation.',
     kickoffDate: '2027-01-01',
     internalCompletionDate: '2027-01-25',
     hardPublicCutoffDate: '2027-01-31',
@@ -28,83 +28,72 @@ function getProgramRoadmap() {
     repositoryUrl: 'https://github.com/Prime143/cyberforge-swarm-sec',
     activeSprint: {
       id: 'sprint-1',
-      name: 'Sprint 1: Isolated MAVLink v2 Sidecar Module Execution',
+      name: 'Sprint 1: Isolated Module Implementation & Unit Verification',
       windowLabel: 'Jan 1 – Jan 10, 2027',
       targetTag: 'v0.1.0-alpha',
-      slaLabel: '72-Hour Non-Response Escalation SLA',
+      slaLabel: '72-Hour Check-In Cadence',
       activeSquadHandles: ['Prime143', 'Kaif2470', 'NadirMurudkar', 'MaazKhot']
     },
     scopePosture: {
       frozenVersion: 'v1.0.0',
       inScope: [
-        'verifier.py (Ed25519 signature verifier for MAVLink v2 telemetry)',
-        'replay_guard.py (anti-replay sliding window over sequence_id / MAVLink seq)',
-        'kinematics.py (+0.005° GPS spoof & physics anomaly filter)',
-        'mitm_proxy.py (Red-Team UDP MITM harness targeting ArduPilot/SITL streams)',
-        'Dockerfile.gateway (multi-stage non-root Google Distroless sidecar)',
-        'Frozen /contracts/telemetry_frame.py + pymavlink / pytest validation suite',
-        'CI Path-Guards, live webhook telemetry & security audit'
+        'verifier.py (canonical JSON + PyNaCl Ed25519 signature verification)',
+        'replay_guard.py (O(1) bounded sequence window & monotonic floor)',
+        'kinematics.py (3D WGS-84 tangent-plane velocity/descent bounds)',
+        'mitm_proxy.py (controlled lab UDP fault-injection harness)',
+        'Dockerfile.gateway (multi-stage non-root Google Distroless container)',
+        'Frozen /contracts/telemetry_frame.py + pytest unit suite'
       ],
       deferredToV2: [
-        'Live RF radio / physical flight controller hardware deployment',
-        'ML anomaly detection models',
-        'Kubernetes orchestration & external cloud drone hosting',
-        'Custom web flight-control UI beyond QGroundControl validation'
+        'Live RF radio & physical flight-controller hardware integration',
+        'Machine-learning anomaly detection models',
+        'Kubernetes orchestration & multi-region cloud hosting',
+        'Custom flight-control UI beyond QGroundControl simulation'
       ],
       complianceStandards: [
-        'RTCA DO-326A / ED-202A Airworthiness Process',
-        'Zero-Trust GitHub CI Path-Guard Lane Isolation',
-        'CERT-In 2022 Audit Trail & 6h Triage Readiness',
-        'India DPDP Act, 2023 Data Minimization Alignment'
+        'RTCA DO-326A / ED-202A separation-of-concerns workflow principles',
+        'GitHub Actions CI Path-Guard module boundary isolation',
+        'India DPDP Act, 2023 visitor consent & erasure alignment'
       ]
     },
     kpiTargets: [
-      { label: 'MAVLink Attack Drop Rate', target: '100%', metric: '4 MAVLink attack vectors intercepted in live QGroundControl demo' },
-      { label: 'Clean Telemetry False Positives', target: '0%', metric: 'Unaltered ArduPilot SITL flight stream pass-through' },
-      { label: 'CI Path-Guard Compliance', target: '100%', metric: 'Zero unauthorized cross-lane merges' },
-      { label: 'Sidecar Runtime Posture', target: 'Non-Root Distroless', metric: 'gcr.io/distroless/python3 UID nonroot (zero firmware changes)' },
-      { label: 'Squad Delivery SLA', target: '>= 85%', metric: '72-hour check-in & Friday cutoff adherence' }
+      { label: 'Unit & Static Gate', target: 'pytest + ruff + mypy', metric: 'Repeatable local & CI checks under pyproject.toml' },
+      { label: 'Planned SITL Fault Target', target: '4 Attack Vectors', metric: 'Scheduled Sprint 2 test: unsigned, replay, +0.005° jump, malformed' },
+      { label: 'CI Path-Guard Isolation', target: 'PR Diff Check', metric: 'Enforces module ownership boundaries on main' },
+      { label: 'Container Target', target: 'Non-Root Distroless', metric: 'gcr.io/distroless/python3 running as UID nonroot' }
     ],
     milestones: [
       {
         phase: 'Phase 0',
-        title: 'Pre-Launch Readiness',
+        title: 'Pre-Launch Setup & Baseline Filters',
         window: 'Dec 27 – Dec 31, 2026',
-        targetTag: 'Pre-Launch',
-        status: 'in_progress',
-        summary: 'Active 4-person squad confirmed, contracts frozen, CI Path-Guards bound, Sprint 1 issues staged for Dec 30 opening, Python 3.11 + pymavlink + SITL workspace verified.'
+        targetTag: 'Completed',
+        status: 'completed',
+        summary: 'Contracts frozen in telemetry_frame.py, CI Path-Guard workflows enabled, and initial ReplayGuard + KinematicFilter unit baseline merged via PR #2.'
       },
       {
         phase: 'Sprint 1',
-        title: 'Isolated Sidecar Module Execution',
+        title: 'Isolated Module Execution',
         window: 'Jan 1 – Jan 10, 2027',
-        targetTag: 'v0.1.0-alpha',
-        status: 'scheduled',
-        summary: 'Single-lane MAVLink v2 sidecar implementation (kinematics.py & replay_guard.py Jan 1–3; verifier.py & mitm_proxy.py Jan 1–6; Dockerfile.gateway Jan 1–7), unit tests, PR merges Jan 8–10, Demo Clip 1.'
+        targetTag: 'Target: v0.1.0-alpha',
+        status: 'in_progress',
+        summary: 'Active Sprint 1 development on Ed25519 verifier.py, lab mitm_proxy.py, and non-root Dockerfile.gateway with unit test coverage and code review.'
       },
       {
         phase: 'Sprint 2',
-        title: 'Live QGroundControl Hijack-Defense Validation',
+        title: 'Planned ArduPilot SITL Integration',
         window: 'Jan 11 – Jan 18, 2027',
-        targetTag: 'v0.2.0-rc1',
+        targetTag: 'Target: v0.2.0-rc1',
         status: 'scheduled',
-        summary: 'Sequential verifier -> replay_guard -> kinematics MAVLink v2 sidecar wiring validated live against ArduPilot SITL & QGroundControl: 100% interception across 4 MAVLink attack vectors (unsigned command, replay, +0.005° GPS spoof, malformed schema), 0% false positives, Demo Clip 2.'
+        summary: 'Upcoming pipeline integration wiring verifier -> replay_guard -> kinematics, scheduled for repeatable lab runs against ArduPilot SITL & QGroundControl across four fault vectors.'
       },
       {
         phase: 'Sprint 3',
-        title: 'Security Audit & GA Release',
+        title: 'Security Scans & Release Packaging',
         window: 'Jan 19 – Jan 25, 2027',
-        targetTag: 'v1.0.0',
+        targetTag: 'Target: v1.0.0',
         status: 'scheduled',
-        summary: 'Static & container scans (bandit/ruff/Trivy non-root verification), docs/security-audit-v1.md, CHANGELOG.md polish, Demo Clip 3 (Distroless build + release walkthrough), and internal v1.0.0 GA completion.'
-      },
-      {
-        phase: 'Phase 4',
-        title: 'Stabilization Buffer & v2.0 Planning',
-        window: 'Jan 26 – Jan 31, 2027',
-        targetTag: 'Hard Cutoff Jan 31',
-        status: 'scheduled',
-        summary: 'Protected 6-day contingency buffer prior to Jan 31 hard public release cutoff, engineering post-mortem, and v2.0 hardware/ML expansion roadmap.'
+        summary: 'Planned bandit, ruff, and container image scans, public audit summary publication, and v1.0.0 release cut (followed by Jan 26–31 stabilization window).'
       }
     ]
   };

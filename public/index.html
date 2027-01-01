@@ -596,12 +596,13 @@
       </a>
 
       <nav class="nav-menu" aria-label="Primary navigation">
-        <a href="#about" class="nav-link active">Company</a>
-        <a href="#mission" class="nav-link">Mission</a>
-        <a href="#leadership" class="nav-link">Leadership &amp; Stakeholders</a>
+        <a href="/" class="nav-link active">Company</a>
+        <a href="/#leadership" class="nav-link">Team</a>
+        <a href="/#roadmap" class="nav-link">Roadmap</a>
         <a href="/projects" class="nav-link">Projects</a>
         <a href="/docs" class="nav-link">Documentation</a>
         <a href="/compliance" class="nav-link">Compliance</a>
+        <a href="/security" class="nav-link">Security</a>
       </nav>
 
       <div class="nav-actions">
@@ -610,14 +611,12 @@
     </div>
 
     <nav class="mobile-nav-strip" aria-label="Mobile quick navigation">
-      <a href="#about">Company</a>
-      <a href="#mission">Mission</a>
-      <a href="#leadership">Leadership</a>
+      <a href="/" class="active">Company</a>
+      <a href="/#leadership">Team</a>
+      <a href="/#roadmap">Roadmap</a>
       <a href="/projects">Projects</a>
       <a href="/docs">Documentation</a>
       <a href="/compliance">Compliance</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/terms">Terms</a>
       <a href="/security">Security</a>
     </nav>
   </header>
@@ -632,7 +631,7 @@
       </div>
 
       <h1 class="hero-title">
-        TOMOS Corporation: Security Infrastructure for Public Systems &amp; Critical Operations
+        TOMOS Corporation: Applied Security Engineering for Autonomous Telemetry
       </h1>
 
       <div class="hero-tagline">
@@ -640,36 +639,36 @@
       </div>
 
       <div id="corpAttributionBadge" class="corp-badge">
-        Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; Jurisdiction: Pune, Maharashtra, India
+        Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress) &middot; Pune, India
       </div>
 
       <p class="hero-lead">
-        <strong>TOMOS Corporation</strong> is an applied cybersecurity and resilient infrastructure company established by Owner &amp; Founder <strong>Vijay Ukande</strong> alongside Co-Founder <strong>Nadir Murudkar</strong>. We engineer verifiable threat oversight, cryptographic ingress validation, and zero-trust security tooling focused on safeguarding public utility, institutional, and national infrastructure.
+        <strong>TOMOS Corporation</strong> is a four-person applied security engineering team led by <strong>Vijay Bhagwat Ukande</strong> and Co-Founder <strong>Nadir Murudkar</strong>. We build open-source telemetry verification filters, replay protections, and lightweight container isolation tools focused on unmanned aerial vehicles (UAVs) and self-hosted operations pipelines.
       </p>
 
       <div class="hero-cta-row">
         <a href="/projects" class="btn-cta-primary">View Active Projects &amp; Roadmap &rarr;</a>
-        <a href="/compliance" class="btn-cta-secondary">Statutory &amp; Legal Disclosures</a>
+        <a href="/compliance" class="btn-cta-secondary">Project Disclosures</a>
       </div>
     </section>
 
-    <!-- Section 2: Company Purpose & Strategic Focus -->
+    <!-- Section 2: Company Purpose & Engineering Principles -->
     <section class="content-section" id="mission">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// COMPANY PURPOSE</div>
-          <h2 class="section-title">What TOMOS Corporation Builds &amp; Why It Exists</h2>
-          <p class="section-subtitle">Engineering security systems built for real operational resilience rather than checklist compliance.</p>
+          <div class="section-pretitle">// ENGINEERING FOCUS</div>
+          <h2 class="section-title">What We Build &amp; Core Design Principles</h2>
+          <p class="section-subtitle">Practical, inspectable software controls designed for repeatable verification.</p>
         </div>
       </div>
 
       <div class="pillars-grid">
         <div class="card">
           <div>
-            <div class="card-num">01 / PUBLIC &amp; NATIONAL FOCUS</div>
-            <div class="card-title">Defending Critical Systems</div>
+            <div class="card-num">01 / TELEMETRY &amp; FLIGHT STACKS</div>
+            <div class="card-title">Sidecar Isolation</div>
             <p class="card-body">
-              Our initiatives prioritize practical, dependable security solutions for civic infrastructure, public-sector workloads, and high-integrity autonomous systems where failures carry tangible operational consequences.
+              Our UAV telemetry gateway operates ahead of ArduPilot and PX4 flight stacks inside an isolated non-root container so transport rules can be audited independently of flight-controller firmware.
             </p>
           </div>
         </div>
@@ -677,66 +676,66 @@
         <div class="card">
           <div>
             <div class="card-num">02 / CRYPTOGRAPHIC TRUST</div>
-            <div class="card-title">Zero-Trust by Construction</div>
+            <div class="card-title">Fail-Closed Verification</div>
             <p class="card-body">
-              Every packet, command, and workflow assumes hostile transport. We enforce strict signature checks, anti-replay protections, bounded telemetry, and least-privilege container execution by default.
+              Incoming frames are checked fail-closed across Ed25519 signature verification, bounded sequence freshness, and 3D kinematic jump thresholds before reaching control loops.
             </p>
           </div>
         </div>
 
         <div class="card">
           <div>
-            <div class="card-num">03 / OPEN SECURITY VERIFICATION</div>
-            <div class="card-title">Continuous Adversarial Testing</div>
+            <div class="card-num">03 / OPEN REPRODUCIBILITY</div>
+            <div class="card-title">Repeatable Automated Testing</div>
             <p class="card-body">
-              We build open, inspectable defense architectures stress-tested against active adversary simulation, automated CI boundary guards, and non-repudiation audit logging aligned with Indian statutory frameworks.
+              Every module is validated against reproducible unit tests (<code>pytest</code>), strict static checks (<code>ruff</code>, <code>mypy --strict</code>), and explicit pull-request path boundaries on GitHub.
             </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Section 3: Owner, Founder, Co-Founder & Stakeholders -->
+    <!-- Section 3: Founding Team & Contributors -->
     <section class="content-section" id="leadership">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// GOVERNANCE &amp; STEWARDSHIP</div>
-          <h2 class="section-title">Founder, Executive Leadership &amp; Stakeholders</h2>
-          <p class="section-subtitle">The founding leadership and core stakeholders guiding TOMOS Corporation.</p>
+          <div class="section-pretitle">// FOUR-PERSON FOUNDING TEAM</div>
+          <h2 class="section-title">Founding Team &amp; Engineering Contributors</h2>
+          <p class="section-subtitle">The core engineering team building and maintaining TOMOS Corporation initiatives.</p>
         </div>
       </div>
 
-      <!-- Owner / Founder & Co-Founder -->
+      <!-- Founders -->
       <div class="leadership-featured">
         <article class="person-card">
           <div class="person-header-flex">
             <img
               src="/images/founder-vijay-ukande.jpg"
-              alt="Vijay Ukande — Owner & Founder, TOMOS Corporation"
+              alt="Vijay Bhagwat Ukande — Founder &amp; Lead Systems Architect, TOMOS Corporation"
               class="founder-portrait"
             />
             <div>
-              <span class="person-role-pill">OWNER &amp; FOUNDER &middot; CEO &amp; LEAD ARCHITECT</span>
-              <h3 class="person-name">Vijay Ukande</h3>
-              <div class="person-subtitle" style="margin-bottom:0;">MSc Cybersecurity &middot; Executive Leadership &amp; Systems Architecture</div>
+              <span class="person-role-pill">FOUNDER &amp; LEAD SYSTEMS ARCHITECT</span>
+              <h3 class="person-name">Vijay Bhagwat Ukande</h3>
+              <div class="person-subtitle" style="margin-bottom:0;">MSc Cybersecurity &middot; Systems Architecture &amp; Core Filters</div>
             </div>
           </div>
           <p class="person-bio">
-            Owner and Founder of TOMOS Corporation, responsible for company direction, system architecture, zero-trust platform engineering, cryptographic governance standards, and public-interest security strategy.
+            Founder and Lead Systems Architect, designing system contracts, deterministic anti-replay and 3D kinematic telemetry filters, repository boundaries, and CI security verification.
           </p>
           <div class="meta-pills">
-            <span class="meta-pill">Owner &amp; Founder</span>
+            <span class="meta-pill">Systems Architecture</span>
+            <span class="meta-pill">Kinematics &amp; Replay Filters</span>
             <span class="meta-pill">MSc Cybersecurity</span>
-            <span class="meta-pill">DO-326A Architecture</span>
           </div>
         </article>
 
         <article class="person-card cofounder">
-          <span class="person-role-pill">CO-FOUNDER</span>
+          <span class="person-role-pill">CO-FOUNDER &amp; CRYPTOGRAPHY LEAD</span>
           <h3 class="person-name">Nadir Murudkar</h3>
-          <div class="person-subtitle">Founding Leadership &middot; Cryptographic Ingress &amp; Core Security Engineering</div>
+          <div class="person-subtitle">Co-Founder &middot; Cryptographic Verification &amp; Ingress Security</div>
           <p class="person-bio">
-            Co-Founder of TOMOS Corporation, driving asymmetric cryptographic validation systems, high-integrity telemetry ingestion, and core security architecture across TOMOS engineering initiatives.
+            Co-Founder leading canonical frame serialization, PyNaCl Ed25519 asymmetric signature verification, and cryptographic ingress safety across Project Swarm-Sec.
           </p>
           <div class="meta-pills">
             <span class="meta-pill">Co-Founder</span>
@@ -746,23 +745,23 @@
         </article>
       </div>
 
-      <!-- Key Stakeholders -->
+      <!-- Engineering Contributors -->
       <div class="leadership-featured" style="margin-bottom:0;">
         <article class="person-card stakeholder">
-          <span class="person-role-pill">STAKEHOLDER</span>
+          <span class="person-role-pill">CONTAINER &amp; CLOUD SECURITY CONTRIBUTOR</span>
           <h3 class="person-name">Kaif Pathan</h3>
-          <div class="person-subtitle">Platform Stakeholder &middot; Container &amp; Cloud Hardening</div>
+          <div class="person-subtitle">Container Hardening &amp; Non-Root Packaging</div>
           <p class="person-bio">
-            Stakeholder supporting TOMOS Corporation infrastructure readiness, distroless minimal runtime packaging, and zero-privilege deployment hygiene.
+            Building multi-stage minimal Distroless Docker runtime builds, zero-shell packaging, and least-privilege container execution for telemetry sidecar services.
           </p>
         </article>
 
         <article class="person-card stakeholder">
-          <span class="person-role-pill">STAKEHOLDER</span>
+          <span class="person-role-pill">ADVERSARY SIMULATION CONTRIBUTOR</span>
           <h3 class="person-name">Maaz Khot</h3>
-          <div class="person-subtitle">Platform Stakeholder &middot; Adversary Emulation &amp; Resilience Testing</div>
+          <div class="person-subtitle">Adversary Harness &amp; Telemetry Fuzzing</div>
           <p class="person-bio">
-            Stakeholder contributing red-team adversary emulation insights, MITM telemetry stress verification, and continuous resilience validation.
+            Developing controlled lab UDP MITM fault-injection harnesses and telemetry spoofing test suites to stress-test filter behavior against ArduPilot SITL streams.
           </p>
         </article>
       </div>
@@ -772,98 +771,97 @@
     <section class="content-section" id="roadmap">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// FLAGSHIP PROGRAM SCHEDULE</div>
-          <h2 id="roadmapHeadline" class="section-title">Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Telemetry Sidecar for Autonomous UAVs</h2>
+          <div class="section-pretitle">// ACTIVE PROGRAM SCHEDULE</div>
+          <h2 id="roadmapHeadline" class="section-title">Project Swarm-Sec &mdash; MAVLink v2 Telemetry Security Sidecar for Autonomous UAVs</h2>
           <p id="roadmapGoalText" class="section-subtitle">
-            A lightweight, drop-in, RTCA DO-326A aligned runtime security gateway for commercial and dual-use ArduPilot/PX4 drone fleets—blocking unsigned Ed25519 commands, replay attacks, and +0.005&deg; GPS spoofing inside a non-root Google Distroless container without modifying flight-stack firmware.
+            A lightweight host-side container sidecar aligned with RTCA DO-326A separation principles for ArduPilot and PX4 drone workflows—validating telemetry and command envelopes via Ed25519 signatures, bounded replay checks, and 3D kinematic jump thresholds without modifying flight-stack firmware.
           </p>
           <div id="roadmapTechTags" class="meta-pills" style="margin-top:0.75rem;">
             <span class="meta-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.3);">MAVLink v2</span>
             <span class="meta-pill" style="color:var(--accent-cyan); border-color:rgba(34,211,238,0.3);">ArduPilot SITL</span>
             <span class="meta-pill" style="color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);">Ed25519</span>
-            <span class="meta-pill" style="color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);">DO-326A</span>
+            <span class="meta-pill" style="color:var(--accent-gold-bright); border-color:rgba(212,175,55,0.3);">DO-326A Aligned</span>
             <span class="meta-pill">Distroless</span>
-            <span class="meta-pill">QGroundControl</span>
           </div>
         </div>
         <div style="font-family:var(--font-mono); font-size:11px; color:var(--accent-gold-bright);">
-          Kickoff: Jan 1, 2027 &middot; Internal GA: Jan 25 &middot; Hard Cutoff: Jan 31
+          Kickoff: Jan 1, 2027 &middot; Target v1.0.0: Jan 25 &middot; Buffer: Jan 31
         </div>
       </div>
 
       <div id="roadmapTimelineGrid" class="roadmap-timeline">
-        <div class="milestone-card active">
-          <div>
-            <div class="milestone-meta">
-              <span class="milestone-phase">PHASE 0</span>
-              <span class="milestone-tag">Pre-Launch</span>
-            </div>
-            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Pre-Launch Readiness</div>
-            <div class="milestone-window">Dec 27 – Dec 31, 2026</div>
-            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Active 4-person squad confirmed, contracts frozen, CI Path-Guards bound, Sprint 1 issues staged.</p>
-          </div>
-        </div>
         <div class="milestone-card">
           <div>
             <div class="milestone-meta">
+              <span class="milestone-phase">PHASE 0</span>
+              <span class="milestone-tag">Completed</span>
+            </div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Pre-Launch Setup &amp; Baseline Filters</div>
+            <div class="milestone-window">Dec 27 – Dec 31, 2026</div>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Contracts frozen in telemetry_frame.py, CI Path-Guards bound, and ReplayGuard + KinematicFilter baseline merged via PR #2.</p>
+          </div>
+        </div>
+        <div class="milestone-card active">
+          <div>
+            <div class="milestone-meta">
               <span class="milestone-phase">SPRINT 1</span>
-              <span class="milestone-tag">v0.1.0-alpha</span>
+              <span class="milestone-tag">Target: v0.1.0-alpha</span>
             </div>
             <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Isolated Module Execution</div>
             <div class="milestone-window">Jan 1 – Jan 10, 2027</div>
-            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Protected single-lane defense modules &amp; unit tests + Demo Clip 1.</p>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Active implementation on verifier.py, mitm_proxy.py, and Dockerfile.gateway with unit tests and static analysis.</p>
           </div>
         </div>
         <div class="milestone-card">
           <div>
             <div class="milestone-meta">
               <span class="milestone-phase">SPRINT 2</span>
-              <span class="milestone-tag">v0.2.0-rc1</span>
+              <span class="milestone-tag">Target: v0.2.0-rc1</span>
             </div>
-            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Live QGroundControl Hijack-Defense</div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Planned ArduPilot SITL Integration</div>
             <div class="milestone-window">Jan 11 – Jan 18, 2027</div>
-            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Validated live on ArduPilot SITL &amp; QGroundControl: 100% interception across 4 MAVLink attack vectors, 0% false positives &amp; Demo Clip 2.</p>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Upcoming end-to-end integration scheduled to test verifier, replay guard, and kinematic filter against local ArduPilot SITL &amp; QGroundControl streams.</p>
           </div>
         </div>
         <div class="milestone-card">
           <div>
             <div class="milestone-meta">
               <span class="milestone-phase">SPRINT 3</span>
-              <span class="milestone-tag">v1.0.0</span>
+              <span class="milestone-tag">Target: v1.0.0</span>
             </div>
-            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Security Audit &amp; GA Release</div>
+            <div class="card-title" style="font-size:15px; margin-top:0.4rem;">Security Scans &amp; Release Packaging</div>
             <div class="milestone-window">Jan 19 – Jan 25, 2027</div>
-            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Static/container scans, security audit dossier, release notes &amp; Demo Clip 3 (Jan 26–31 stabilization buffer).</p>
+            <p class="card-body" style="font-size:12.5px; margin-top:0.45rem;">Scheduled bandit/ruff/container scans, security audit summary publication, and v1.0.0 release cut (Jan 26–31 buffer).</p>
           </div>
         </div>
       </div>
 
       <div class="pillars-grid" style="margin-bottom:1.25rem;">
         <div class="card">
-          <div class="card-num">DROP-IN SIDECAR &amp; VALIDATION STACK</div>
-          <div class="card-title" style="font-size:15px;">Zero Firmware Modification &middot; Built for Evaluators</div>
+          <div class="card-num">PLANNED VALIDATION ENVIRONMENT</div>
+          <div class="card-title" style="font-size:15px;">Host-Side Sidecar Architecture</div>
           <p id="roadmapScopeText" class="card-body" style="font-size:12.5px;">
-            Built with <code>Python 3.11</code>, <code>pymavlink</code>, <code>PyNaCl</code>, Google Distroless, ArduPilot SITL, QGroundControl, and a Red-Team UDP MITM harness. Ready for immediate testing by drone startups, robotics labs, and defense/aerospace evaluators—aligned with RTCA DO-326A / ED-202A, CI Path-Guards, CERT-In 2022, and DPDP Act 2023.
+            Built with <code>Python 3.11</code>, <code>pymavlink</code>, <code>PyNaCl</code>, Google Distroless, ArduPilot SITL, QGroundControl, and a controlled UDP MITM harness. Guided by RTCA DO-326A separation principles, GitHub Path-Guards, and India DPDP Act 2023 privacy alignment.
           </p>
         </div>
         <div class="card">
-          <div class="card-num">VERIFIED DELIVERY METRICS</div>
-          <div class="card-title" style="font-size:15px;">Target Release KPI Benchmarks</div>
+          <div class="card-num">VERIFICATION CRITERIA &amp; GOALS</div>
+          <div class="card-title" style="font-size:15px;">Repeatable Suite &amp; Milestone Goals</div>
           <div id="roadmapKpiStrip" class="kpi-targets-strip">
             <div class="kpi-target-box">
-              <div style="font-size:10.5px; color:var(--text-muted);">Attack Drop Rate</div>
-              <div class="kpi-target-val">100%</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">Unit &amp; Static Gate</div>
+              <div class="kpi-target-val" style="font-size:13.5px;">pytest + ruff + mypy</div>
             </div>
             <div class="kpi-target-box">
-              <div style="font-size:10.5px; color:var(--text-muted);">False Positives</div>
-              <div class="kpi-target-val">0%</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">Planned SITL Goal</div>
+              <div class="kpi-target-val" style="font-size:13.5px;">4 Fault Vectors</div>
             </div>
             <div class="kpi-target-box">
-              <div style="font-size:10.5px; color:var(--text-muted);">CI Path-Guard</div>
-              <div class="kpi-target-val">100%</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">CI Gate</div>
+              <div class="kpi-target-val" style="font-size:13.5px;">PR Path-Guard</div>
             </div>
             <div class="kpi-target-box">
-              <div style="font-size:10.5px; color:var(--text-muted);">Container Posture</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">Container Target</div>
               <div class="kpi-target-val" style="font-size:13px;">Non-Root Distroless</div>
             </div>
           </div>
@@ -872,23 +870,23 @@
 
       <div class="project-teaser">
         <div>
-          <div class="section-pretitle" style="margin-bottom:0.2rem;">// ACTIVE TECHNICAL INITIATIVES</div>
-          <h3>MAVLink v2 Zero-Trust Sidecar &amp; Governance Control Plane</h3>
+          <div class="section-pretitle" style="margin-bottom:0.2rem;">// ACTIVE ENGINEERING WORK</div>
+          <h3>MAVLink v2 Telemetry Sidecar &amp; Project Tooling</h3>
           <p>
-            Explore Project Swarm-Sec—our open-source MAVLink v2 zero-trust sidecar validated against ArduPilot SITL &amp; QGroundControl—and the TOMOS Threat Oversight Control Plane, including architecture specs, security targets, and open repositories.
+            Review Project Swarm-Sec module design, key handling, replay/kinematic bounds, and verified self-hosted test controls on the Projects page.
           </p>
         </div>
         <a href="/projects" class="btn-cta-primary">Open Projects Page &rarr;</a>
       </div>
     </section>
 
-    <!-- Section 5: Public Work Documentation & Cleared Reports -->
+    <!-- Section 5: Public Documentation & Architecture Briefs -->
     <section class="content-section" id="documentation" style="margin-bottom:1.5rem;">
       <div class="section-header">
         <div>
-          <div class="section-pretitle">// CLEARED PUBLIC ARCHIVES</div>
-          <h2 class="section-title">Work Documentation &amp; Technical Reports</h2>
-          <p class="section-subtitle">Publicly cleared engineering reports, specs, and sanitized deliverables—verified and downloadable without internal credential exposure.</p>
+          <div class="section-pretitle">// PUBLIC TECHNICAL ARCHIVE</div>
+          <h2 class="section-title">Work Documentation &amp; Technical Briefs</h2>
+          <p class="section-subtitle">Architecture specifications, threat models, and sprint technical reports published for external review.</p>
         </div>
         <a href="/docs" class="btn-cta-secondary">Browse All Public Docs &rarr;</a>
       </div>
@@ -896,9 +894,9 @@
       <div id="homePublicDocsGrid" class="pillars-grid">
         <div class="card">
           <div>
-            <div class="card-num">PUBLIC CLEARED ARCHIVE</div>
-            <div class="card-title" style="font-size:15px;">Checking Published Documentation...</div>
-            <p class="card-body" style="font-size:12.5px;">Cleared technical briefs and downloadable reports appear here once published from the executive vault.</p>
+            <div class="card-num">JANUARY 2027 RELEASE SCHEDULE</div>
+            <div class="card-title" style="font-size:15px;">Architecture &amp; Audit Documents</div>
+            <p class="card-body" style="font-size:12.5px;">Public technical specifications and audit briefs publish throughout Sprint 1–3 (January 1–25, 2027) on the Documentation page with SHA-256 verification checksums.</p>
           </div>
           <div style="margin-top:0.85rem;">
             <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.85rem; font-size:12px;">Open Documentation Page &rarr;</a>
@@ -909,13 +907,12 @@
 
   </main>
 
-  <!-- Statutory Footer (Indian Companies Act Section 12(3) & Rule 26) -->
   <footer class="bottom-footer">
     <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <strong id="footerBrandTitle" style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span id="footerTagline">Threat Oversight, Monitoring &amp; Open Security</span><br>
-          <span id="footerEntityLine" style="font-size:11px; color:var(--text-secondary);">Proposed Legal Entity (Incorporation in Progress): TOMOS Security Operations Private Limited &middot; CIN: [PENDING_MCA_ISSUANCE]</span>
+          <strong style="color:var(--text-primary);">TOMOS Corporation</strong> &middot; <span>Threat Oversight, Monitoring &amp; Open Security</span><br>
+          <span style="font-size:11px; color:var(--text-secondary);">Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress)</span>
         </div>
         <div class="footer-links">
           <a href="/projects">Projects</a>
@@ -928,37 +925,19 @@
           <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" rel="noopener" style="color:var(--accent-cyan);">GitHub Repository &nearr;</a>
         </div>
       </div>
-      <div id="footerStatutoryMeta" class="footer-statutory">
-        Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
-        &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
+      <div class="footer-statutory">
+        Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect<br>
+        &copy; 2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).
       </div>
-      <div style="font-size:11px; color:var(--text-muted); margin-top:0.55rem;">
-        Analytics &amp; Transparency Notice: Page views and file downloads log browser, referrer, and city/network metadata transparently. Identifying contact details are stored only when submitted via the <a href="#" onclick="event.preventDefault(); if (window.openVisitorCheckinModal) window.openVisitorCheckinModal();" style="color:var(--accent-cyan);">Evaluator Check-In</a>.
+      <div style="font-size:11px; color:var(--text-muted);">
+        Analytics &amp; Transparency Notice: Page views and file downloads log browser category, referrer domain, coarse city/network metadata, and an irreversible HMAC-hashed IP. Identifying contact details are stored only when submitted via Evaluator Check-In. See our <a href="/privacy" style="color:var(--accent-cyan);">Privacy Policy</a> for retention and deletion rights.
       </div>
     </div>
   </footer>
 
+  <script src="/js/site-chrome.js"></script>
   <script src="/js/visitor-checkin.js"></script>
   <script>
-    fetch('/api/public/company-profile')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((p) => {
-        if (!p) return;
-        const badge = document.getElementById('corpAttributionBadge');
-        const fTitle = document.getElementById('footerBrandTitle');
-        const fTag = document.getElementById('footerTagline');
-        const fEnt = document.getElementById('footerEntityLine');
-        const fMeta = document.getElementById('footerStatutoryMeta');
-        if (badge) badge.innerText = `${p.entityStatusLine} · Jurisdiction: ${p.jurisdiction}`;
-        if (fTitle) fTitle.innerText = p.brandAttribution;
-        if (fTag) fTag.innerText = p.tagline;
-        if (fEnt) fEnt.innerText = p.entityStatusLine;
-        if (fMeta) {
-          fMeta.innerHTML =
-            `Registered Office: ${p.registeredOffice} &middot; Jurisdiction: ${p.jurisdiction} &middot; Contact: ${p.contactEmail} &middot; Grievance Officer: ${p.grievanceOfficer}<br>${p.copyright}`;
-        }
-      })
-      .catch(() => {});
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
@@ -998,7 +977,7 @@
           kpiEl.innerHTML = rm.kpiTargets.map((k) => `
             <div class="kpi-target-box">
               <div style="font-size:10.5px; color:var(--text-muted);">${esc(k.label)}</div>
-              <div class="kpi-target-val" style="font-size:14px;">${esc(k.target)}</div>
+              <div class="kpi-target-val" style="font-size:13.5px;">${esc(k.target)}</div>
             </div>
           `).join('');
         }
@@ -1015,9 +994,9 @@
           docsGrid.innerHTML = `
             <div class="card">
               <div>
-                <div class="card-num">PUBLIC CLEARED ARCHIVE</div>
-                <div class="card-title" style="font-size:15px;">Documentation Releases Preparing</div>
-                <p class="card-body" style="font-size:12.5px;">Sanitized technical reports, architecture guides, and audit briefings will be listed here for direct visitor download as milestones are cleared.</p>
+                <div class="card-num">JANUARY 2027 RELEASE SCHEDULE</div>
+                <div class="card-title" style="font-size:15px;">Architecture &amp; Audit Documents</div>
+                <p class="card-body" style="font-size:12.5px;">Public architecture specifications, threat summaries, and Sprint 1–3 audit documents (January 1–25, 2027) publish directly to the Documentation portal.</p>
               </div>
               <div style="margin-top:0.85rem;">
                 <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.85rem; font-size:12px;">Open Documentation Portal &rarr;</a>

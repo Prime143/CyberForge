@@ -411,22 +411,6 @@ function openSqliteTarget(target) {
     fs.mkdirSync(dbDir, { recursive: true });
   }
 
-  if (!process.env.DATABASE_PATH && !fs.existsSync(target.path)) {
-    const legacyDbPath = path.resolve(process.cwd(), 'cyberforge.db');
-    if (fs.existsSync(legacyDbPath)) {
-      try {
-        for (const suffix of ['', '-wal', '-shm']) {
-          if (fs.existsSync(`${legacyDbPath}${suffix}`)) {
-            fs.renameSync(`${legacyDbPath}${suffix}`, `${target.path}${suffix}`);
-          }
-        }
-        console.log(`[INFO] [DevSecOps] Migrated legacy database to: ${target.path}`);
-      } catch (migErr) {
-        console.warn('[WARN] [DevSecOps] Could not rename legacy database automatically:', migErr.message);
-      }
-    }
-  }
-
   return new Promise((resolve, reject) => {
     const sqliteDb = new sqlite3.Database(target.path, (err) => {
       if (err) return reject(err);

@@ -25,7 +25,7 @@ function getProgramRoadmap() {
     internalCompletionDate: '2027-01-25',
     hardPublicCutoffDate: '2027-01-31',
     slaPolicyHours: 72,
-    repositoryUrl: 'https://github.com/Prime143/cyberforge-swarm-sec',
+    repositoryUrl: 'https://github.com/Prime143/tomos-swarm-sec',
     activeSprint: {
       id: 'sprint-1',
       name: 'Sprint 1: Isolated Module Implementation & Unit Verification',

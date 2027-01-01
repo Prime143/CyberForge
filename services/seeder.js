@@ -166,8 +166,8 @@ async function seedInitialCandidates() {
       }
     }
 
-    // 3. Clear all fake/mock PR telemetry & legacy test task so every candidate starts with clean Sprint 1 slate
-    await run("DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE '%CyberForge/core%'");
+    // 3. Clear all stale test telemetry & test task so every candidate starts with clean Sprint 1 slate
+    await run("DELETE FROM pipeline_telemetry WHERE pr_number IN (101, 102, 103, 104) OR pr_url LIKE '%/core/%'");
     await run("DELETE FROM tasks WHERE title = 'Checking if the task get to you or not'");
 
     console.log('[DevSecOps] TOMOS Corporation Swarm-Sec Cohort Matrix and Shadow Codebase synchronized.');

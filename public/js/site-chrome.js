@@ -74,7 +74,7 @@
       jurisdiction: 'Pune, Maharashtra, India',
       contactEmail: 'contact@tomoscorp.in',
       grievanceOfficer: 'Vijay Bhagwat Ukande, Founder & Lead Systems Architect',
-      repositoryUrl: 'https://github.com/Prime143/cyberforge-swarm-sec',
+      repositoryUrl: 'https://github.com/Prime143/tomos-swarm-sec',
       copyright: '© 2026–2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande & Nadir Murudkar, Pune, India).'
     };
 

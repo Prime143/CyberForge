@@ -1153,7 +1153,7 @@
           <button class="btn btn-secondary btn-sm" onclick="triggerMockPipelineIngress()">
             Ingest Test PR Telemetry
           </button>
-          <a href="https://github.com/Prime143/cyberforge-swarm-sec" target="_blank" class="btn btn-primary btn-sm">
+          <a href="https://github.com/Prime143/tomos-swarm-sec" target="_blank" class="btn btn-primary btn-sm">
             Open GitHub Repository
           </a>
         </div>
@@ -2242,11 +2242,7 @@
        CLIENT SCRIPT & LEAD OPERATIONS CONTROLLER
        ====================================================================== -->
   <script>
-    let ADMIN_KEY = localStorage.getItem('tomos_admin_key') || localStorage.getItem('cyberforge_admin_key') || '';
-    if (localStorage.getItem('cyberforge_admin_key')) {
-      if (ADMIN_KEY) localStorage.setItem('tomos_admin_key', ADMIN_KEY);
-      localStorage.removeItem('cyberforge_admin_key');
-    }
+    let ADMIN_KEY = localStorage.getItem('tomos_admin_key') || '';
     let cachedCandidates = [];
     let cachedTasks = [];
     let cachedTickets = [];
@@ -2575,7 +2571,7 @@
                 <div style="font-size:10px; font-weight:500; color:var(--text-muted);">Assigned module</div>
                 <div style="font-size:12px; font-weight:600; color:#e6ccb2; margin-top:2px;">${escapeHtml(c.do326a_track || 'TOMOS Swarm-Sec Module')}</div>
                 <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-top:3px; word-break:break-all;">
-                  Path: <a href="https://github.com/Prime143/cyberforge-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#e6ccb2; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
+                  Path: <a href="https://github.com/Prime143/tomos-swarm-sec/blob/main/${escapeHtml(c.target_repo_path)}" target="_blank" rel="noopener noreferrer" style="color:#e6ccb2; text-decoration:underline;">${escapeHtml(c.target_repo_path || 'infra/docker/Dockerfile.gateway')}</a>
                 </div>
                 <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">
                   GitHub: ${c.github_username && c.github_username !== 'PENDING_GITHUB_HANDLE'
@@ -3141,7 +3137,7 @@
             pull_request: {
               number: 107,
               title: 'feat(crypto): add Ed25519 signature verification boundary tests',
-              html_url: 'https://github.com/Prime143/cyberforge-swarm-sec/pull/107',
+              html_url: 'https://github.com/Prime143/tomos-swarm-sec/pull/107',
               user: { login: 'NadirMurudkar' },
               head: {
                 ref: 'feature/ed25519-verifier',

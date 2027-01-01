@@ -1093,7 +1093,7 @@ app.post('/api/candidate/custom-token', requireCandidate, async (req, res) => {
     // Reject trivially predictable patterns
     const WEAK_PATTERNS = [
       /^(.)\1+$/, // All same character (e.g. 'aaaaaaaaaaaa')
-      /^(password|admin|letmein|access|tomos|cyberforge|qwerty|123456)/i
+      /^(password|admin|letmein|access|tomos|swarmsec|qwerty|123456)/i
     ];
     if (WEAK_PATTERNS.some(p => p.test(newKey))) {
       await logAudit(candidate.id, 'CANDIDATE_WEAK_TOKEN_REJECTED', {
@@ -3920,7 +3920,7 @@ app.post('/api/webhooks/github', async (req, res) => {
     let targetPath = 'src/';
     let prNumber = null;
     let prTitle = 'GitHub CI Telemetry Event';
-    let prUrl = 'https://github.com/Prime143/cyberforge-swarm-sec';
+    let prUrl = 'https://github.com/Prime143/tomos-swarm-sec';
     let commitSha = 'HEAD';
     let pathGuardStatus = 'pending';
     let ciStatus = 'pending';
@@ -4038,7 +4038,7 @@ app.post('/api/webhooks/github', async (req, res) => {
     }
 
     if (prUrl && !isSafeUrl(prUrl)) {
-      prUrl = 'https://github.com/Prime143/cyberforge-swarm-sec';
+      prUrl = 'https://github.com/Prime143/tomos-swarm-sec';
     }
     if (ciRunUrl && !isSafeUrl(ciRunUrl)) {
       ciRunUrl = null;

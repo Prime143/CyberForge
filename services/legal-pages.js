@@ -432,7 +432,7 @@ function renderCompliancePage() {
         <h2>2. Applied Engineering &amp; Verification Practices</h2>
         <ul>
           <li><strong>DO-326A / ED-202A Process Principles (Project Swarm-Sec):</strong> Separation between untrusted telemetry links and flight-stack execution via Ed25519 signature checks, sliding-window sequence validation, and 3D kinematic jump thresholds. Project Swarm-Sec is open-source research software and is not certified avionics hardware/software.</li>
-          <li><strong>CI Path-Guard Isolation:</strong> Pull requests on <code>Prime143/cyberforge-swarm-sec</code> run automated diff checks restricting contributors to assigned module directories prior to merge.</li>
+          <li><strong>CI Path-Guard Isolation:</strong> Pull requests on <code>Prime143/tomos-swarm-sec</code> run automated diff checks restricting contributors to assigned module directories prior to merge.</li>
           <li><strong>Structured Operational Logging:</strong> Authentication events, role changes, and documentation uploads write ISO-8601 UTC audit rows with credential fields scrubbed before persistence and periodic replication to an isolated backup Turso database. Logs are stored in application SQL tables and are not cryptographically hash-chained at the storage layer.</li>
           <li><strong>India DPDP Act, 2023 Alignment:</strong> Visitor analytics omit raw public IP storage via HMAC hashing, while Evaluator Check-In captures identity fields strictly on voluntary submission with deletion rights.</li>
         </ul>
@@ -555,7 +555,7 @@ function renderTermsPage() {
       <section class="legal-card">
         <h2>4. Governing Law &amp; Jurisdiction</h2>
         <p>
-          These Terms are governed by the laws of the Republic of India, with exclusive jurisdiction in the competent courts of <strong>${escapeHtml(profile.jurisdiction)}</strong>. Open-source components published under <code>Prime143/cyberforge-swarm-sec</code> remain subject to their repository license notice.
+          These Terms are governed by the laws of the Republic of India, with exclusive jurisdiction in the competent courts of <strong>${escapeHtml(profile.jurisdiction)}</strong>. Open-source components published under <code>Prime143/tomos-swarm-sec</code> remain subject to their repository license notice.
         </p>
       </section>
     `
@@ -594,7 +594,7 @@ function renderSecurityPage() {
         <div class="kv-grid">
           <div class="kv-item">
             <div class="kv-label">In-Scope Assets</div>
-            <div class="kv-val"><code>https://tomoscorp.in</code> web routes, public API endpoints, authentication controls, and <code>Prime143/cyberforge-swarm-sec</code>.</div>
+            <div class="kv-val"><code>https://tomoscorp.in</code> web routes, public API endpoints, authentication controls, and <code>Prime143/tomos-swarm-sec</code>.</div>
           </div>
           <div class="kv-item">
             <div class="kv-label">Initial Triage Target</div>

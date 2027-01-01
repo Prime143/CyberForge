@@ -1,5 +1,5 @@
 # ==============================================================================
-# CyberForge Production Multi-Stage Hardened Dockerfile
+# TOMOS Corporation Production Multi-Stage Hardened Dockerfile
 # Base: node:20-alpine (Minimal attack surface, zero extraneous tools)
 # ==============================================================================
 
@@ -41,7 +41,7 @@ COPY --chown=node:node . .
 # Set container production defaults
 ENV NODE_ENV=production \
     PORT=4000 \
-    DATABASE_PATH=/data/cyberforge.db
+    DATABASE_PATH=/data/tomos.db
 
 # Switch to unprivileged system user
 USER node

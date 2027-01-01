@@ -75,7 +75,7 @@ function getCompanyProfile() {
     grievanceOfficer,
     jurisdiction,
     websiteUrl: (process.env.PUBLIC_BASE_URL || 'https://tomoscorp.in').trim(),
-    repositoryUrl: 'https://github.com/Prime143/cyberforge-swarm-sec',
+    repositoryUrl: 'https://github.com/Prime143/tomos-swarm-sec',
     copyright
   };
 }

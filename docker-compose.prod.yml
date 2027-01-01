@@ -1,10 +1,10 @@
 services:
-  cyberforge:
+  tomos_platform:
     build:
       context: .
       dockerfile: Dockerfile
-    image: cyberforge:latest
-    container_name: cyberforge_governance_server
+    image: tomos-platform:latest
+    container_name: tomos_governance_server
     restart: unless-stopped
     ports:
       - "4000:4000"
@@ -13,10 +13,10 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4000
-      - DATABASE_PATH=/data/cyberforge.db
+      - DATABASE_PATH=/data/tomos.db
     volumes:
       # Persistent SQLite volume for database file and WAL logs
-      - cyberforge_data:/data
+      - tomos_data:/data
     security_opt:
       - no-new-privileges:true
     deploy:
@@ -40,5 +40,5 @@ services:
         max-file: "3"
 
 volumes:
-  cyberforge_data:
-    name: cyberforge_production_data
+  tomos_data:
+    name: tomos_production_data

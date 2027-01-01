@@ -563,7 +563,11 @@
       font-weight: 600;
     }
 
-    .kpi-card, .cohort-card, .failsafe-card, .panel, .section-card {
+    .kpi-card,
+    .cohort-card,
+    .failsafe-card,
+    .panel,
+    .section-card {
       min-width: 0;
     }
 
@@ -720,7 +724,7 @@
         gap: 0.75rem;
       }
 
-      .header-primary-row > div {
+      .header-primary-row>div {
         flex-wrap: wrap;
         gap: 0.45rem !important;
       }
@@ -762,8 +766,8 @@
         align-items: flex-start;
       }
 
-      .panel-header > div,
-      .section-header > div {
+      .panel-header>div,
+      .section-header>div {
         width: 100%;
         flex-wrap: wrap;
       }
@@ -811,7 +815,7 @@
         grid-template-columns: 1fr;
       }
 
-      .header-primary-row > div:last-child .btn {
+      .header-primary-row>div:last-child .btn {
         flex: 1 1 calc(50% - 0.35rem);
       }
 
@@ -965,7 +969,9 @@
           <span class="badge badge-critical" id="sprintSlaBadge">SLA: 72-Hour Non-Response Escalation</span>
         </div>
         <div id="sprintSquadText" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary);">
-          MAVLink v2 Sidecar Squad: Kaif2470 (Distroless Container) &middot; NadirMurudkar (Ed25519 Verifier) &middot; MaazKhot (UDP MITM Harness) &middot; Lead Lanes (@Prime143): kinematics.py (+0.005&deg; GPS Guard) &amp; replay_guard.py
+          MAVLink v2 Sidecar Squad: Kaif2470 (Distroless Container) &middot; NadirMurudkar (Ed25519 Verifier) &middot;
+          MaazKhot (UDP MITM Harness) &middot; Lead Lanes (@Prime143): kinematics.py (+0.005&deg; GPS Guard) &amp;
+          replay_guard.py
         </div>
       </div>
 
@@ -977,7 +983,8 @@
             Project Swarm-Sec &mdash; Real-World MAVLink v2 Zero-Trust Sidecar Cohort
           </div>
           <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-            RTCA DO-326A aligned runtime security gateway validated against live ArduPilot SITL &amp; QGroundControl MAVLink v2 telemetry streams via "Fork and PR" CI Path-Guards and Lead Golden Master failsafes.
+            RTCA DO-326A aligned runtime security gateway validated against live ArduPilot SITL &amp; QGroundControl
+            MAVLink v2 telemetry streams via "Fork and PR" CI Path-Guards and Lead Golden Master failsafes.
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -1072,31 +1079,38 @@
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Active Lead Backfills</div>
-          <div class="kpi-value" id="kpiActiveFailsafes" style="font-size:18px; color:var(--status-amber);">0 Deployed</div>
+          <div class="kpi-value" id="kpiActiveFailsafes" style="font-size:18px; color:var(--status-amber);">0 Deployed
+          </div>
         </div>
         <div class="kpi-card" style="padding:0.75rem 1rem;">
           <div class="kpi-label">Vacated / Lead Deliverables</div>
-          <div class="kpi-value" id="kpiVacatedDeliverables" style="font-size:18px; color:#e6ccb2;">0 Pending Handover</div>
+          <div class="kpi-value" id="kpiVacatedDeliverables" style="font-size:18px; color:#e6ccb2;">0 Pending Handover
+          </div>
         </div>
       </div>
 
       <!-- Mass-Departure Contingency & Work Distribution Matrix -->
       <div class="section-card" style="margin-bottom:1.5rem; border-color:rgba(212, 168, 83, 0.28);">
-        <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div class="section-header"
+          style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
           <div>
             <h2 style="margin:0; font-size:14px;">Mass-Departure Contingency &amp; Work Distribution Matrix</h2>
             <p id="contingencySummaryNote" style="margin:4px 0 0 0; font-size:11px; color:var(--text-muted);">
-              Tracks every DO-326A module, active vs. exited seats, logged checkpoints, and Lead Architect fallback coverage. Zero completed records or tasks are lost if candidates depart.
+              Tracks every DO-326A module, active vs. exited seats, logged checkpoints, and Lead Architect fallback
+              coverage. Zero completed records or tasks are lost if candidates depart.
             </p>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('round_robin')" title="Evenly assign vacated incomplete deliverables across remaining active candidates">
+            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('round_robin')"
+              title="Evenly assign vacated incomplete deliverables across remaining active candidates">
               Distribute Vacated to Active
             </button>
-            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('lead_takeover')" title="Flag all unassigned vacated deliverables for Vijay Ukande Lead Takeover">
+            <button class="btn btn-secondary btn-sm" onclick="redistributeVacatedTasks('lead_takeover')"
+              title="Flag all unassigned vacated deliverables for Vijay Ukande Lead Takeover">
               Claim Vacated (Lead Takeover)
             </button>
-            <button class="btn btn-primary btn-sm" onclick="engageAllFailsafes()" title="Engage Golden Master failsafe across all 5 modules and claim remaining work under Lead Architect">
+            <button class="btn btn-primary btn-sm" onclick="engageAllFailsafes()"
+              title="Engage Golden Master failsafe across all 5 modules and claim remaining work under Lead Architect">
               Engage Full Lead Takeover
             </button>
           </div>
@@ -1114,11 +1128,15 @@
               </tr>
             </thead>
             <tbody id="contingencyMatrixBody">
-              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading work distribution matrix...</td></tr>
+              <tr>
+                <td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading work
+                  distribution matrix...</td>
+              </tr>
             </tbody>
           </table>
         </div>
-        <div id="contingencyVacatedSection" style="display:none; border-top:1px solid var(--border-subtle); padding:0.9rem 1rem; background:rgba(12, 10, 8, 0.45);">
+        <div id="contingencyVacatedSection"
+          style="display:none; border-top:1px solid var(--border-subtle); padding:0.9rem 1rem; background:rgba(12, 10, 8, 0.45);">
           <div style="font-size:12px; font-weight:700; color:var(--accent-gold-bright); margin-bottom:0.5rem;">
             Vacated &amp; Handover Deliverables Backlog (Preserved From Exits)
           </div>
@@ -1420,7 +1438,9 @@
             Visitor-Safe Public Documentation Publishing Vault (/docs &amp; Homepage)
           </div>
           <div style="font-size:12px; color:var(--text-secondary); margin-top:3px; line-height:1.5;">
-            Only documents published here with <strong>Published</strong> visibility appear to public visitors on <code>/</code> and <code>/docs</code>. Pre-publish checks block or redact secrets, tokens, webhook URLs, and private keys on text/Markdown/CSV uploads so internal governance stays isolated.
+            Only documents published here with <strong>Published</strong> visibility appear to public visitors on
+            <code>/</code> and <code>/docs</code>. Pre-publish checks block or redact secrets, tokens, webhook URLs, and
+            private keys on text/Markdown/CSV uploads so internal governance stays isolated.
           </div>
         </div>
         <a href="/docs" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
@@ -1432,14 +1452,16 @@
       <div class="panel" style="background:var(--bg-surface-elevated); margin-bottom:1.25rem;">
         <div class="panel-header">
           <span class="panel-title">Upload &amp; Publish Cleared Work Documentation</span>
-          <span style="font-size:11px; color:var(--text-muted);">Allowed: PDF, MD, TXT, CSV, DOCX, XLSX, PPTX, PNG/JPG/WEBP, ZIP (Max 10 MB)</span>
+          <span style="font-size:11px; color:var(--text-muted);">Allowed: PDF, MD, TXT, CSV, DOCX, XLSX, PPTX,
+            PNG/JPG/WEBP, ZIP (Max 10 MB)</span>
         </div>
 
         <form onsubmit="handleUploadPublicDoc(event)">
           <div style="display:grid; grid-template-columns: 2fr 1fr 120px; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
               <label class="form-label" for="pubDocTitle">Public Document Title</label>
-              <input type="text" id="pubDocTitle" class="form-input" placeholder="e.g. Swarm-Sec MAVLink v2 Architecture Whitepaper" required />
+              <input type="text" id="pubDocTitle" class="form-input"
+                placeholder="e.g. Swarm-Sec MAVLink v2 Architecture Whitepaper" required />
             </div>
             <div>
               <label class="form-label" for="pubDocCategory">Category</label>
@@ -1462,7 +1484,8 @@
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
               <label class="form-label" for="pubDocFile">Documentation File (Max 10 MB)</label>
-              <input type="file" id="pubDocFile" class="form-input" accept=".pdf,.md,.txt,.csv,.doc,.docx,.xls,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.zip" required />
+              <input type="file" id="pubDocFile" class="form-input"
+                accept=".pdf,.md,.txt,.csv,.doc,.docx,.xls,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.zip" required />
             </div>
             <div>
               <label class="form-label" for="pubDocVisibility">Public Visibility</label>
@@ -1476,16 +1499,19 @@
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
               <label class="form-label" for="pubDocSummary">Visitor-Facing Summary</label>
-              <textarea id="pubDocSummary" class="form-textarea" rows="2" placeholder="Concise description visible to visitors and evaluators..." required></textarea>
+              <textarea id="pubDocSummary" class="form-textarea" rows="2"
+                placeholder="Concise description visible to visitors and evaluators..." required></textarea>
             </div>
             <div>
               <label class="form-label" for="pubDocRedactionNote">Redaction / Sanitization Attestation</label>
-              <textarea id="pubDocRedactionNote" class="form-textarea" rows="2">Reviewed &amp; sanitized for public release — internal credentials, tokens, and telemetry excluded.</textarea>
+              <textarea id="pubDocRedactionNote" class="form-textarea"
+                rows="2">Reviewed &amp; sanitized for public release — internal credentials, tokens, and telemetry excluded.</textarea>
             </div>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
-            <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:12px; color:var(--text-secondary); cursor:pointer;">
+            <label
+              style="display:inline-flex; align-items:center; gap:0.45rem; font-size:12px; color:var(--text-secondary); cursor:pointer;">
               <input type="checkbox" id="pubDocAutoRedact" checked />
               <span>Automatically redact any detected secrets, tokens, or webhooks in text/Markdown/CSV files</span>
             </label>
@@ -1501,7 +1527,8 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Published &amp; Staged Public Documentation Vault</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Control public visibility, inspect SHA-256 checksums, or remove documents cleanly</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Control public visibility, inspect
+              SHA-256 checksums, or remove documents cleanly</div>
           </div>
           <button class="btn btn-secondary btn-sm" onclick="loadPublicDocuments()">Refresh Docs</button>
         </div>
@@ -1558,7 +1585,8 @@
           <div>
             <span class="panel-title">Visitor Download Check-In Policy</span>
             <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-              Control whether visitors on <code>/</code> and <code>/docs</code> can skip check-in or must enter their Name, Organization &amp; Email before downloading.
+              Control whether visitors on <code>/</code> and <code>/docs</code> can skip check-in or must enter their
+              Name, Organization &amp; Email before downloading.
             </div>
           </div>
           <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
@@ -1576,14 +1604,15 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Identified Evaluators &amp; Download Leads</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Voluntary &amp; check-in submissions from drone teams, defense evaluators, and visitors</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Voluntary &amp; check-in submissions
+              from drone teams, defense evaluators, and visitors</div>
           </div>
         </div>
         <div class="table-container">
           <table>
             <thead>
               <tr>
-                <th>Time (UTC)</th>
+                <th>Time (IST / UTC)</th>
                 <th>Visitor &amp; Organization</th>
                 <th>Role &amp; Purpose</th>
                 <th>Contact Email</th>
@@ -1593,7 +1622,10 @@
               </tr>
             </thead>
             <tbody id="visitorLeadsTableBody">
-              <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading evaluator leads...</td></tr>
+              <tr>
+                <td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading evaluator
+                  leads...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1603,14 +1635,15 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Recent Website &amp; Documentation Traffic</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Bot-filtered visits &amp; downloads (privacy-hashed IP, referrer source, city/country, and ISP/network org)</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Bot-filtered visits &amp; downloads
+              (privacy-hashed IP, referrer source, city/country, and ISP/network org)</div>
           </div>
         </div>
         <div class="table-container">
           <table>
             <thead>
               <tr>
-                <th>Time (UTC)</th>
+                <th>Time (IST / UTC)</th>
                 <th>Page / Action</th>
                 <th>Source / Referrer</th>
                 <th>City / Country</th>
@@ -1619,7 +1652,10 @@
               </tr>
             </thead>
             <tbody id="siteVisitsTableBody">
-              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading visitor traffic...</td></tr>
+              <tr>
+                <td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading visitor
+                  traffic...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -2082,8 +2118,8 @@
       <form onsubmit="handleExportReportSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="expReportTitle">Report Title</label>
-          <input type="text" id="expReportTitle" class="form-input" value="TOMOS Corporation Swarm-Sec Governance Report"
-            required />
+          <input type="text" id="expReportTitle" class="form-input"
+            value="TOMOS Corporation Swarm-Sec Governance Report" required />
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.9rem;">
@@ -2443,7 +2479,7 @@
         if (sqEl && Array.isArray(s.activeSquadHandles)) {
           sqEl.innerText = `MAVLink v2 Sidecar Squad: ${s.activeSquadHandles.join(' · ')} | Lead Lanes (@Prime143): kinematics.py (+0.005° GPS Guard) & replay_guard.py`;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     async function loadHealth() {
@@ -4581,10 +4617,37 @@
       return map[role] || role.toUpperCase().replace(/_/g, ' ');
     }
 
+    function parseUtcDate(ts) {
+      if (!ts) return null;
+      const raw = String(ts).trim();
+      const isoUtc = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
+        ? raw.replace(' ', 'T') + 'Z'
+        : (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(raw) ? raw + 'Z' : raw);
+      const d = new Date(isoUtc);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
     function formatTimestamp(ts) {
-      if (!ts) return '—';
-      const d = new Date(ts);
+      const d = parseUtcDate(ts);
+      if (!d) return '—';
       return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+    }
+
+    function formatTimestampDual(ts) {
+      const d = parseUtcDate(ts);
+      if (!d) return '—';
+      const istStr = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      }).format(d);
+      const utcStr = d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+      return `<div style="color:var(--text-primary); font-weight:600;">${escapeHtml(istStr)} IST</div><div style="font-size:10px; color:var(--text-muted);">${escapeHtml(utcStr)}</div>`;
     }
 
     async function loadVisitorsData() {
@@ -4614,7 +4677,7 @@
             ? '<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No evaluator check-ins recorded yet.</td></tr>'
             : leads.map(l => `
               <tr>
-                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestamp(l.created_at)}</td>
+                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestampDual(l.created_at)}</td>
                 <td>
                   <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(l.name)}</div>
                   <div style="font-size:11px; color:var(--accent-cyan);">${escapeHtml(l.organization || 'Independent / Unspecified')}</div>
@@ -4645,7 +4708,7 @@
             ? '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No visitor traffic recorded yet.</td></tr>'
             : visits.map(v => `
               <tr>
-                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestamp(v.created_at)}</td>
+                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestampDual(v.created_at)}</td>
                 <td style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-primary);">${escapeHtml(v.path)}</td>
                 <td><span class="badge badge-medium">${escapeHtml(v.referrer_source || 'Direct')}</span></td>
                 <td style="font-size:11.5px;">${escapeHtml([v.city, v.country].filter(Boolean).join(', ') || 'Unknown')}</td>
@@ -4703,10 +4766,13 @@
         .replace(/'/g, '&#39;');
     }
   </script>
-  <footer id="tomosStatutoryFooter" style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:1rem 1.25rem; font-size:11px; color:var(--text-muted); margin-top:2rem;">
+  <footer id="tomosStatutoryFooter"
+    style="border-top:1px solid var(--border-subtle); background:var(--bg-surface); padding:1rem 1.25rem; font-size:11px; color:var(--text-muted); margin-top:2rem;">
     <div style="max-width:1440px; margin:0 auto; display:flex; flex-direction:column; gap:0.45rem;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
-        <span id="leadFooterEntity" style="color:var(--text-secondary);">TOMOS Corporation &middot; Pre-Incorporation Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in progress)</span>
+        <span id="leadFooterEntity" style="color:var(--text-secondary);">TOMOS Corporation &middot; Pre-Incorporation
+          Engineering Project &mdash; Proposed Entity: TOMOS Security Operations Private Limited (incorporation in
+          progress)</span>
         <span style="display:flex; flex-wrap:wrap; gap:0.85rem;">
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy</a>
@@ -4715,7 +4781,10 @@
           <a href="/.well-known/security.txt">security.txt</a>
         </span>
       </div>
-      <div id="leadFooterMeta">Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect &middot; &copy; 2026&ndash;2027 TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).</div>
+      <div id="leadFooterMeta">Location: Pune, Maharashtra, India (pre-incorporation operating location) &middot;
+        Grievance Officer: Vijay Bhagwat Ukande, Founder &amp; Lead Systems Architect &middot; &copy; 2026&ndash;2027
+        TOMOS Corporation (Pre-incorporation engineering team: Vijay Bhagwat Ukande &amp; Nadir Murudkar, Pune, India).
+      </div>
     </div>
   </footer>
   <script>
@@ -4725,7 +4794,7 @@
       const m = document.getElementById('leadFooterMeta');
       if (e) e.innerText = `${p.brandAttribution} · ${p.entityStatusLine}`;
       if (m) m.innerText = `Registered Office: ${p.registeredOffice} · Jurisdiction: ${p.jurisdiction} · Contact: ${p.contactEmail} · Grievance Officer: ${p.grievanceOfficer} · ${p.copyright}`;
-    }).catch(() => {});
+    }).catch(() => { });
   </script>
 </body>
 

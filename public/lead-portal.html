@@ -945,6 +945,9 @@
       <button class="tab-btn" onclick="switchLeadTab('docs', this)">
         Public Documentation <span id="tabCountDocs" class="tab-counter">0</span>
       </button>
+      <button class="tab-btn" onclick="switchLeadTab('visitors', this)">
+        Visitors &amp; Leads <span id="tabCountVisitors" class="tab-counter">0</span>
+      </button>
     </nav>
 
     <!-- ====================================================================
@@ -1520,6 +1523,102 @@
                   Loading public documentation vault...
                 </td>
               </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 8: VISITORS & EVALUATOR LEADS (HYBRID OPTION C ANALYTICS)
+         ==================================================================== -->
+    <section id="leadPaneVisitors" style="display:none;">
+      <div class="metric-grid" style="margin-bottom:1.25rem;">
+        <div class="metric-card">
+          <div class="metric-label">Human Page &amp; Doc Hits</div>
+          <div class="metric-val" id="visTotalVisits">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Unique Visitor Networks</div>
+          <div class="metric-val" id="visUniqueNetworks">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">PDF Downloads</div>
+          <div class="metric-val" id="visDownloads">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Identified Evaluator Leads</div>
+          <div class="metric-val" id="visTotalLeads" style="color:var(--accent-cyan);">0</div>
+        </div>
+      </div>
+
+      <div class="panel" style="background:var(--bg-surface-elevated); margin-bottom:1.25rem;">
+        <div class="panel-header" style="margin-bottom:0;">
+          <div>
+            <span class="panel-title">Visitor Download Check-In Policy</span>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
+              Control whether visitors on <code>/</code> and <code>/docs</code> can skip check-in or must enter their Name, Organization &amp; Email before downloading.
+            </div>
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+            <select id="visPolicySelect" class="form-select" style="width:auto; min-width:250px;">
+              <option value="optional">Optional Check-In (Visitors Can Skip)</option>
+              <option value="required">Required Check-In Before Download</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="saveVisitorPolicy()">Apply Policy</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadVisitorsData()">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:1.25rem;">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">Identified Evaluators &amp; Download Leads</span>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Voluntary &amp; check-in submissions from drone teams, defense evaluators, and visitors</div>
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Visitor &amp; Organization</th>
+                <th>Role &amp; Purpose</th>
+                <th>Contact Email</th>
+                <th>Document &amp; Source</th>
+                <th>Network / Location</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="visitorLeadsTableBody">
+              <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading evaluator leads...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">Recent Website &amp; Documentation Traffic</span>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Bot-filtered visits &amp; downloads (privacy-hashed IP, referrer source, city/country, and ISP/network org)</div>
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Page / Action</th>
+                <th>Source / Referrer</th>
+                <th>City / Country</th>
+                <th>Organization / ISP Network</th>
+                <th>Device</th>
+              </tr>
+            </thead>
+            <tbody id="siteVisitsTableBody">
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading visitor traffic...</td></tr>
             </tbody>
           </table>
         </div>
@@ -2289,6 +2388,7 @@
       const pTickets = document.getElementById('leadPaneTickets');
       const pAudit = document.getElementById('leadPaneAudit');
       const pDocs = document.getElementById('leadPaneDocs');
+      const pVisitors = document.getElementById('leadPaneVisitors');
 
       if (pCohort) pCohort.style.display = (tab === 'cohort' || tab === 'roster') ? 'block' : 'none';
       if (pFailsafe) pFailsafe.style.display = tab === 'failsafe' ? 'block' : 'none';
@@ -2297,6 +2397,7 @@
       if (pTickets) pTickets.style.display = tab === 'tickets' ? 'block' : 'none';
       if (pAudit) pAudit.style.display = tab === 'audit' ? 'block' : 'none';
       if (pDocs) pDocs.style.display = tab === 'docs' ? 'block' : 'none';
+      if (pVisitors) pVisitors.style.display = tab === 'visitors' ? 'block' : 'none';
 
       if (btn) {
         btn.classList.add('active');
@@ -2312,6 +2413,7 @@
       if (tab === 'tickets') loadTickets();
       if (tab === 'audit') { loadAuditTrail(); loadWorkStream(); }
       if (tab === 'docs') loadPublicDocuments();
+      if (tab === 'visitors') loadVisitorsData();
     }
 
     async function loadAllData() {
@@ -2324,6 +2426,7 @@
       await loadWorkStream();
       await loadAuditTrail();
       await loadPublicDocuments();
+      await loadVisitorsData();
       loadSprintProgramContext();
     }
 
@@ -4295,6 +4398,9 @@
               <td style="font-family:var(--font-mono); font-size:11px;">
                 <div style="color:var(--text-primary); word-break:break-all;">${escapeHtml(d.file_name)}</div>
                 <div style="color:var(--text-muted);">${kb} &middot; ${escapeHtml((d.sha256_hash || '').slice(0, 10))}...</div>
+                <div style="font-size:10px; margin-top:2px; color:${d.has_db_blob ? 'var(--status-green)' : 'var(--status-amber)'};">
+                  ${d.has_db_blob ? 'DB Persisted (Turso)' : 'Disk Only — Re-upload once to persist'}
+                </div>
               </td>
               <td>
                 <span class="badge ${isPub ? 'badge-online' : 'badge-offline'}">
@@ -4423,10 +4529,109 @@
       return d.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
     }
 
+    async function loadVisitorsData() {
+      try {
+        const data = await apiFetch('/api/admin/visitors');
+        const sum = data.summary || {};
+        const leads = data.leads || [];
+        const visits = data.visits || [];
+
+        const cntEl = document.getElementById('tabCountVisitors');
+        if (cntEl) cntEl.innerText = `${sum.total_leads || 0} Leads`;
+
+        const vEl = document.getElementById('visTotalVisits');
+        const nEl = document.getElementById('visUniqueNetworks');
+        const dEl = document.getElementById('visDownloads');
+        const lEl = document.getElementById('visTotalLeads');
+        const polEl = document.getElementById('visPolicySelect');
+        if (vEl) vEl.innerText = sum.total_visits || 0;
+        if (nEl) nEl.innerText = sum.unique_networks || 0;
+        if (dEl) dEl.innerText = sum.downloads_count || 0;
+        if (lEl) lEl.innerText = sum.total_leads || 0;
+        if (polEl && sum.checkin_mode) polEl.value = sum.checkin_mode;
+
+        const leadsBody = document.getElementById('visitorLeadsTableBody');
+        if (leadsBody) {
+          leadsBody.innerHTML = leads.length === 0
+            ? '<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No evaluator check-ins recorded yet.</td></tr>'
+            : leads.map(l => `
+              <tr>
+                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestamp(l.created_at)}</td>
+                <td>
+                  <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(l.name)}</div>
+                  <div style="font-size:11px; color:var(--accent-cyan);">${escapeHtml(l.organization || 'Independent / Unspecified')}</div>
+                </td>
+                <td>
+                  <div>${escapeHtml(l.role || '—')}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(l.purpose || '')}</div>
+                </td>
+                <td style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(l.email)}</td>
+                <td>
+                  <div style="font-size:11.5px;">${escapeHtml(l.doc_title || 'General Portal Check-In')}</div>
+                  <div style="font-size:10.5px; color:var(--text-muted);">Source: ${escapeHtml(l.referrer_source || 'Direct')}</div>
+                </td>
+                <td style="font-size:11px;">
+                  <div>${escapeHtml(l.country || 'Unknown')}</div>
+                  <div style="color:var(--text-muted);">${escapeHtml(l.org_network || '—')}</div>
+                </td>
+                <td style="text-align:right;">
+                  <button class="btn btn-danger btn-sm" onclick="deleteVisitorLead(${l.id})">Delete</button>
+                </td>
+              </tr>
+            `).join('');
+        }
+
+        const visitsBody = document.getElementById('siteVisitsTableBody');
+        if (visitsBody) {
+          visitsBody.innerHTML = visits.length === 0
+            ? '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No visitor traffic recorded yet.</td></tr>'
+            : visits.map(v => `
+              <tr>
+                <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestamp(v.created_at)}</td>
+                <td style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-primary);">${escapeHtml(v.path)}</td>
+                <td><span class="badge badge-medium">${escapeHtml(v.referrer_source || 'Direct')}</span></td>
+                <td style="font-size:11.5px;">${escapeHtml([v.city, v.country].filter(Boolean).join(', ') || 'Unknown')}</td>
+                <td style="font-size:11px; color:var(--text-secondary);">
+                  ${escapeHtml(v.org_network || '—')}
+                  <span style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">(#${escapeHtml(v.ip_hash || '')})</span>
+                </td>
+                <td style="font-size:11px;">${escapeHtml(v.device_type || 'Desktop')} &middot; ${escapeHtml(v.browser || 'Other')}</td>
+              </tr>
+            `).join('');
+        }
+      } catch (err) {
+        console.warn('Visitors load warning:', err.message);
+      }
+    }
+
+    async function saveVisitorPolicy() {
+      const mode = document.getElementById('visPolicySelect')?.value || 'optional';
+      try {
+        const res = await apiFetch('/api/admin/visitors/settings', {
+          method: 'PATCH',
+          body: JSON.stringify({ checkin_mode: mode })
+        });
+        alert(res.message || `Check-in mode set to ${mode}.`);
+        await loadVisitorsData();
+      } catch (err) {
+        alert('Failed to update policy: ' + err.message);
+      }
+    }
+
+    async function deleteVisitorLead(id) {
+      if (!confirm('Remove this visitor lead record?')) return;
+      try {
+        await apiFetch(`/api/admin/visitors/leads/${id}`, { method: 'DELETE' });
+        await loadVisitorsData();
+      } catch (err) {
+        alert('Failed to delete lead: ' + err.message);
+      }
+    }
+
     function safeHref(url) {
       if (!url || typeof url !== 'string') return '#';
       const trimmed = url.trim();
-      if (/^https?:\/\//i.test(trimmed) || /^\/uploads\//i.test(trimmed)) return trimmed;
+      if (/^https?:\/\//i.test(trimmed) || /^\/uploads\//i.test(trimmed) || /^\/api\/public\/documents\//i.test(trimmed)) return trimmed;
       return '#';
     }
 

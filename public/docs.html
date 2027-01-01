@@ -447,8 +447,13 @@
       </p>
     </div>
 
-    <div class="clearance-banner">
-      <strong>Public Clearance &amp; Redaction Standard:</strong> Only reviewed, publicly cleared documents appear on this portal. Internal credentials, API secrets, candidate keys, private governance logs, and sensitive infrastructure endpoints are strictly excluded or redacted prior to publication. Every downloadable asset carries a verifiable SHA-256 checksum.
+    <div class="clearance-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div>
+        <strong>Public Clearance &amp; Redaction Standard:</strong> Only reviewed, publicly cleared documents appear on this portal. Internal credentials, API secrets, candidate keys, private governance logs, and sensitive infrastructure endpoints are strictly excluded or redacted prior to publication. Every downloadable asset carries a verifiable SHA-256 checksum.
+      </div>
+      <button type="button" class="filter-pill" style="border-color:rgba(34,211,238,0.45); color:var(--accent-cyan); white-space:nowrap;" onclick="if (window.openVisitorCheckinModal) window.openVisitorCheckinModal();">
+        Evaluator Check-In
+      </button>
     </div>
 
     <div class="controls-row">
@@ -490,9 +495,13 @@
         Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
         &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
       </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:0.55rem;">
+        Analytics &amp; Transparency Notice: Page views and file downloads log browser, referrer, and city/network metadata transparently. Identifying contact details are stored only upon voluntary submission.
+      </div>
     </div>
   </footer>
 
+  <script src="/js/visitor-checkin.js"></script>
   <script>
     let allDocs = [];
     let currentCat = 'all';
@@ -584,12 +593,26 @@
               <span>SHA-256: ${esc((d.sha256_hash || '').slice(0, 16))}... &middot; Downloads: ${Number(d.download_count || 0)}</span>
             </div>
             <div class="doc-actions">
-              <a href="${esc(d.download_url)}" class="btn-download" download>Download File &darr;</a>
+              <button type="button" class="btn-download js-doc-download" data-doc-id="${Number(d.id)}" data-doc-title="${esc(d.title)}" data-doc-url="${esc(d.download_url)}">Download File &darr;</button>
               <button type="button" class="btn-copy-hash" onclick="copySha('${esc(d.sha256_hash)}', this)">Copy SHA-256</button>
             </div>
           </div>
         </article>
       `).join('');
+
+      grid.querySelectorAll('.js-doc-download').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (window.openVisitorCheckinModal) {
+            window.openVisitorCheckinModal({
+              docId: btn.getAttribute('data-doc-id'),
+              docTitle: btn.getAttribute('data-doc-title'),
+              downloadUrl: btn.getAttribute('data-doc-url')
+            });
+          } else {
+            window.location.href = btn.getAttribute('data-doc-url');
+          }
+        });
+      });
     }
 
     fetch('/api/public/documents')

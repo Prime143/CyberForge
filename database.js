@@ -150,10 +150,57 @@ const SCHEMA_TABLES = [
     file_size INTEGER NOT NULL,
     mime_type TEXT NOT NULL,
     sha256_hash TEXT NOT NULL,
+    file_data_b64 TEXT,
     redaction_note TEXT DEFAULT 'Sanitized for public release — internal credentials, tokens, and telemetry excluded.',
     is_published INTEGER DEFAULT 1,
     download_count INTEGER DEFAULT 0,
     published_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS stored_uploads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stored_key TEXT UNIQUE NOT NULL,
+    original_name TEXT NOT NULL,
+    mime_type TEXT DEFAULT 'application/octet-stream',
+    file_size INTEGER NOT NULL,
+    file_data_b64 TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS visitor_leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    organization TEXT DEFAULT '',
+    role TEXT DEFAULT '',
+    email TEXT NOT NULL,
+    purpose TEXT DEFAULT '',
+    consent_given INTEGER DEFAULT 1,
+    doc_id INTEGER,
+    doc_title TEXT DEFAULT '',
+    ip_hash TEXT,
+    country TEXT DEFAULT 'Unknown',
+    org_network TEXT DEFAULT '',
+    referrer_source TEXT DEFAULT 'Direct',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS site_visits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    path TEXT NOT NULL,
+    referrer TEXT DEFAULT '',
+    referrer_source TEXT DEFAULT 'Direct',
+    ip_hash TEXT,
+    country TEXT DEFAULT 'Unknown',
+    city TEXT DEFAULT '',
+    region TEXT DEFAULT '',
+    org_network TEXT DEFAULT '',
+    device_type TEXT DEFAULT 'Desktop',
+    browser TEXT DEFAULT 'Unknown',
+    doc_id INTEGER,
+    lead_id INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );`
 ];
@@ -198,17 +245,23 @@ const SCHEMA_MIGRATIONS = [
   'ALTER TABLE activity_logs ADD COLUMN idle_seconds INTEGER DEFAULT 0',
   'ALTER TABLE activity_logs ADD COLUMN active_task_id INTEGER REFERENCES tasks(id)',
   'ALTER TABLE activity_logs ADD COLUMN total_interactions INTEGER DEFAULT 0',
-  'ALTER TABLE activity_logs ADD COLUMN last_work_log TEXT'
+  'ALTER TABLE activity_logs ADD COLUMN last_work_log TEXT',
+  'ALTER TABLE public_documents ADD COLUMN file_data_b64 TEXT'
 ];
 
 const SCHEMA_DATA_FIXUPS = [
   'UPDATE candidates SET default_token = access_token WHERE default_token IS NULL;',
   "UPDATE candidates SET governance_status = 'active' WHERE governance_status IS NULL;",
-  "UPDATE candidates SET role = 'junior' WHERE role IS NULL;"
+  "UPDATE candidates SET role = 'junior' WHERE role IS NULL;",
+  "INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES ('download_checkin_mode', 'optional');"
 ];
 
 const SCHEMA_INDEXES = [
   'CREATE INDEX IF NOT EXISTS idx_public_docs_published ON public_documents(is_published, id DESC);',
+  'CREATE INDEX IF NOT EXISTS idx_stored_uploads_key ON stored_uploads(stored_key);',
+  'CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at DESC);',
+  'CREATE INDEX IF NOT EXISTS idx_site_visits_path ON site_visits(path);',
+  'CREATE INDEX IF NOT EXISTS idx_visitor_leads_created ON visitor_leads(created_at DESC);',
   'CREATE INDEX IF NOT EXISTS idx_candidates_access_token ON candidates(access_token);',
   'CREATE INDEX IF NOT EXISTS idx_candidates_default_token ON candidates(default_token);',
   'CREATE INDEX IF NOT EXISTS idx_candidates_locked_until ON candidates(locked_until);',
@@ -233,6 +286,10 @@ const MIRROR_TABLES_ORDER = [
   'tasks',
   'shadow_codebase',
   'public_documents',
+  'stored_uploads',
+  'site_settings',
+  'visitor_leads',
+  'site_visits',
   'activity_logs',
   'audit_trail',
   'tickets',
@@ -598,6 +655,15 @@ async function syncBackupDatabase() {
     }
 
     let totalRows = 0;
+    let approxBytes = 0;
+    const flushBatch = async () => {
+      if (batchStmts.length === 0) return;
+      await backupMirrorClient.batch(batchStmts, 'write');
+      batchStmts.length = 0;
+      approxBytes = 0;
+    };
+
+    await flushBatch();
     for (const table of MIRROR_TABLES_ORDER) {
       const rows = tableSnapshots[table];
       if (!rows || rows.length === 0) continue;
@@ -606,16 +672,18 @@ async function syncBackupDatabase() {
       const colList = cols.join(', ');
       const insertSql = `INSERT INTO ${table} (${colList}) VALUES (${placeholders})`;
       for (const row of rows) {
-        batchStmts.push({
-          sql: insertSql,
-          args: cols.map((c) => (row[c] === undefined ? null : row[c]))
-        });
+        const args = cols.map((c) => (row[c] === undefined ? null : row[c]));
+        const stmtBytes = args.reduce((acc, v) => acc + (typeof v === 'string' ? v.length : 16), 0);
+        if (batchStmts.length >= 60 || (batchStmts.length > 0 && approxBytes + stmtBytes > 1_500_000)) {
+          await flushBatch();
+        }
+        batchStmts.push({ sql: insertSql, args });
+        approxBytes += stmtBytes;
         totalRows++;
       }
     }
     batchStmts.push({ sql: 'PRAGMA foreign_keys = ON', args: [] });
-
-    await backupMirrorClient.batch(batchStmts, 'write');
+    await flushBatch();
     lastMirrorAt = new Date().toISOString();
     lastMirrorError = null;
     return { synced: true, rowsMirrored: totalRows, lastMirrorAt };

@@ -925,9 +925,13 @@
         Registered Office: Pune, Maharashtra, India (Registered Office Address Pending MCA Verification) &middot; Jurisdiction: Pune, Maharashtra, India &middot; Contact: contact@tomoscorp.in &middot; Grievance Officer: Vijay Bhagwat Ukande, Founder, CEO &amp; Lead Systems Architect<br>
         &copy; 2026 TOMOS Corporation (TOMOS Security Operations Private Limited). All rights reserved.
       </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:0.55rem;">
+        Analytics &amp; Transparency Notice: Page views and file downloads log browser, referrer, and city/network metadata transparently. Identifying contact details are stored only when submitted via the <a href="#" onclick="event.preventDefault(); if (window.openVisitorCheckinModal) window.openVisitorCheckinModal();" style="color:var(--accent-cyan);">Evaluator Check-In</a>.
+      </div>
     </div>
   </footer>
 
+  <script src="/js/visitor-checkin.js"></script>
   <script>
     fetch('/api/public/company-profile')
       .then((res) => (res.ok ? res.json() : null))
@@ -1026,11 +1030,24 @@
               </div>
             </div>
             <div style="margin-top:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-              <a href="${esc(d.download_url)}" class="btn-cta-primary" style="padding:0.45rem 0.85rem; font-size:12px;" download>Download &darr;</a>
+              <button type="button" class="btn-cta-primary js-doc-download" data-doc-id="${Number(d.id)}" data-doc-title="${esc(d.title)}" data-doc-url="${esc(d.download_url)}" style="padding:0.45rem 0.85rem; font-size:12px; cursor:pointer; border:none;">Download &darr;</button>
               <a href="/docs" class="btn-cta-secondary" style="padding:0.45rem 0.8rem; font-size:12px;">All Docs</a>
             </div>
           </article>
         `).join('');
+        docsGrid.querySelectorAll('.js-doc-download').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (window.openVisitorCheckinModal) {
+              window.openVisitorCheckinModal({
+                docId: btn.getAttribute('data-doc-id'),
+                docTitle: btn.getAttribute('data-doc-title'),
+                downloadUrl: btn.getAttribute('data-doc-url')
+              });
+            } else {
+              window.location.href = btn.getAttribute('data-doc-url');
+            }
+          });
+        });
       })
       .catch(() => {});
   </script>

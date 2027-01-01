@@ -167,11 +167,20 @@ function serializePublicDoc(row) {
   };
 }
 
-function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, storageDir = null }) {
+function createPublicDocumentsRouter({
+  requireAdmin,
+  get,
+  all,
+  run,
+  logAudit,
+  storageDir = null,
+  visitorsTracker = null,
+  isAdminRequest = null
+}) {
   const router = express.Router();
   const docsDir = resolvePublicDocsDir(storageDir);
 
-  // Visitor: List published documentation only (never drafts, stored_filename, or internal telemetry)
+  // Visitor: List published documentation only (never drafts, stored_filename, file_data_b64, or internal telemetry)
   router.get('/api/public/documents', async (req, res) => {
     try {
       res.setHeader('Cache-Control', 'no-store');
@@ -192,6 +201,7 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
   });
 
   // Visitor: Safe forced-attachment download strictly for is_published = 1 documents
+  // Serves from local cache when warm and transparently restores from Turso DB after redeploys.
   router.get('/api/public/documents/:id/download', async (req, res) => {
     try {
       const docId = parseInt(req.params.id, 10);
@@ -199,8 +209,22 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
         return res.status(400).json({ error: 'Bad Request', message: 'Invalid document ID.' });
       }
 
+      const isAdminCall = typeof isAdminRequest === 'function' ? isAdminRequest(req) : false;
+      if (visitorsTracker && !isAdminCall) {
+        const mode = await visitorsTracker.getCheckinMode();
+        if (mode === 'required') {
+          const dlToken = req.query.dl_token || req.headers['x-download-token'] || '';
+          if (!visitorsTracker.verifyDownloadToken(dlToken, docId)) {
+            return res.status(403).json({
+              error: 'Check-In Required',
+              message: 'Please complete the brief visitor check-in on /docs before downloading this file.'
+            });
+          }
+        }
+      }
+
       const doc = await get(
-        'SELECT id, file_name, stored_filename, mime_type, is_published FROM public_documents WHERE id = ? AND is_published = 1',
+        'SELECT id, file_name, stored_filename, mime_type, is_published, file_data_b64 FROM public_documents WHERE id = ? AND is_published = 1',
         [docId]
       );
       if (!doc) {
@@ -209,11 +233,27 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
 
       const safeStoredName = path.basename(doc.stored_filename || '');
       const fullPath = path.resolve(docsDir, safeStoredName);
-      if (!fullPath.startsWith(path.resolve(docsDir) + path.sep) || !fs.existsSync(fullPath)) {
-        return res.status(404).json({ error: 'Not Found', message: 'Document asset not found on disk.' });
+      let fileBuffer = null;
+
+      if (fullPath.startsWith(path.resolve(docsDir) + path.sep) && fs.existsSync(fullPath)) {
+        fileBuffer = fs.readFileSync(fullPath);
+      } else if (doc.file_data_b64) {
+        fileBuffer = Buffer.from(doc.file_data_b64, 'base64');
+        try {
+          if (fullPath.startsWith(path.resolve(docsDir) + path.sep)) {
+            fs.writeFileSync(fullPath, fileBuffer);
+          }
+        } catch (_) {}
+      }
+
+      if (!fileBuffer || fileBuffer.length === 0) {
+        return res.status(404).json({ error: 'Not Found', message: 'Document asset not found in storage or database.' });
       }
 
       await run('UPDATE public_documents SET download_count = download_count + 1 WHERE id = ?', [doc.id]);
+      if (visitorsTracker && !isAdminCall) {
+        visitorsTracker.recordVisitIfHuman(req, `download:${doc.id}`, { docId: doc.id }).catch(() => {});
+      }
 
       const safeDownloadName = String(doc.file_name || 'tomos-document')
         .replace(/[^\w.\-() ]+/g, '_')
@@ -223,7 +263,8 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
       res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
       res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.sendFile(fullPath);
+      res.setHeader('Content-Length', fileBuffer.length);
+      return res.send(fileBuffer);
     } catch (err) {
       console.error('[ERROR] [PublicDocs::Download]', err.message);
       res.status(500).json({ error: 'Download Error', message: 'Unable to stream requested document.' });
@@ -234,14 +275,20 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
   router.get('/api/admin/documents', requireAdmin, async (req, res) => {
     try {
       const rows = await all(
-        `SELECT id, title, category, summary, version, file_name, file_size, mime_type, sha256_hash, redaction_note, is_published, download_count, published_at, created_at
+        `SELECT id, title, category, summary, version, file_name, file_size, mime_type, sha256_hash, redaction_note, is_published, download_count, published_at, created_at,
+                CASE WHEN file_data_b64 IS NOT NULL AND LENGTH(file_data_b64) > 0 THEN 1 ELSE 0 END AS has_db_blob
          FROM public_documents
          ORDER BY id DESC`
       );
       res.json({
         total: rows.length,
         published_count: rows.filter(r => r.is_published === 1).length,
-        documents: rows.map(r => ({ ...serializePublicDoc(r), is_published: r.is_published === 1 ? 1 : 0, created_at: r.created_at }))
+        documents: rows.map(r => ({
+          ...serializePublicDoc(r),
+          is_published: r.is_published === 1 ? 1 : 0,
+          has_db_blob: Number(r.has_db_blob) === 1,
+          created_at: r.created_at
+        }))
       });
     } catch (err) {
       console.error('[ERROR] [AdminDocs::List]', err.message);
@@ -310,11 +357,14 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
       }
 
       const finalBuffer = scan.buffer;
+      const finalBase64 = finalBuffer.toString('base64');
       const sha256 = crypto.createHash('sha256').update(finalBuffer).digest('hex');
       const safeStem = path.basename(origName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'document';
       const storedFilename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${safeStem}${ext}`;
       const diskPath = path.resolve(docsDir, storedFilename);
-      fs.writeFileSync(diskPath, finalBuffer);
+      try {
+        fs.writeFileSync(diskPath, finalBuffer);
+      } catch (_) {}
 
       const finalNote = scan.redactionsApplied > 0
         ? `${String(redaction_note).trim()} (Auto-redacted ${scan.redactionsApplied} sensitive match(es))`
@@ -322,8 +372,8 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
       const pubFlag = is_published === false || is_published === 0 ? 0 : 1;
 
       const ins = await run(
-        `INSERT INTO public_documents (title, category, summary, version, file_name, stored_filename, file_size, mime_type, sha256_hash, redaction_note, is_published)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO public_documents (title, category, summary, version, file_name, stored_filename, file_size, mime_type, sha256_hash, file_data_b64, redaction_note, is_published)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           String(title).trim().slice(0, 140),
           cleanCat,
@@ -334,6 +384,7 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
           finalBuffer.length,
           ALLOWED_PUBLIC_EXTENSIONS[ext],
           sha256,
+          finalBase64,
           finalNote.slice(0, 320),
           pubFlag
         ]
@@ -349,14 +400,18 @@ function createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, st
         sha256Prefix: sha256.slice(0, 12)
       });
 
-      const created = await get('SELECT * FROM public_documents WHERE id = ?', [ins.lastID]);
+      const created = await get(
+        `SELECT id, title, category, summary, version, file_name, file_size, mime_type, sha256_hash, redaction_note, is_published, download_count, published_at, created_at
+         FROM public_documents WHERE id = ?`,
+        [ins.lastID]
+      );
       res.status(201).json({
         success: true,
         redactions_applied: scan.redactionsApplied,
         message: pubFlag === 1
-          ? 'Public documentation uploaded and published to visitor portal.'
-          : 'Document saved cleanly as internal draft (hidden from visitors).',
-        document: { ...serializePublicDoc(created), is_published: pubFlag }
+          ? 'Public documentation uploaded, persisted to database, and published to visitor portal.'
+          : 'Document saved persistently to database as internal draft.',
+        document: { ...serializePublicDoc(created), is_published: pubFlag, has_db_blob: true }
       });
     } catch (err) {
       console.error('[ERROR] [AdminDocs::Upload]', err.message);

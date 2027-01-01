@@ -21,6 +21,7 @@ const { getDbStatus, syncBackupDatabase, registerFailoverHook, run, get, all, lo
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
 const { createPublicDocumentsRouter } = require('./routes/documents');
+const { createVisitorsTracker } = require('./routes/visitors');
 const {
   renderCompliancePage,
   renderPrivacyPage,
@@ -37,6 +38,13 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
+const visitorsTracker = createVisitorsTracker({ get, all, run, logAudit });
+
+function isAdminRequest(req) {
+  const adminKey = req.headers['x-admin-key'];
+  const configuredKey = process.env.ADMIN_API_KEY;
+  return Boolean(adminKey && configuredKey && safeCompare(adminKey, configuredKey));
+}
 
 function safeClientErrorMessage(err, fallback = 'An internal server error occurred.') {
   if (process.env.NODE_ENV === 'production') {
@@ -210,7 +218,45 @@ app.use((req, res, next) => {
     }
   })(req, res, next);
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { index: false }));
+
+app.get('/uploads/tasks/:filename', async (req, res) => {
+  try {
+    const safeFile = path.basename(String(req.params.filename || ''));
+    if (!safeFile || safeFile === '.' || safeFile === '..') {
+      return res.status(400).json({ error: 'Bad Request' });
+    }
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFile.replace(/[^\w.\-() ]+/g, '_').slice(0, 100)}"`);
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    const diskPath = path.resolve(UPLOADS_DIR, safeFile);
+    if (diskPath.startsWith(path.resolve(UPLOADS_DIR) + path.sep) && fs.existsSync(diskPath)) {
+      return res.sendFile(diskPath);
+    }
+
+    const row = await get(
+      'SELECT original_name, mime_type, file_data_b64 FROM stored_uploads WHERE stored_key = ?',
+      [`tasks/${safeFile}`]
+    );
+    if (!row || !row.file_data_b64) {
+      return res.status(404).json({ error: 'Not Found', message: 'Uploaded task artifact not found.' });
+    }
+
+    const buf = Buffer.from(row.file_data_b64, 'base64');
+    try {
+      fs.writeFileSync(diskPath, buf);
+    } catch (_) {}
+
+    res.setHeader('Content-Type', row.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Length', buf.length);
+    return res.send(buf);
+  } catch (err) {
+    console.error('[ERROR] [Uploads::Download]', err.message);
+    return res.status(500).json({ error: 'Download Error' });
+  }
+});
+
 app.use('/uploads', (req, res, next) => {
   res.setHeader('Content-Disposition', 'attachment');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -221,7 +267,7 @@ app.use('/uploads', (req, res, next) => {
 /**
  * POST /api/upload (Authenticated Candidate or Admin)
  * Supports file uploads (documents, specifications, archives, deliverables).
- * Uses dedicated 10MB parser to protect general endpoints under 1MB DoS bound.
+ * Persists bytes directly inside database (stored_uploads) so deploys never wipe uploads.
  */
 app.post('/api/upload', requireCandidateOrAdmin, express.json({ limit: '10mb' }), async (req, res) => {
   try {
@@ -248,9 +294,18 @@ app.post('/api/upload', requireCandidateOrAdmin, express.json({ limit: '10mb' })
 
     const safeBasename = path.basename(filename, ext).replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 50);
     const uniqueFilename = `${Date.now()}-${safeBasename}${ext || '.bin'}`;
+    const storedKey = `tasks/${uniqueFilename}`;
     const targetPath = path.join(UPLOADS_DIR, uniqueFilename);
 
-    fs.writeFileSync(targetPath, buffer);
+    try {
+      fs.writeFileSync(targetPath, buffer);
+    } catch (_) {}
+
+    await run(
+      `INSERT INTO stored_uploads (stored_key, original_name, mime_type, file_size, file_data_b64)
+       VALUES (?, ?, ?, ?, ?)`,
+      [storedKey, String(filename).slice(0, 120), 'application/octet-stream', buffer.length, buffer.toString('base64')]
+    );
 
     const fileUrl = `/uploads/tasks/${uniqueFilename}`;
 
@@ -258,6 +313,7 @@ app.post('/api/upload', requireCandidateOrAdmin, express.json({ limit: '10mb' })
       filename,
       safeFilename: uniqueFilename,
       sizeBytes: buffer.length,
+      persistedToDb: true,
       ip: req.ip || req.socket.remoteAddress
     });
 
@@ -3968,15 +4024,18 @@ app.get(['/admin', '/administrator', '/admin-panel', '/wp-admin'], (req, res) =>
   res.status(404).json({ error: 'Not Found' });
 });
 
-// Public Work Documentation Portal & Admin Publishing Vault Routes
-app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit }));
+// Public Work Documentation Portal & Admin Publishing Vault Routes + Visitor Analytics
+app.use(visitorsTracker.createRouter(requireAdmin));
+app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, visitorsTracker, isAdminRequest }));
 
 app.get('/docs', (req, res) => {
+  visitorsTracker.recordVisitIfHuman(req, '/docs').catch(() => {});
   res.sendFile(path.join(__dirname, 'public', 'docs.html'));
 });
 
 // Default gateway root & dedicated public project portfolio page
 app.get('/projects', (req, res) => {
+  visitorsTracker.recordVisitIfHuman(req, '/projects').catch(() => {});
   res.sendFile(path.join(__dirname, 'public', 'projects.html'));
 });
 
@@ -3986,6 +4045,7 @@ app.get(['/favicon.ico', '/favicon.png'], (req, res) => {
 });
 
 app.get('/', (req, res) => {
+  visitorsTracker.recordVisitIfHuman(req, '/').catch(() => {});
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 

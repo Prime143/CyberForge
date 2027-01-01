@@ -238,7 +238,7 @@ async function runTestSuite() {
       assert(!cleanOut.includes('supersecretkey123456') && !cleanOut.includes('discord.com/api/webhooks') && cleanOut.includes('[REDACTED_FOR_PUBLIC_RELEASE]'));
       console.log(' -> [PASS] Public documentation extension allowlist & pre-publish secret redaction verified.');
 
-      // Test 8: Parse-validate ALL inline <script> blocks across public HTML pages
+      // Test 8: Parse-validate ALL inline <script> blocks across public HTML pages + public/js/*.js
       const publicDir = path.resolve(__dirname, '..', 'public');
       for (const htmlFile of fs.readdirSync(publicDir).filter(f => f.endsWith('.html'))) {
         const htmlContent = fs.readFileSync(path.join(publicDir, htmlFile), 'utf8');
@@ -247,7 +247,13 @@ async function runTestSuite() {
           new vm.Script(match[1], { filename: `${htmlFile}#script-${idx}` });
         });
       }
-      console.log(' -> [PASS] All public/*.html inline <script> blocks compile cleanly (zero syntax errors).');
+      const jsDir = path.join(publicDir, 'js');
+      if (fs.existsSync(jsDir)) {
+        for (const jsFile of fs.readdirSync(jsDir).filter(f => f.endsWith('.js'))) {
+          new vm.Script(fs.readFileSync(path.join(jsDir, jsFile), 'utf8'), { filename: `public/js/${jsFile}` });
+        }
+      }
+      console.log(' -> [PASS] All public/*.html & public/js/*.js scripts compile cleanly (zero syntax errors).');
 
       // Test 9: libSQL / Turso Client Parity Check (:memory: database)
       const memClient = createClient({ url: ':memory:' });
@@ -290,6 +296,135 @@ async function runTestSuite() {
         stdio: 'pipe'
       });
       console.log(' -> [PASS] Multi-tier automatic DB failover (dead Primary -> Backup DB) verified.');
+
+      // Test 11: DB-Persisted Public Documents & Option C Visitor Tracking Verification
+      const visitorDocProbeScript = `
+        const assert = require('assert');
+        const express = require('express');
+        const fs = require('fs');
+        const os = require('os');
+        const path = require('path');
+        const http = require('http');
+        const db = require('./database');
+        const { createVisitorsTracker, parseReferrerSource, isBotUserAgent } = require('./routes/visitors');
+        const { createPublicDocumentsRouter } = require('./routes/documents');
+        (async () => {
+          await db.ready();
+          assert.strictEqual(parseReferrerSource('https://www.youtube.com/watch?v=123', 'tomoscorp.in'), 'YouTube');
+          assert.strictEqual(parseReferrerSource('https://tomoscorp.in/docs', 'tomoscorp.in'), 'Direct');
+          assert.strictEqual(isBotUserAgent('Googlebot/2.1 (+http://www.google.com/bot.html)'), true);
+          assert.strictEqual(isBotUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0'), false);
+
+          const tmpDocsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tomos_docs_test_'));
+          const tracker = createVisitorsTracker({ get: db.get, all: db.all, run: db.run, logAudit: db.logAudit });
+          const app = express();
+          app.use(express.json());
+          const fakeAdmin = (req, res, next) => next();
+          app.use(tracker.createRouter(fakeAdmin));
+          app.use(createPublicDocumentsRouter({
+            requireAdmin: fakeAdmin,
+            get: db.get,
+            all: db.all,
+            run: db.run,
+            logAudit: db.logAudit,
+            storageDir: tmpDocsDir,
+            visitorsTracker: tracker,
+            isAdminRequest: () => false
+          }));
+          app.get('/', (req, res) => { tracker.recordVisitIfHuman(req, '/'); res.send('ok'); });
+
+          const srv = await new Promise((resolve) => {
+            const s = http.createServer(app);
+            s.listen(0, '127.0.0.1', () => resolve(s));
+          });
+          const base = 'http://127.0.0.1:' + srv.address().port;
+
+          // Upload PDF & delete disk file to simulate Render container redeploy
+          const pdfBytes = Buffer.from('%PDF-1.4\\n%TOMOS Test Blob Recovery\\n', 'utf8');
+          const upRes = await fetch(base + '/api/admin/documents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: 'Arch Spec Test',
+              category: 'architecture',
+              summary: 'Test recovery from DB',
+              filename: 'arch_test.pdf',
+              file_data: pdfBytes.toString('base64'),
+              is_published: true
+            })
+          });
+          assert.strictEqual(upRes.status, 201);
+          const upJson = await upRes.json();
+          const docId = upJson.document.id;
+
+          // Wipe disk directory to prove Turso/DB restores file bytes
+          for (const f of fs.readdirSync(tmpDocsDir)) {
+            fs.unlinkSync(path.join(tmpDocsDir, f));
+          }
+
+          // Optional mode allows direct download
+          const dlOpt = await fetch(base + '/api/public/documents/' + docId + '/download');
+          assert.strictEqual(dlOpt.status, 200);
+          assert.strictEqual(Buffer.from(await dlOpt.arrayBuffer()).toString('utf8'), pdfBytes.toString('utf8'));
+
+          // Switch to required mode -> anonymous blocked (403), check-in issues token -> 200
+          const polRes = await fetch(base + '/api/admin/visitors/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ checkin_mode: 'required' })
+          });
+          assert.strictEqual(polRes.status, 200);
+
+          const dlBlocked = await fetch(base + '/api/public/documents/' + docId + '/download');
+          assert.strictEqual(dlBlocked.status, 403);
+
+          const ciRes = await fetch(base + '/api/public/visitor-checkin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Referer': 'https://www.linkedin.com/feed/' },
+            body: JSON.stringify({
+              name: 'Dr. Evaluator',
+              organization: 'Aero Lab',
+              role: 'Defense / Aerospace Evaluator',
+              email: 'eval@aerolab.example',
+              consent_given: true,
+              doc_id: docId
+            })
+          });
+          assert.strictEqual(ciRes.status, 201);
+          const ciJson = await ciRes.json();
+          assert(ciJson.download_token);
+
+          const dlAllowed = await fetch(base + '/api/public/documents/' + docId + '/download?dl_token=' + encodeURIComponent(ciJson.download_token));
+          assert.strictEqual(dlAllowed.status, 200);
+
+          const visRes = await fetch(base + '/api/admin/visitors');
+          assert.strictEqual(visRes.status, 200);
+          const visJson = await visRes.json();
+          assert.strictEqual(visJson.summary.total_leads, 1);
+          assert.strictEqual(visJson.leads[0].organization, 'Aero Lab');
+          assert.strictEqual(visJson.summary.checkin_mode, 'required');
+
+          await new Promise((resolve) => {
+            if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+            srv.close(() => resolve());
+          });
+          fs.rmSync(tmpDocsDir, { recursive: true, force: true });
+          await db.close();
+          setTimeout(() => process.exit(0), 25);
+        })().catch((e) => { console.error(e); process.exit(1); });
+      `;
+      execFileSync(process.execPath, ['-e', visitorDocProbeScript], {
+        cwd: path.resolve(__dirname, '..'),
+        env: {
+          ...process.env,
+          TURSO_DATABASE_URL: ':memory:',
+          TURSO_AUTH_TOKEN: '',
+          TURSO_BACKUP_DATABASE_URL: '',
+          TURSO_BACKUP_AUTH_TOKEN: ''
+        },
+        stdio: 'pipe'
+      });
+      console.log(' -> [PASS] DB-persisted docs recovery & Option C visitor check-in/analytics verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

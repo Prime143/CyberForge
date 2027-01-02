@@ -3895,8 +3895,9 @@ function normalizePipelineStatus(raw, fallback = 'pending') {
 
 /**
  * POST /api/webhooks/github (Public Ingress)
- * Ingests GitHub Webhooks (pull_request, check_run) without altering local Git CLI workflow.
- * Matches payload.pull_request.user.login (case-insensitive) against candidates.github_username.
+ * Ingests GitHub Webhooks (push, pull_request, issues, check_run, workflow_run)
+ * across both tomos-swarm-sec and tomos-platform, logging both pipeline_telemetry
+ * and audit_logs for Lead Architect (@Prime143) and squad contributors.
  */
 app.post('/api/webhooks/github', async (req, res) => {
   try {
@@ -3924,52 +3925,130 @@ app.post('/api/webhooks/github', async (req, res) => {
     }
 
     const body = req.body || {};
-    const event = req.headers['x-github-event'] || body.event || 'pull_request';
+    const event = String(req.headers['x-github-event'] || body.event || (body.commits || body.head_commit ? 'push' : (body.issue ? 'issues' : 'pull_request'))).toLowerCase();
+    const repoFullName = String(body.repository?.full_name || 'Prime143/tomos-swarm-sec').slice(0, 120);
+    const repoShort = repoFullName.split('/').pop() || repoFullName;
+    const defaultRepoUrl = body.repository?.html_url && isSafeUrl(body.repository.html_url)
+      ? body.repository.html_url
+      : 'https://github.com/Prime143/tomos-swarm-sec';
+
+    if (event === 'ping') {
+      await logAudit(null, 'GITHUB_WEBHOOK_PING', {
+        repo: repoFullName,
+        actor: body.sender?.login ? `@${body.sender.login}` : 'GitHub',
+        hookId: body.hook_id || null,
+        zen: body.zen || ''
+      });
+      return res.status(200).json({ ok: true, event: 'ping', repo: repoFullName });
+    }
+
+    async function resolveGithubActor(rawLogin, branchHint = '') {
+      const handle = String(rawLogin || '').replace(/^@/, '').trim();
+      if (handle) {
+        const matched = await get(
+          'SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
+          [handle]
+        );
+        if (matched) {
+          return {
+            candidateId: matched.id,
+            candidateName: matched.name,
+            targetPath: matched.target_repo_path || '',
+            actorLabel: `${matched.name} (@${matched.github_username || handle})`
+          };
+        }
+        if (handle.toLowerCase() === 'prime143' || handle.toLowerCase().includes('vijay')) {
+          return {
+            candidateId: null,
+            candidateName: 'Vijay Bhagwat Ukande (@Prime143)',
+            targetPath: '',
+            actorLabel: 'Vijay Bhagwat Ukande (@Prime143)'
+          };
+        }
+        return {
+          candidateId: null,
+          candidateName: `@${handle}`,
+          targetPath: '',
+          actorLabel: `@${handle}`
+        };
+      }
+      if (branchHint) {
+        const byBranch = await get(
+          "SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(?) LIKE '%' || LOWER(name) || '%'",
+          [branchHint]
+        );
+        if (byBranch) {
+          return {
+            candidateId: byBranch.id,
+            candidateName: byBranch.name,
+            targetPath: byBranch.target_repo_path || '',
+            actorLabel: byBranch.name
+          };
+        }
+      }
+      return {
+        candidateId: null,
+        candidateName: 'External Contributor',
+        targetPath: '',
+        actorLabel: 'External Contributor'
+      };
+    }
 
     let candidateId = null;
     let candidateName = 'External Contributor';
+    let actorLabel = 'External Contributor';
     let branch = 'main';
-    let targetPath = 'src/';
+    let targetPath = `${repoShort}/`;
     let prNumber = null;
-    let prTitle = 'GitHub CI Telemetry Event';
-    let prUrl = 'https://github.com/Prime143/tomos-swarm-sec';
+    let prTitle = `[${repoShort}] GitHub Event`;
+    let prUrl = defaultRepoUrl;
     let commitSha = 'HEAD';
     let pathGuardStatus = 'pending';
     let ciStatus = 'pending';
     let ciRunUrl = null;
+    let auditEventType = 'GITHUB_WEBHOOK_INGESTED';
 
-    if (body.pull_request) {
+    if (event === 'push' || (body.ref && (body.head_commit || Array.isArray(body.commits)))) {
+      auditEventType = 'GITHUB_PUSH_INGESTED';
+      branch = String(body.ref || 'refs/heads/main').replace(/^refs\/heads\//, '').slice(0, 100);
+      const pusherHandle = body.head_commit?.author?.username || body.pusher?.name || body.sender?.login || '';
+      const resolved = await resolveGithubActor(pusherHandle, branch);
+      candidateId = resolved.candidateId;
+      candidateName = resolved.candidateName;
+      actorLabel = resolved.actorLabel;
+
+      const head = body.head_commit || {};
+      const commitCount = Array.isArray(body.commits) ? body.commits.length : (head.id ? 1 : 0);
+      const changedFiles = [
+        ...(Array.isArray(head.modified) ? head.modified : []),
+        ...(Array.isArray(head.added) ? head.added : []),
+        ...(Array.isArray(head.removed) ? head.removed : [])
+      ];
+      targetPath = changedFiles.length > 0
+        ? `${repoShort}: ${String(changedFiles[0]).slice(0, 90)}${changedFiles.length > 1 ? ` (+${changedFiles.length - 1})` : ''}`
+        : (resolved.targetPath ? `${repoShort}: ${resolved.targetPath}` : `${repoShort} (${branch})`);
+
+      const rawSha = String(head.id || body.after || 'HEAD');
+      commitSha = /^0+$/.test(rawSha) ? 'DELETED' : rawSha.substring(0, 7);
+      const firstLineMsg = String(head.message || (body.deleted ? `Deleted branch ${branch}` : 'Git push')).split(/\r?\n/)[0].slice(0, 120);
+      prTitle = `[${repoShort}] ${firstLineMsg}${commitCount > 1 ? ` (${commitCount} commits)` : ''}`;
+      prUrl = head.url || body.compare || defaultRepoUrl;
+      pathGuardStatus = 'passed';
+      ciStatus = 'passed';
+    } else if (body.pull_request) {
+      auditEventType = 'GITHUB_PR_INGESTED';
       prNumber = body.pull_request.number;
-      prTitle = body.pull_request.title || `PR #${prNumber}`;
-      prUrl = body.pull_request.html_url || prUrl;
+      prTitle = `[${repoShort}] ${body.pull_request.title || `PR #${prNumber}`}`.slice(0, 160);
+      prUrl = body.pull_request.html_url || defaultRepoUrl;
       branch = body.pull_request.head ? body.pull_request.head.ref : 'feature/patch';
       commitSha = body.pull_request.head && body.pull_request.head.sha ? body.pull_request.head.sha.substring(0, 7) : 'HEAD';
 
-      const githubUsername = body.pull_request.user && body.pull_request.user.login
-        ? String(body.pull_request.user.login).trim()
-        : '';
-
-      let matched = null;
-      if (githubUsername) {
-        matched = await get(
-          'SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
-          [githubUsername]
-        );
-      }
-      if (!matched && branch) {
-        matched = await get(
-          "SELECT id, name, target_repo_path, github_username FROM candidates WHERE LOWER(?) LIKE '%' || LOWER(name) || '%'",
-          [branch]
-        );
-      }
-
-      if (matched) {
-        candidateId = matched.id;
-        candidateName = matched.name;
-        targetPath = matched.target_repo_path || targetPath;
-      } else if (githubUsername) {
-        candidateName = `@${githubUsername}`;
-      }
+      const githubUsername = body.pull_request.user?.login || body.sender?.login || '';
+      const resolved = await resolveGithubActor(githubUsername, branch);
+      candidateId = resolved.candidateId;
+      candidateName = resolved.candidateName;
+      actorLabel = resolved.actorLabel;
+      targetPath = resolved.targetPath ? `${repoShort}: ${resolved.targetPath}` : `${repoShort} (${branch})`;
 
       if (body.action === 'opened' || body.action === 'reopened' || body.action === 'synchronize') {
         ciStatus = normalizePipelineStatus(body.ci_status, 'running');
@@ -3981,16 +4060,33 @@ app.post('/api/webhooks/github', async (req, res) => {
         ciStatus = normalizePipelineStatus(body.ci_status, 'pending');
         pathGuardStatus = normalizePipelineStatus(body.path_guard_status, 'pending');
       }
-    } else if (body.check_run) {
-      ciStatus = normalizePipelineStatus(body.check_run.conclusion || body.check_run.status, 'running');
-      commitSha = body.check_run.head_sha ? body.check_run.head_sha.substring(0, 7) : 'HEAD';
-      ciRunUrl = body.check_run.html_url || null;
-      prTitle = body.check_run.name || 'CI Check Run';
+    } else if (body.issue) {
+      auditEventType = 'GITHUB_ISSUE_INGESTED';
+      const issue = body.issue;
+      const issueActor = body.sender?.login || issue.assignee?.login || issue.user?.login || '';
+      const resolved = await resolveGithubActor(issueActor);
+      candidateId = resolved.candidateId;
+      candidateName = resolved.candidateName;
+      actorLabel = resolved.actorLabel;
+      targetPath = `${repoShort}: issue #${issue.number}`;
+      prTitle = `[${repoShort}] Issue #${issue.number} (${body.action || 'updated'}): ${String(issue.title || '').slice(0, 110)}`;
+      prUrl = issue.html_url || defaultRepoUrl;
+      commitSha = `ISS-${issue.number}`;
+      pathGuardStatus = 'passed';
+      ciStatus = issue.state === 'closed' ? 'passed' : 'running';
+    } else if (body.check_run || body.workflow_run) {
+      auditEventType = 'GITHUB_CI_CHECK_INGESTED';
+      const runObj = body.check_run || body.workflow_run;
+      ciStatus = normalizePipelineStatus(runObj.conclusion || runObj.status, 'running');
+      commitSha = runObj.head_sha ? runObj.head_sha.substring(0, 7) : 'HEAD';
+      ciRunUrl = runObj.html_url || null;
+      prTitle = `[${repoShort}] ${runObj.name || 'CI Check Run'}`;
+      branch = runObj.head_branch || branch;
 
-      if (Array.isArray(body.check_run.pull_requests) && body.check_run.pull_requests.length > 0) {
-        prNumber = body.check_run.pull_requests[0].number || prNumber;
-        if (body.check_run.pull_requests[0].head && body.check_run.pull_requests[0].head.ref) {
-          branch = body.check_run.pull_requests[0].head.ref;
+      if (Array.isArray(runObj.pull_requests) && runObj.pull_requests.length > 0) {
+        prNumber = runObj.pull_requests[0].number || prNumber;
+        if (runObj.pull_requests[0].head?.ref) {
+          branch = runObj.pull_requests[0].head.ref;
         }
       }
 
@@ -4001,42 +4097,38 @@ app.post('/api/webhooks/github', async (req, res) => {
       if (prevRow) {
         candidateId = prevRow.candidate_id;
         candidateName = prevRow.candidate_name;
+        actorLabel = prevRow.candidate_name;
         targetPath = prevRow.target_path || targetPath;
         prNumber = prNumber || prevRow.pr_number;
         prUrl = prevRow.pr_url || prUrl;
         branch = prevRow.branch || branch;
         pathGuardStatus = prevRow.path_guard_status || 'pending';
-      } else if (body.sender && body.sender.login) {
-        const senderLogin = String(body.sender.login).trim();
-        const matched = await get(
-          'SELECT id, name, target_repo_path FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
-          [senderLogin]
-        );
-        if (matched) {
-          candidateId = matched.id;
-          candidateName = matched.name;
-          targetPath = matched.target_repo_path || targetPath;
-        }
+      } else {
+        const senderLogin = runObj.actor?.login || body.sender?.login || '';
+        const resolved = await resolveGithubActor(senderLogin, branch);
+        candidateId = resolved.candidateId;
+        candidateName = resolved.candidateName;
+        actorLabel = resolved.actorLabel;
       }
 
-      if (/path[-_\s]?guard|blast|boundary/i.test(prTitle)) {
+      if (/path[-_\s]?guard|blast|boundary|lane/i.test(prTitle)) {
         pathGuardStatus = ciStatus;
       }
     } else if (body.candidate_id || body.github_username || body.actor) {
-      let matched = null;
       if (body.candidate_id) {
-        matched = await get('SELECT id, name, target_repo_path FROM candidates WHERE id = ?', [body.candidate_id]);
+        const matched = await get('SELECT id, name, target_repo_path, github_username FROM candidates WHERE id = ?', [body.candidate_id]);
+        if (matched) {
+          candidateId = matched.id;
+          candidateName = matched.name;
+          actorLabel = `${matched.name} (@${matched.github_username || ''})`;
+          targetPath = matched.target_repo_path || targetPath;
+        }
       } else {
-        const handle = String(body.github_username || body.actor || '').trim();
-        matched = await get(
-          'SELECT id, name, target_repo_path FROM candidates WHERE LOWER(TRIM(github_username)) = LOWER(?)',
-          [handle]
-        );
-      }
-      if (matched) {
-        candidateId = matched.id;
-        candidateName = matched.name;
-        targetPath = matched.target_repo_path || targetPath;
+        const resolved = await resolveGithubActor(body.github_username || body.actor || '');
+        candidateId = resolved.candidateId;
+        candidateName = resolved.candidateName;
+        actorLabel = resolved.actorLabel;
+        targetPath = resolved.targetPath || targetPath;
       }
       branch = body.branch || branch;
       targetPath = body.target_path || targetPath;
@@ -4050,7 +4142,7 @@ app.post('/api/webhooks/github', async (req, res) => {
     }
 
     if (prUrl && !isSafeUrl(prUrl)) {
-      prUrl = 'https://github.com/Prime143/tomos-swarm-sec';
+      prUrl = defaultRepoUrl;
     }
     if (ciRunUrl && !isSafeUrl(ciRunUrl)) {
       ciRunUrl = null;
@@ -4063,9 +4155,16 @@ app.post('/api/webhooks/github', async (req, res) => {
       [candidateId, candidateName, branch, targetPath, prNumber, prTitle, prUrl, commitSha, pathGuardStatus, ciStatus, ciRunUrl]
     );
 
-    await logAudit(candidateId, 'GITHUB_WEBHOOK_INGESTED', {
+    await logAudit(candidateId, auditEventType, {
+      repo: repoFullName,
+      actor: actorLabel,
       event,
+      action: body.action || null,
+      branch,
+      targetPath,
       prNumber,
+      title: prTitle,
+      url: prUrl,
       commitSha,
       pathGuardStatus,
       ciStatus,
@@ -4075,9 +4174,10 @@ app.post('/api/webhooks/github', async (req, res) => {
     res.status(202).json({
       success: true,
       event_type: event,
+      audit_event_type: auditEventType,
       matched_candidate_id: candidateId,
       matched_candidate_name: candidateName,
-      message: 'Telemetry ingress recorded in pipeline audit stream.'
+      message: 'Telemetry ingress recorded in pipeline and audit trail.'
     });
   } catch (err) {
     console.error('[ERROR] [Webhook::GitHub]', err.message);
@@ -4250,6 +4350,11 @@ app.use((err, req, res, next) => {
 // ============================================================================
 // Server Bootstrap & Lifecycle
 // ============================================================================
+let resolveStartupReady = null;
+const startupReady = new Promise((resolve) => {
+  resolveStartupReady = resolve;
+});
+
 const server = app.listen(PORT, async () => {
   const profile = getCompanyProfile();
   console.log(`\n================================================================`);
@@ -4307,7 +4412,8 @@ const server = app.listen(PORT, async () => {
 
   // Start background governance sweeper (session idle & task overdue checks)
   startSweeper();
+  if (resolveStartupReady) resolveStartupReady();
 });
 
-module.exports = { app, server };
+module.exports = { app, server, startupReady };
 

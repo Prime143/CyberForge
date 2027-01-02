@@ -148,8 +148,9 @@ async function runGovernanceSweep() {
 
 function startSweeper() {
   if (sweepTimer) return;
-  console.log('[INFO] [DevSecOps] Initializing Automated Background Governance Sweeper (Interval: 30s, Heartbeat TTL: 60s)...');
+  console.log('[INFO] [DevSecOps] Initializing Automated Background Governance Sweeper (Interval: 30s, Heartbeat TTL: 180s unclocked / 4h clocked)...');
   sweepTimer = setInterval(runGovernanceSweep, SWEEP_INTERVAL_MS);
+  if (sweepTimer.unref) sweepTimer.unref();
 }
 
 function stopSweeper() {

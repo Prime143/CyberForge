@@ -3152,12 +3152,13 @@
         tbody.innerHTML = list.map(p => {
           const pathGuardClass = p.path_guard_status === 'passed' ? 'badge-online' : (p.path_guard_status === 'failed' ? 'badge-critical' : 'badge-high');
           const ciClass = p.ci_status === 'passed' ? 'badge-online' : (p.ci_status === 'running' || p.ci_status === 'pending' ? 'badge-high' : 'badge-critical');
+          const refBadge = p.pr_number ? `#${p.pr_number}` : (String(p.commit_sha || '').startsWith('ISS-') ? escapeHtml(p.commit_sha) : 'PUSH');
 
           return `
             <tr>
               <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-primary);">
                 <a href="${safeHref(p.pr_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; color:var(--accent-blue);">
-                  #${p.pr_number || 'N/A'}
+                  ${refBadge}
                 </a>
               </td>
               <td>
@@ -3187,8 +3188,8 @@
                   ${escapeHtml(p.ci_status || 'passed')}
                 </span>
               </td>
-              <td style="text-align:right; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
-                ${escapeHtml(p.updated_at || 'Just now')}
+              <td style="text-align:right; font-family:var(--font-mono); font-size:11px; color:var(--text-muted); white-space:nowrap;">
+                ${formatTimestampDual(p.updated_at)}
               </td>
             </tr>
           `;
@@ -3623,14 +3624,20 @@
 
       tbody.innerHTML = list.map(a => {
         const ts = a.timestamp || a.created_at;
+        const rawDetails = a.details !== undefined && a.details !== null ? a.details : (a.metadata || '—');
+        let parsedDetails = null;
+        try {
+          parsedDetails = typeof rawDetails === 'string' && rawDetails.trim().startsWith('{') ? JSON.parse(rawDetails) : (typeof rawDetails === 'object' ? rawDetails : null);
+        } catch (_) { }
         const actor = a.candidate_name
           ? `${escapeHtml(a.candidate_name)} (#${a.candidate_id})`
-          : (a.candidate_id ? `#${a.candidate_id}` : 'System / Admin');
-        const rawDetails = a.details !== undefined && a.details !== null ? a.details : (a.metadata || '—');
+          : (parsedDetails && parsedDetails.actor
+            ? escapeHtml(parsedDetails.actor)
+            : (a.candidate_id ? `#${a.candidate_id}` : 'System / Admin'));
         const detailsText = typeof rawDetails === 'string' ? rawDetails : JSON.stringify(rawDetails);
         return `
           <tr>
-            <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">${formatTimestamp(ts)}</td>
+            <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestampDual(ts)}</td>
             <td><span class="badge badge-medium">${escapeHtml(a.event_type)}</span></td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-primary);">${actor}</td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); word-break:break-all;">

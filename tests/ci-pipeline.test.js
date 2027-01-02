@@ -477,21 +477,18 @@ async function runTestSuite() {
         const assert = require('assert');
         const fs = require('fs');
         (async () => {
-          const { server } = require('./server');
+          const { server, startupReady } = require('./server');
           const db = require('./database');
           const { runSessionSweep, stopSweeper } = require('./services/sweeper');
           await db.ready();
           if (!server.listening) {
             await new Promise(resolve => server.once('listening', resolve));
           }
+          await startupReady;
           const base = 'http://127.0.0.1:' + server.address().port;
+          try {
 
-          let kaif = null;
-          for (let attempt = 0; attempt < 25; attempt++) {
-            kaif = await db.get("SELECT id, access_token FROM candidates WHERE role = 'junior' ORDER BY id ASC LIMIT 1");
-            if (kaif && kaif.access_token) break;
-            await new Promise(r => setTimeout(r, 100));
-          }
+          const kaif = await db.get("SELECT id, access_token FROM candidates WHERE role = 'junior' ORDER BY id ASC LIMIT 1");
           assert(kaif && kaif.access_token);
 
           await db.run(
@@ -557,15 +554,63 @@ async function runTestSuite() {
           const afterIdle = await db.get('SELECT is_online FROM candidates WHERE id = ?', [kaif.id]);
           assert.strictEqual(afterIdle.is_online, 0);
 
-          stopSweeper();
-          await new Promise((resolve) => {
-            if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
-            server.close(() => resolve());
+          // 4. Verify GitHub Push, Issue & Pull Request Webhook Ingestion for Lead (@Prime143) & Candidate
+          const ghPushRes = await fetch(base + '/api/webhooks/github', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-github-event': 'push' },
+            body: JSON.stringify({
+              ref: 'refs/heads/main',
+              after: '51f612eabcdef1234',
+              repository: { full_name: 'Prime143/tomos-swarm-sec', html_url: 'https://github.com/Prime143/tomos-swarm-sec' },
+              pusher: { name: 'Prime143' },
+              commits: [{ id: '51f612eabcdef1234', message: 'Merge PR #4 Ed25519 signing' }],
+              head_commit: {
+                id: '51f612eabcdef1234',
+                message: 'Merge PR #4 Ed25519 signing',
+                url: 'https://github.com/Prime143/tomos-swarm-sec/commit/51f612e',
+                modified: ['services/telemetry_emitter/generator.py'],
+                author: { username: 'Prime143' }
+              }
+            })
           });
-          await db.close();
-          await new Promise((r) => setTimeout(r, 50));
-          if (process.env.DATABASE_PATH && fs.existsSync(process.env.DATABASE_PATH)) {
-            try { fs.unlinkSync(process.env.DATABASE_PATH); } catch (_) {}
+          assert.strictEqual(ghPushRes.status, 202);
+          const ghPushJson = await ghPushRes.json();
+          assert.strictEqual(ghPushJson.audit_event_type, 'GITHUB_PUSH_INGESTED');
+          assert(ghPushJson.matched_candidate_name.includes('Prime143'));
+
+          const ghIssueRes = await fetch(base + '/api/webhooks/github', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-github-event': 'issues' },
+            body: JSON.stringify({
+              action: 'opened',
+              repository: { full_name: 'Prime143/tomos-swarm-sec', html_url: 'https://github.com/Prime143/tomos-swarm-sec' },
+              sender: { login: 'Prime143' },
+              issue: {
+                number: 5,
+                title: '[Sprint 1] Ed25519Verifier',
+                state: 'open',
+                html_url: 'https://github.com/Prime143/tomos-swarm-sec/issues/5'
+              }
+            })
+          });
+          assert.strictEqual(ghIssueRes.status, 202);
+          const pushAudit = await db.get("SELECT * FROM audit_trail WHERE event_type = 'GITHUB_PUSH_INGESTED' ORDER BY id DESC LIMIT 1");
+          assert(pushAudit && pushAudit.details.includes('Prime143/tomos-swarm-sec') && pushAudit.details.includes('51f612e'));
+          const pipeRow = await db.get("SELECT * FROM pipeline_telemetry WHERE commit_sha = '51f612e' ORDER BY id DESC LIMIT 1");
+          assert(pipeRow && pipeRow.candidate_name.includes('Prime143'));
+
+          } finally {
+            stopSweeper();
+            await new Promise((resolve) => {
+              if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+              if (server.listening) server.close(() => resolve());
+              else resolve();
+            });
+            await db.close();
+            await new Promise((r) => setTimeout(r, 50));
+            if (process.env.DATABASE_PATH && fs.existsSync(process.env.DATABASE_PATH)) {
+              try { fs.unlinkSync(process.env.DATABASE_PATH); } catch (_) {}
+            }
           }
         })().catch((e) => { console.error(e); process.exitCode = 1; });
       `;

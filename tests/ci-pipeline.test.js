@@ -245,9 +245,14 @@ async function runTestSuite() {
       const publicDir = path.resolve(__dirname, '..', 'public');
       for (const htmlFile of fs.readdirSync(publicDir).filter(f => f.endsWith('.html'))) {
         const htmlContent = fs.readFileSync(path.join(publicDir, htmlFile), 'utf8');
-        const scriptBlocks = [...htmlContent.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+        const scriptBlocks = [...htmlContent.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
         scriptBlocks.forEach((match, idx) => {
-          new vm.Script(match[1], { filename: `${htmlFile}#script-${idx}` });
+          const attrs = (match[1] || '').toLowerCase();
+          if (attrs.includes('application/ld+json')) {
+            JSON.parse(match[2]);
+          } else {
+            new vm.Script(match[2], { filename: `${htmlFile}#script-${idx}` });
+          }
         });
       }
       const jsDir = path.join(publicDir, 'js');

@@ -43,8 +43,9 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, bodyHtml, activeP
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <title>${escapeHtml(title)} | ${escapeHtml(profile.displayName)}</title>
   <meta name="description" content="${escapeHtml(subtitle)}">

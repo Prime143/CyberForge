@@ -1561,18 +1561,14 @@
          TAB 8: VISITORS & EVALUATOR LEADS (HYBRID OPTION C ANALYTICS)
          ==================================================================== -->
     <section id="leadPaneVisitors" style="display:none;">
-      <div class="metric-grid" style="margin-bottom:1.25rem; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));">
+      <div class="metric-grid" style="margin-bottom:1.25rem;">
         <div class="metric-card">
-          <div class="metric-label">Real Human Hits</div>
+          <div class="metric-label">Real Person Hits</div>
           <div class="metric-val" id="visTotalVisits" style="color:var(--status-green);">0</div>
         </div>
         <div class="metric-card">
-          <div class="metric-label">Unique Human Visitors</div>
+          <div class="metric-label">Unique People</div>
           <div class="metric-val" id="visUniqueNetworks">0</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Avg. Human Stay Time</div>
-          <div class="metric-val" id="visAvgStay" style="color:var(--accent-gold);">0s</div>
         </div>
         <div class="metric-card">
           <div class="metric-label">Bot &amp; Cloud Hits</div>
@@ -1638,8 +1634,8 @@
       <div class="panel" style="margin-bottom:1.25rem;">
         <div class="panel-header">
           <div>
-            <span class="panel-title">Real Human Visitors &mdash; Keen Context &amp; Engagement</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Genuine browser &amp; residential/mobile ISP visitors with session journey, stay duration, scroll depth, clicked actions, timezone, OS, and VPN mismatch detection</div>
+            <span class="panel-title">Real Person Visitors</span>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Genuine browser &amp; residential/mobile ISP visitors with verified context (never hidden)</div>
           </div>
         </div>
         <div class="table-container">
@@ -1647,17 +1643,16 @@
             <thead>
               <tr>
                 <th>Time (IST / UTC)</th>
-                <th>Page &amp; Journey</th>
-                <th>Engagement &amp; Actions</th>
-                <th>Source / Referrer</th>
-                <th>Location &amp; Timezone</th>
+                <th>Type</th>
+                <th>Page &amp; Source</th>
+                <th>Location</th>
                 <th>ISP Network &amp; ASN</th>
-                <th>Device, OS &amp; Screen</th>
+                <th>Device &amp; OS</th>
               </tr>
             </thead>
             <tbody id="siteVisitsTableBody">
               <tr>
-                <td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading human visitor traffic...</td>
+                <td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">Loading person visitor traffic...</td>
               </tr>
             </tbody>
           </table>
@@ -1668,10 +1663,10 @@
         <div class="panel-header">
           <div>
             <span class="panel-title">Automated Bots, Cloud Scanners &amp; Crawlers</span>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Separated from human visitors (never hidden): cloud VPS/hosting probes (OVH, DigitalOcean, AWS, GCP, M247), headless scripts, and crawlers</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Separated from real people (never hidden): cloud/VPS probes, headless scripts, and crawlers</div>
           </div>
           <div style="display:flex; gap:0.5rem; align-items:center;">
-            <span id="botCountPill" class="badge" style="color:var(--text-muted);">0 Bot Hits</span>
+            <span id="botCountPill" class="badge" style="color:var(--text-muted);">0 Bots</span>
             <button class="btn btn-danger btn-sm" onclick="purgeVisitorBots()">Clear Bot Logs</button>
           </div>
         </div>
@@ -1680,11 +1675,11 @@
             <thead>
               <tr>
                 <th>Time (IST / UTC)</th>
+                <th>Type</th>
                 <th>Target Path</th>
-                <th>Classification</th>
                 <th>City / Country</th>
                 <th>Cloud / Hosting Org</th>
-                <th>Device &middot; OS &middot; Browser</th>
+                <th>Device &middot; Browser</th>
               </tr>
             </thead>
             <tbody id="botVisitsTableBody">
@@ -4694,19 +4689,10 @@
         const botVisits = data.bot_visits || [];
 
         const cntEl = document.getElementById('tabCountVisitors');
-        if (cntEl) cntEl.innerText = `${sum.human_hits ?? humanVisits.length} Humans · ${sum.total_leads || 0} Leads`;
-
-        const formatDurationShort = (sec) => {
-          const s = Math.max(0, Number(sec || 0));
-          if (s < 60) return `${s}s`;
-          const m = Math.floor(s / 60);
-          const rem = s % 60;
-          return `${m}m ${rem}s`;
-        };
+        if (cntEl) cntEl.innerText = `${sum.human_hits ?? humanVisits.length} People · ${sum.total_leads || 0} Leads`;
 
         const vEl = document.getElementById('visTotalVisits');
         const nEl = document.getElementById('visUniqueNetworks');
-        const stayEl = document.getElementById('visAvgStay');
         const botEl = document.getElementById('visBotHits');
         const dEl = document.getElementById('visDownloads');
         const lEl = document.getElementById('visTotalLeads');
@@ -4714,9 +4700,8 @@
         const polEl = document.getElementById('visPolicySelect');
         if (vEl) vEl.innerText = sum.human_hits ?? sum.total_visits ?? 0;
         if (nEl) nEl.innerText = sum.human_unique_visitors ?? sum.unique_networks ?? 0;
-        if (stayEl) stayEl.innerText = formatDurationShort(sum.avg_engagement_sec || 0);
         if (botEl) botEl.innerText = sum.bot_hits ?? botVisits.length;
-        if (botPillEl) botPillEl.innerText = `${sum.bot_hits ?? botVisits.length} Bot Hits`;
+        if (botPillEl) botPillEl.innerText = `${sum.bot_hits ?? botVisits.length} Bots`;
         if (dEl) {
           dEl.innerHTML = `${sum.downloads_count || 0} / <span id="visTotalLeads">${sum.total_leads || 0}</span>`;
         } else if (lEl) {
@@ -4758,49 +4743,36 @@
         const visitsBody = document.getElementById('siteVisitsTableBody');
         if (visitsBody) {
           visitsBody.innerHTML = humanVisits.length === 0
-            ? '<tr><td colspan="7" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No human visitor traffic recorded yet.</td></tr>'
+            ? '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No real person visits recorded yet.</td></tr>'
             : humanVisits.map(v => {
-              const hitNum = Number(v.visitor_total_hits || 1);
-              const returnBadge = hitNum > 1
-                ? `<span class="badge badge-online" style="font-size:9.5px;">Returning (${hitNum}x)</span>`
-                : `<span class="badge" style="font-size:9.5px;">New Visitor</span>`;
-              const journeyStr = Array.isArray(v.session_journey) && v.session_journey.length > 1
-                ? v.session_journey.map(p => escapeHtml(p)).join(' &rarr; ')
-                : '';
-              const staySec = Number(v.time_on_page_sec || 0);
-              const scrollPct = Number(v.scroll_depth_pct || 0);
-              const engagementLine = v.js_verified
-                ? `<span style="color:var(--status-green); font-weight:600;">${formatDurationShort(staySec)}</span> &middot; ${scrollPct}% read`
-                : `<span style="color:var(--text-muted);">Initial hit (no JS ping yet)</span>`;
+              const personBadge = v.js_verified
+                ? '<span class="badge badge-online">Person (Verified)</span>'
+                : '<span class="badge badge-medium">Person</span>';
               const geoPlace = [v.city, v.region, v.country].filter(Boolean).join(', ') || 'Unknown';
-              const tzDisplay = v.timezone_client || v.timezone_geo || '';
               const vpnWarn = v.vpn_tz_mismatch
-                ? `<span class="badge badge-warning" style="font-size:9.5px; margin-left:4px;">VPN / TZ Mismatch</span>`
+                ? ' <span class="badge badge-warning" style="font-size:9.5px;">VPN / TZ Mismatch</span>'
                 : '';
               const netMeta = [v.isp_domain, v.asn].filter(Boolean).join(' · ');
+              const extraMeta = [
+                v.scroll_depth_pct ? `${v.scroll_depth_pct}% read` : '',
+                v.actions_clicked || '',
+                v.utm_campaign || ''
+              ].filter(Boolean).join(' · ');
 
               return `
               <tr>
                 <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestampDual(v.created_at)}</td>
+                <td style="white-space:nowrap;">${personBadge}</td>
                 <td>
-                  <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                  <div>
                     <span style="font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--text-primary);">${escapeHtml(v.path)}</span>
-                    ${returnBadge}
+                    &nbsp;<span class="badge badge-medium">${escapeHtml(v.referrer_source || 'Direct')}</span>
                   </div>
-                  ${journeyStr ? `<div style="font-family:var(--font-mono); font-size:10px; color:var(--accent-cyan); margin-top:3px;">Journey: ${journeyStr}</div>` : ''}
-                  ${v.utm_campaign ? `<div style="font-family:var(--font-mono); font-size:10px; color:var(--accent-gold); margin-top:2px;">UTM: ${escapeHtml(v.utm_campaign)}</div>` : ''}
+                  ${extraMeta ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${escapeHtml(extraMeta)}</div>` : ''}
                 </td>
-                <td style="font-size:11px;">
-                  <div>${engagementLine}</div>
-                  ${v.actions_clicked ? `<div style="font-size:10.5px; color:var(--accent-cyan); margin-top:2px;">${escapeHtml(v.actions_clicked)}</div>` : ''}
-                </td>
-                <td>
-                  <span class="badge badge-medium">${escapeHtml(v.referrer_source || 'Direct')}</span>
-                  ${v.referrer ? `<div style="font-size:10px; color:var(--text-muted); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;" title="${escapeHtml(v.referrer)}">${escapeHtml(v.referrer)}</div>` : ''}
-                </td>
-                <td style="font-size:11px;">
-                  <div style="color:var(--text-primary);">${escapeHtml(geoPlace)}</div>
-                  ${tzDisplay ? `<div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">TZ: ${escapeHtml(tzDisplay)}${vpnWarn}</div>` : ''}
+                <td style="font-size:11.5px;">
+                  <div>${escapeHtml(geoPlace)}${vpnWarn}</div>
+                  ${v.timezone_client ? `<div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">${escapeHtml(v.timezone_client)}</div>` : ''}
                 </td>
                 <td style="font-size:11px; color:var(--text-secondary);">
                   <div>${escapeHtml(v.org_network || '—')}</div>
@@ -4817,26 +4789,26 @@
         const botsBody = document.getElementById('botVisitsTableBody');
         if (botsBody) {
           const botLabelMap = {
-            bot_cloud: { text: 'Cloud / VPS Scanner', cls: 'badge-warning' },
-            bot_headless: { text: 'Headless / Script', cls: 'badge-critical' },
-            bot_ua: { text: 'Bot / Crawler UA', cls: 'badge-medium' }
+            bot_cloud: { text: 'Bot (Cloud / VPS)', cls: 'badge-warning' },
+            bot_headless: { text: 'Bot (Headless)', cls: 'badge-critical' },
+            bot_ua: { text: 'Bot (Crawler)', cls: 'badge-medium' }
           };
           botsBody.innerHTML = botVisits.length === 0
             ? '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">No automated bot traffic recorded yet.</td></tr>'
             : botVisits.map(b => {
-              const tag = botLabelMap[b.traffic_class] || { text: 'Automated Hit', cls: 'badge-medium' };
+              const tag = botLabelMap[b.traffic_class] || { text: 'Bot', cls: 'badge-medium' };
               const geoPlace = [b.city, b.country].filter(Boolean).join(', ') || 'Unknown';
               return `
               <tr>
                 <td style="font-family:var(--font-mono); font-size:11px; white-space:nowrap;">${formatTimestampDual(b.created_at)}</td>
+                <td style="white-space:nowrap;"><span class="badge ${tag.cls}">${escapeHtml(tag.text)}</span></td>
                 <td style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-primary);">${escapeHtml(b.path)}</td>
-                <td><span class="badge ${tag.cls}">${escapeHtml(tag.text)}</span></td>
                 <td style="font-size:11.5px;">${escapeHtml(geoPlace)}</td>
                 <td style="font-size:11px; color:var(--text-secondary);">
                   ${escapeHtml(b.org_network || '—')}
                   <span style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted);">${escapeHtml(b.asn ? ` (${b.asn})` : '')} (#${escapeHtml(b.ip_hash || '')})</span>
                 </td>
-                <td style="font-size:11px;">${escapeHtml(b.device_type || 'Desktop')} &middot; ${escapeHtml(b.os_name || 'Unknown')} &middot; ${escapeHtml(b.browser || 'Other')}</td>
+                <td style="font-size:11px;">${escapeHtml(b.device_type || 'Desktop')} &middot; ${escapeHtml(b.browser || 'Other')}</td>
               </tr>`;
             }).join('');
         }

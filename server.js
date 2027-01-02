@@ -4245,7 +4245,7 @@ app.use(visitorsTracker.createRouter(requireAdmin));
 app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, visitorsTracker, isAdminRequest }));
 
 app.get('/api/public/videos', async (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const catalog = await getLiveVideoCatalog();
     res.json(catalog);
@@ -4429,7 +4429,7 @@ const server = app.listen(PORT, async () => {
     }).catch(() => { });
     const ytTimer = setInterval(() => {
       syncYoutubeFeed().catch(() => { });
-    }, 10 * 60 * 1000);
+    }, 2 * 60 * 1000);
     if (ytTimer.unref) ytTimer.unref();
   }
 

@@ -21,6 +21,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Launch Night Log',
     duration: '3:14',
     dateLabel: 'Jan 1, 2027',
+    publishedAt: '2027-01-01T02:01:50+00:00',
     title: 'Awake All Night on Launch Day (Jan 1) | Securing Database, Bots & Google Search on tomoscorp.in',
     summary: 'Overnight engineering log covering production database persistence, visitor/bot telemetry filtering, domain verification, and Google Search readiness on tomoscorp.in.'
   },
@@ -31,6 +32,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Pre-Kickoff Log',
     duration: '4:02',
     dateLabel: 'Dec 31, 2026',
+    publishedAt: '2026-12-31T18:45:13+00:00',
     title: 'Hours Before Day 1 Kickoff: Custom Domain, Persistent Cloud DB & Full Squad Alignment | TOMOS',
     summary: 'Transitioning infrastructure to tomoscorp.in, wiring persistent Turso cloud storage with automatic failover, and aligning the squad ahead of January 1.'
   },
@@ -41,6 +43,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Day 0 Squad Brief',
     duration: '17:37',
     dateLabel: 'Dec 31, 2026',
+    publishedAt: '2026-12-31T11:42:26+00:00',
     title: 'Our Final Team Meeting Before January 1 Kickoff | TOMOS Swarm-Sec (Day 0)',
     summary: 'Full Day-0 engineering briefing covering branch governance, workstation setup, DO-326A sprint tracks, and execution rules for January 1 kickoff.'
   },
@@ -51,6 +54,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Core Telemetry Build',
     duration: '3:34',
     dateLabel: 'Dec 30, 2026',
+    publishedAt: '2026-12-30T18:09:46+00:00',
     title: 'How We Built Anti-Replay & GPS Spoof Defense Before Day 1 | TOMOS Swarm-Sec',
     summary: 'Technical walkthrough of the MAVLink v2 anti-replay guard and 3D kinematic jump filter protecting telemetry streams ahead of Day-1 integration.'
   },
@@ -61,6 +65,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Founder Vlog · Day 0',
     duration: '34:18',
     dateLabel: 'Dec 30, 2026',
+    publishedAt: '2026-12-30T10:03:55+00:00',
     title: 'Day 0 of My Startup: 4-Temple Bike Ride Before Launch Day',
     summary: 'Personal founder vlog recorded on Day 0 before officially kicking off the startup launch sprint.'
   },
@@ -71,6 +76,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Rebrand Milestone',
     duration: '5:04',
     dateLabel: 'Dec 2026',
+    publishedAt: '2026-12-26T13:35:57+00:00',
     title: "Ready for Jan 1, 2027: Inside Today's Final Push on CyberForge Swarm-Sec",
     summary: 'Final development push under the original CyberForge name just before evolving and unifying the company under TOMOS Corporation.'
   },
@@ -81,6 +87,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Cohort Interview 06',
     duration: '26:20',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-10T14:51:30+00:00',
     title: 'CyberForge Initiative | Interview 06: Rudrarajsinh Ghelot — Technical Cohort Evaluation',
     summary: 'Recorded technical evaluation interview during the founding CyberForge engineering cohort selection process.'
   },
@@ -91,6 +98,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Cohort Interview 04',
     duration: '18:30',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-10T14:44:52+00:00',
     title: 'CyberForge Initiative | Interview 04: Khot Maaz — Technical Cohort Evaluation',
     summary: 'Technical cohort evaluation with Khot Maaz covering systems security and adversarial testing concepts.'
   },
@@ -101,6 +109,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Cohort Interview 03',
     duration: '25:53',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-10T14:44:20+00:00',
     title: 'CyberForge Initiative | Interview 03: Tejal Puthran — Technical Cohort Evaluation',
     summary: 'Technical cohort evaluation recorded during early CyberForge squad formation.'
   },
@@ -111,6 +120,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Cohort Interview 02',
     duration: '40:40',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-10T14:44:02+00:00',
     title: 'CyberForge Initiative | Interview 02: Nadir Murudkar — Technical Cohort Evaluation',
     summary: 'In-depth systems and cryptography evaluation with Co-Founder & Cryptography Lead Nadir Murudkar.'
   },
@@ -121,6 +131,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Cohort Interview 01',
     duration: '31:47',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-10T14:02:13+00:00',
     title: 'CyberForge Initiative | Interview 01: Kaif Pathan — Technical Cohort Evaluation',
     summary: 'Inaugural cohort evaluation interview with Kaif Pathan covering container security and DevSecOps.'
   },
@@ -131,6 +142,7 @@ const STARTUP_VIDEOS = [
     episodeLabel: 'Origin Story #00',
     duration: '12:19',
     dateLabel: 'Nov 2026',
+    publishedAt: '2026-11-01T12:00:00+00:00',
     title: 'Why I Started CyberForge: A Practical Security Initiative for Students',
     summary: 'Where the journey began: the founding vision behind CyberForge before growing into TOMOS Corporation and Project Swarm-Sec.'
   }

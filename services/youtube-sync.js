@@ -10,7 +10,7 @@
 const { getPublicVideoCatalog, YOUTUBE_CHANNEL, STARTUP_VIDEOS } = require('../config/videos');
 const { all, run, ready } = require('../database');
 
-const SYNC_COOLDOWN_MS = 5 * 60 * 1000; // Refresh from YouTube at most every 5 minutes
+const SYNC_COOLDOWN_MS = 45 * 1000; // Check YouTube at most every 45 seconds for rapid new-upload pickup
 const FETCH_TIMEOUT_MS = 6000;
 const CURATED_IDS = new Set(STARTUP_VIDEOS.map((v) => v.id));
 // Only auto-import new uploads published after Launch Night (2027-01-01T02:01:50Z);
@@ -158,7 +158,11 @@ async function syncYoutubeFeed({ force = false, feedUrl } = {}) {
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
       const res = await fetch(targetUrl, {
-        headers: { 'Accept': 'application/atom+xml, application/xml, text/xml' },
+        cache: 'no-store',
+        headers: {
+          'Accept': 'application/atom+xml, application/xml, text/xml',
+          'Cache-Control': 'no-cache'
+        },
         signal: controller.signal
       });
       if (!res.ok) {
@@ -216,12 +220,22 @@ async function getLiveVideoCatalog({ allowRemoteSync = true } = {}) {
       autoSynced: true
     }));
 
-  const mergedVideos = [...newUploads, ...baseCatalog.videos];
+  const combined = [...newUploads, ...baseCatalog.videos];
+  // Strictly order videos sequentially: TOMOS era (newest first) followed by CyberForge era (newest first)
+  const sortByPublishedDesc = (a, b) => {
+    const ta = Date.parse(a.publishedAt || 0) || 0;
+    const tb = Date.parse(b.publishedAt || 0) || 0;
+    return tb - ta;
+  };
+  const tomosSorted = combined.filter((v) => v.era === 'tomos').sort(sortByPublishedDesc);
+  const cyberforgeSorted = combined.filter((v) => v.era !== 'tomos').sort(sortByPublishedDesc);
+  const mergedVideos = [...tomosSorted, ...cyberforgeSorted];
+
   return {
     channel: baseCatalog.channel,
     totalCount: mergedVideos.length,
-    tomosCount: mergedVideos.filter((v) => v.era === 'tomos').length,
-    cyberforgeCount: mergedVideos.filter((v) => v.era === 'cyberforge').length,
+    tomosCount: tomosSorted.length,
+    cyberforgeCount: cyberforgeSorted.length,
     autoSyncedCount: newUploads.length,
     videos: mergedVideos
   };

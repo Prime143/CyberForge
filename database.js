@@ -296,7 +296,8 @@ const SCHEMA_DATA_FIXUPS = [
   'UPDATE candidates SET default_token = access_token WHERE default_token IS NULL;',
   "UPDATE candidates SET governance_status = 'active' WHERE governance_status IS NULL;",
   "UPDATE candidates SET role = 'junior' WHERE role IS NULL;",
-  "INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES ('download_checkin_mode', 'optional');"
+  "INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES ('download_checkin_mode', 'optional');",
+  "DELETE FROM youtube_videos WHERE video_id IN ('sRwVs9VHRec', 'Fs2diUT7Xqc', 'hVVXQ1vGKP8') OR datetime(published_at) < datetime('2027-01-01T03:00:00Z');"
 ];
 
 const SCHEMA_INDEXES = [

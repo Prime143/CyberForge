@@ -13,6 +13,16 @@ const { all, run, ready } = require('../database');
 const SYNC_COOLDOWN_MS = 5 * 60 * 1000; // Refresh from YouTube at most every 5 minutes
 const FETCH_TIMEOUT_MS = 6000;
 const CURATED_IDS = new Set(STARTUP_VIDEOS.map((v) => v.id));
+// Only auto-import new uploads published after Launch Night (2027-01-01T02:01:50Z);
+// earlier CyberForge/TOMOS videos are curated in config/videos.js, excluding pre-startup personal uploads.
+const AUTO_SYNC_MIN_PUBLISHED_MS = Date.parse('2027-01-01T03:00:00Z');
+const EXCLUDED_NON_TOMOS_IDS = new Set(['sRwVs9VHRec', 'Fs2diUT7Xqc', 'hVVXQ1vGKP8']);
+
+function isEligibleAutoSyncVideo(videoId, publishedAt) {
+  if (!videoId || EXCLUDED_NON_TOMOS_IDS.has(videoId) || CURATED_IDS.has(videoId)) return false;
+  const pubMs = Date.parse(publishedAt);
+  return Number.isFinite(pubMs) && pubMs >= AUTO_SYNC_MIN_PUBLISHED_MS;
+}
 
 let lastSyncAttemptAt = 0;
 let inFlightSync = null;
@@ -68,11 +78,12 @@ function parseYoutubeAtomFeed(xmlText) {
     const videoId = idMatch[1];
     const title = decodeXmlEntities(titleMatch[1]).replace(/\s+/g, ' ').trim();
     const publishedAt = publishedMatch[1].trim();
+    if (!isEligibleAutoSyncVideo(videoId, publishedAt)) continue;
+
     const descMatch = block.match(/<media:description>([\s\S]*?)<\/media:description>/);
     const thumbMatch = block.match(/<media:thumbnail[^>]*url="([^"]+)"/);
 
-    const isCyberForgeEra = /\bcyberforge\b/i.test(title) && new Date(publishedAt) < new Date('2026-12-30T00:00:00Z');
-    const era = isCyberForgeEra ? 'cyberforge' : 'tomos';
+    const era = 'tomos';
 
     entries.push({
       id: videoId,
@@ -102,7 +113,7 @@ async function persistSyncedVideos(entries) {
   let insertedOrUpdated = 0;
 
   for (const v of entries) {
-    if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.id)) continue;
+    if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v.id) || !isEligibleAutoSyncVideo(v.id, v.publishedAt)) continue;
     await run(
       `INSERT INTO youtube_videos
        (video_id, title, summary, era, era_label, episode_label, duration, date_label, published_at, url, thumbnail_url, source)
@@ -187,9 +198,9 @@ async function getLiveVideoCatalog({ allowRemoteSync = true } = {}) {
     dbRows = [];
   }
 
-  // Prepend newly auto-synced uploads (not already in curated STARTUP_VIDEOS)
+  // Prepend newly auto-synced post-launch uploads (excluding curated and pre-startup personal videos)
   const newUploads = dbRows
-    .filter((row) => row.video_id && !CURATED_IDS.has(row.video_id))
+    .filter((row) => isEligibleAutoSyncVideo(row.video_id, row.published_at))
     .map((row) => ({
       id: row.video_id,
       era: row.era === 'cyberforge' ? 'cyberforge' : 'tomos',

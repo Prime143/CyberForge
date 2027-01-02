@@ -617,10 +617,16 @@ async function runTestSuite() {
             '    <published>2027-01-01T02:01:50+00:00</published>',
             '    <media:description>Should not duplicate or overwrite curated duration.</media:description>',
             '  </entry>',
+            '  <entry>',
+            '    <yt:videoId>sRwVs9VHRec</yt:videoId>',
+            '    <title>Personal Pre-Startup Internship Video Should Be Excluded</title>',
+            '    <published>2026-12-26T10:00:00+00:00</published>',
+            '    <media:description>Pre-startup video that must not appear on /videos.</media:description>',
+            '  </entry>',
             '</feed>'
           ].join('\\n');
           const parsedYt = parseYoutubeAtomFeed(sampleAtomXml);
-          assert.strictEqual(parsedYt.length, 2);
+          assert.strictEqual(parsedYt.length, 1);
           const insertedNew = await persistSyncedVideos(parsedYt);
           assert.strictEqual(insertedNew, 1);
 

@@ -15,6 +15,7 @@ const sqlite3 = require('sqlite3').verbose();
 const { createClient } = require('@libsql/client');
 const { getCompanyProfile } = require('../config/company');
 const { getProgramRoadmap } = require('../config/program');
+const { getPublicVideoCatalog } = require('../config/videos');
 const { inspectAndSanitizePublicBuffer, ALLOWED_PUBLIC_EXTENSIONS } = require('../routes/documents');
 const {
   renderCompliancePage,
@@ -583,6 +584,16 @@ async function runTestSuite() {
         stdio: 'pipe'
       });
       console.log(' -> [PASS] Clocked-in IDE session persistence (10m gap preserved) vs unclocked idle timeout (>180s) verified.');
+
+      // Test 13: Public Video Archive & Origin Story Integrity
+      const vcat = getPublicVideoCatalog();
+      assert.strictEqual(vcat.channel.handle, '@tomos_corp');
+      assert.strictEqual(vcat.totalCount, 12);
+      assert.strictEqual(vcat.tomosCount, 5);
+      assert.strictEqual(vcat.cyberforgeCount, 7);
+      assert(vcat.videos.every(v => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.url.startsWith('https://www.youtube.com/watch?v=') && v.thumbnailUrl.startsWith('https://i.ytimg.com/vi/')));
+      assert(!JSON.stringify(vcat).toLowerCase().includes('omegle'));
+      console.log(' -> [PASS] Startup video archive (12 verified CyberForge -> TOMOS videos) verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

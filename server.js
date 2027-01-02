@@ -20,6 +20,7 @@ require('dotenv').config();
 const { getDbStatus, syncBackupDatabase, registerFailoverHook, run, get, all, logAudit, createNotification } = require('./database');
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
+const { getPublicVideoCatalog } = require('./config/videos');
 const { createPublicDocumentsRouter } = require('./routes/documents');
 const { createVisitorsTracker } = require('./routes/visitors');
 const {
@@ -4142,6 +4143,16 @@ app.get(['/admin', '/administrator', '/admin-panel', '/wp-admin'], (req, res) =>
 app.use(visitorsTracker.createRouter(requireAdmin));
 app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, visitorsTracker, isAdminRequest }));
 
+app.get('/api/public/videos', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(getPublicVideoCatalog());
+});
+
+app.get('/videos', (req, res) => {
+  visitorsTracker.recordVisitIfHuman(req, '/videos').catch(() => { });
+  res.sendFile(path.join(__dirname, 'public', 'videos.html'));
+});
+
 app.get('/docs', (req, res) => {
   visitorsTracker.recordVisitIfHuman(req, '/docs').catch(() => { });
   res.sendFile(path.join(__dirname, 'public', 'docs.html'));
@@ -4164,6 +4175,7 @@ app.get('/robots.txt', (req, res) => {
     'Allow: /',
     'Allow: /projects',
     'Allow: /docs',
+    'Allow: /videos',
     'Allow: /compliance',
     'Allow: /privacy',
     'Allow: /terms',
@@ -4184,6 +4196,7 @@ app.get('/sitemap.xml', (req, res) => {
     { loc: '/', priority: '1.0', changefreq: 'daily' },
     { loc: '/projects', priority: '0.9', changefreq: 'weekly' },
     { loc: '/docs', priority: '0.9', changefreq: 'weekly' },
+    { loc: '/videos', priority: '0.8', changefreq: 'weekly' },
     { loc: '/compliance', priority: '0.5', changefreq: 'monthly' },
     { loc: '/privacy', priority: '0.4', changefreq: 'monthly' },
     { loc: '/terms', priority: '0.4', changefreq: 'monthly' },

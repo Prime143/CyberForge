@@ -26,6 +26,7 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, bodyHtml, activeP
     { href: '/#roadmap', label: 'Roadmap' },
     { href: '/projects', label: 'Projects' },
     { href: '/docs', label: 'Documentation' },
+    { href: '/videos', label: 'Videos' },
     { href: '/compliance', label: 'Compliance' },
     { href: '/security', label: 'Security' }
   ];
@@ -369,6 +370,7 @@ function renderLegalShell({ title, eyebrow, heading, subtitle, bodyHtml, activeP
         <div class="footer-links">
           <a href="/projects">Projects</a>
           <a href="/docs">Documentation</a>
+          <a href="/videos">Videos</a>
           <a href="/compliance">Compliance</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Use</a>

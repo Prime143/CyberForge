@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <title>Startup Build Logs &amp; Videos | TOMOS Corporation</title>
+  <meta name="description" content="Watch the complete build journey from CyberForge to TOMOS Corporation: founding cohort interviews, Day-0 briefings, Launch Night logs, and Project Swarm-Sec updates.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://tomoscorp.in/videos">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tomoscorp.in/videos">
+  <meta property="og:title" content="Startup Build Logs &amp; Videos | TOMOS Corporation">
+  <meta property="og:description" content="Chronological engineering videos tracing our evolution from the founding CyberForge initiative to TOMOS Corporation.">
+  <meta property="og:image" content="https://tomoscorp.in/images/tomos-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-root: #090908;
+      --bg-surface: #121110;
+      --bg-surface-elevated: #1c1a17;
+      --border-subtle: rgba(230, 204, 178, 0.12);
+      --border-strong: rgba(212, 175, 55, 0.28);
+      --text-primary: #ffffff;
+      --text-secondary: #d6cec2;
+      --text-muted: #968d81;
+      --accent-gold: #d4af37;
+      --accent-gold-bright: #e6c67c;
+      --accent-cyan: #22d3ee;
+      --status-green: #34d399;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+
+    body {
+      background-color: var(--bg-root);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.07), transparent 46%),
+        radial-gradient(circle, rgba(230, 204, 178, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      min-height: 100vh;
+      overflow-x: clip;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header.top-nav {
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.94);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .brand-mark {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+    .nav-menu { display: flex; align-items: center; gap: 0.35rem; }
+    .nav-link {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 0.4rem 0.7rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+    }
+    .btn-primary-nav {
+      background: var(--accent-gold);
+      color: #090908;
+      border: 1px solid var(--accent-gold-bright);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 4px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .mobile-nav-strip {
+      display: none;
+      border-top: 1px solid var(--border-subtle);
+      padding: 0.45rem 1rem;
+      overflow-x: auto;
+      white-space: nowrap;
+      gap: 0.4rem;
+      scrollbar-width: none;
+    }
+    .mobile-nav-strip::-webkit-scrollbar { display: none; }
+    .mobile-nav-strip a {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 0.3rem 0.65rem;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .mobile-nav-strip a.active { color: var(--accent-gold-bright); border-color: var(--border-strong); }
+
+    main.container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+      width: 100%;
+      flex: 1;
+    }
+    .page-header {
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+    }
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.55rem;
+    }
+    .lead {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 780px;
+      line-height: 1.7;
+    }
+    .btn-channel {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 0.6rem 1.1rem;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .btn-channel:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #ffffff;
+    }
+
+    .evolution-banner {
+      background: rgba(212, 175, 55, 0.06);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent-gold);
+      border-radius: 6px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.75rem;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+    .evolution-banner strong { color: var(--accent-gold-bright); }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-bottom: 1.5rem;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .filter-pill {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 0.38rem 0.85rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-pill:hover { color: var(--text-primary); background: var(--bg-surface-elevated); }
+    .filter-pill.active {
+      background: var(--accent-gold);
+      color: #090908;
+      border-color: var(--accent-gold-bright);
+      font-weight: 600;
+    }
+
+    .era-heading {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 1.75rem 0 0.35rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .era-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .videos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .video-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .video-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-cyan);
+    }
+    .video-thumb-wrap {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0c0b09;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .video-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .video-duration {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(9, 9, 8, 0.88);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .video-body {
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      flex: 1;
+    }
+    .video-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .era-badge-tomos {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.10);
+      border: 1px solid rgba(34, 211, 238, 0.30);
+      color: var(--accent-cyan);
+    }
+    .era-badge-cf {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(212, 175, 55, 0.10);
+      border: 1px solid rgba(212, 175, 55, 0.30);
+      color: var(--accent-gold-bright);
+    }
+    .video-date {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .video-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    .video-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .video-title a:hover { color: var(--accent-cyan); }
+    .video-summary {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      flex: 1;
+    }
+    .video-actions {
+      padding: 0 1.15rem 1.15rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .btn-watch {
+      background: var(--accent-gold);
+      color: #090908;
+      border: 1px solid var(--accent-gold-bright);
+      border-radius: 5px;
+      padding: 0.48rem 0.95rem;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-watch:hover { background: var(--accent-gold-bright); }
+    .btn-copy-url {
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 0.42rem 0.7rem;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+    .btn-copy-url:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
+    footer.bottom-footer {
+      border-top: 1px solid var(--border-strong);
+      background: rgba(9, 9, 8, 0.98);
+      padding: 2rem 1.5rem;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 0.85rem 1.25rem; }
+    .footer-links a { color: var(--text-secondary); text-decoration: none; }
+    .footer-links a:hover { color: var(--accent-cyan); }
+    .footer-statutory {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.7rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .nav-menu { display: none; }
+      .mobile-nav-strip { display: flex; }
+    }
+    @media (max-width: 640px) {
+      h1 { font-size: 24px; }
+      .brand-tag { display: none; }
+      main.container { padding: 1.5rem 1rem 2.75rem; }
+      .videos-grid { grid-template-columns: 1fr; }
+      footer.bottom-footer { padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-nav"></header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow">// PUBLIC ENGINEERING LOG &amp; ORIGIN ARCHIVE</div>
+        <h1>Build Logs &amp; Startup Videos</h1>
+        <p class="lead">
+          Unedited public build logs documenting how our team started as the <strong>CyberForge</strong> engineering initiative, conducted our technical cohort evaluations, and evolved into <strong>TOMOS Corporation</strong>.
+        </p>
+      </div>
+      <a href="https://www.youtube.com/@tomos_corp" target="_blank" rel="noopener" class="btn-channel">
+        YouTube @tomos_corp &nearr;
+      </a>
+    </div>
+
+    <div class="evolution-banner">
+      <div>
+        <strong>Origin Note — CyberForge &rarr; TOMOS Corporation:</strong>
+        Earlier logs and interviews carry our founding initiative name (<em>CyberForge</em>). Ahead of the January 1, 2027 kickoff, we unified our identity and infrastructure under <strong>TOMOS Corporation</strong> (<a href="https://tomoscorp.in" style="color:var(--accent-cyan);">tomoscorp.in</a>).
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-pills">
+        <button class="filter-pill active" onclick="setEraFilter('all', this)">All Startup Videos (<span id="countAll">12</span>)</button>
+        <button class="filter-pill" onclick="setEraFilter('tomos', this)">TOMOS Corporation Era (<span id="countTomos">5</span>)</button>
+        <button class="filter-pill" onclick="setEraFilter('cyberforge', this)">CyberForge Origin Era (<span id="countCf">7</span>)</button>
+      </div>
+    </div>
+
+    <div id="videosFeedContainer">
+      <div style="color:var(--text-muted); padding:2rem 0;">Loading startup video archive...</div>
+    </div>
+  </main>
+
+  <footer class="bottom-footer"></footer>
+
+  <script src="/js/site-chrome.js"></script>
+  <script src="/js/visitor-checkin.js"></script>
+  <script>
+    let allVideos = [];
+    let currentEra = 'all';
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setEraFilter(era, btn) {
+      currentEra = era;
+      document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderVideos();
+    }
+
+    function copyVideoLink(url, btn) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          const prev = btn.innerText;
+          btn.innerText = 'Copied!';
+          setTimeout(() => { btn.innerText = prev; }, 1400);
+        }).catch(() => {});
+      }
+    }
+
+    function renderCardHtml(v) {
+      const badgeCls = v.era === 'tomos' ? 'era-badge-tomos' : 'era-badge-cf';
+      return `
+        <article class="video-card">
+          <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="video-thumb-wrap">
+            <img src="${escapeHtml(v.thumbnailUrl)}" alt="${escapeHtml(v.title)}" loading="lazy" />
+            <span class="video-duration">${escapeHtml(v.duration)}</span>
+          </a>
+          <div class="video-body">
+            <div class="video-meta-row">
+              <span class="${badgeCls}">${escapeHtml(v.episodeLabel)}</span>
+              <span class="video-date">${escapeHtml(v.dateLabel)}</span>
+            </div>
+            <h3 class="video-title">
+              <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener">${escapeHtml(v.title)}</a>
+            </h3>
+            <p class="video-summary">${escapeHtml(v.summary)}</p>
+          </div>
+          <div class="video-actions">
+            <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="btn-watch">
+              Watch on YouTube &nearr;
+            </a>
+            <button type="button" class="btn-copy-url" data-url="${escapeHtml(v.url)}" onclick="copyVideoLink(this.getAttribute('data-url'), this)">
+              Copy Link
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderVideos() {
+      const container = document.getElementById('videosFeedContainer');
+      const filtered = currentEra === 'all' ? allVideos : allVideos.filter((v) => v.era === currentEra);
+      if (!filtered.length) {
+        container.innerHTML = '<div style="color:var(--text-muted); padding:2rem 0;">No videos match the selected phase.</div>';
+        return;
+      }
+
+      if (currentEra !== 'all') {
+        container.innerHTML = `<div class="videos-grid">${filtered.map(renderCardHtml).join('')}</div>`;
+        return;
+      }
+
+      const tomosList = filtered.filter((v) => v.era === 'tomos');
+      const cfList = filtered.filter((v) => v.era === 'cyberforge');
+      let html = '';
+
+      if (tomosList.length) {
+        html += `
+          <h2 class="era-heading" style="color:var(--accent-cyan);">Phase 2 &middot; TOMOS Corporation (Launch &amp; Live Operations)</h2>
+          <p class="era-sub">Domain migration to tomoscorp.in, persistent cloud database hardening, and Day 0–Day 1 sprint execution.</p>
+          <div class="videos-grid">${tomosList.map(renderCardHtml).join('')}</div>
+        `;
+      }
+      if (cfList.length) {
+        html += `
+          <h2 class="era-heading" style="color:var(--accent-gold-bright);">Phase 1 &middot; CyberForge Origin (Where We Started)</h2>
+          <p class="era-sub">Founding mission video, early cohort engineering evaluations, and our final transition push into TOMOS Corporation.</p>
+          <div class="videos-grid">${cfList.map(renderCardHtml).join('')}</div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    fetch('/api/public/videos')
+      .then((res) => res.json())
+      .then((data) => {
+        allVideos = data.videos || [];
+        document.getElementById('countAll').innerText = data.totalCount ?? allVideos.length;
+        document.getElementById('countTomos').innerText = data.tomosCount ?? allVideos.filter((v) => v.era === 'tomos').length;
+        document.getElementById('countCf').innerText = data.cyberforgeCount ?? allVideos.filter((v) => v.era === 'cyberforge').length;
+        renderVideos();
+      })
+      .catch(() => {
+        document.getElementById('videosFeedContainer').innerHTML = '<div style="color:var(--text-muted); padding:2rem 0;">Unable to load videos. Please visit <a href="https://www.youtube.com/@tomos_corp" target="_blank" rel="noopener" style="color:var(--accent-cyan);">youtube.com/@tomos_corp</a>.</div>';
+      });
+  </script>
+</body>
+</html>

@@ -400,12 +400,45 @@ async function runTestSuite() {
           const dlAllowed = await fetch(base + '/api/public/documents/' + docId + '/download?dl_token=' + encodeURIComponent(ciJson.download_token));
           assert.strictEqual(dlAllowed.status, 200);
 
+          // Record real human page visit + keen browser engagement ping, plus a Cloud Bot visit
+          await fetch(base + '/?utm_source=instagram&utm_campaign=launch', {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',
+              'Accept-Language': 'en-IN,en;q=0.9',
+              'Referer': 'https://l.instagram.com/'
+            }
+          });
+          const pingRes = await fetch(base + '/api/public/visitor-ping', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              path: '/',
+              session_id: 'v_test_human',
+              timezone: 'Asia/Kolkata',
+              language: 'en-IN',
+              screen: '390x844',
+              time_on_page_sec: 95,
+              scroll_depth_pct: 80,
+              utm: 'src=instagram · cmp=launch',
+              webdriver: false,
+              action: 'Click: GitHub'
+            })
+          });
+          assert.strictEqual(pingRes.status, 204);
+
+          await db.run(
+            "INSERT INTO site_visits (path, referrer_source, ip_hash, country, city, org_network, device_type, browser, traffic_type) VALUES ('/', 'Direct', 'ovhbot1234', 'United States', 'Washington', 'OVH US LLC', 'Desktop', 'Chrome', 'bot_cloud')"
+          );
+
           const visRes = await fetch(base + '/api/admin/visitors');
           assert.strictEqual(visRes.status, 200);
           const visJson = await visRes.json();
           assert.strictEqual(visJson.summary.total_leads, 1);
           assert.strictEqual(visJson.leads[0].organization, 'Aero Lab');
           assert.strictEqual(visJson.summary.checkin_mode, 'required');
+          assert(visJson.human_visits.some(v => v.time_on_page_sec === 95 && v.scroll_depth_pct === 80 && v.screen_res === '390x844' && v.actions_clicked.includes('GitHub')));
+          assert(visJson.bot_visits.some(b => b.org_network === 'OVH US LLC' && b.traffic_class === 'bot_cloud'));
+          assert(visJson.summary.bot_hits >= 1 && visJson.summary.human_hits >= 1);
 
           await new Promise((resolve) => {
             if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();

@@ -199,6 +199,20 @@ const SCHEMA_TABLES = [
     org_network TEXT DEFAULT '',
     device_type TEXT DEFAULT 'Desktop',
     browser TEXT DEFAULT 'Unknown',
+    traffic_type TEXT DEFAULT 'human',
+    js_verified INTEGER DEFAULT 0,
+    os_name TEXT DEFAULT '',
+    asn TEXT DEFAULT '',
+    isp_domain TEXT DEFAULT '',
+    timezone_geo TEXT DEFAULT '',
+    timezone_client TEXT DEFAULT '',
+    language TEXT DEFAULT '',
+    screen_res TEXT DEFAULT '',
+    time_on_page_sec INTEGER DEFAULT 0,
+    scroll_depth_pct INTEGER DEFAULT 0,
+    utm_campaign TEXT DEFAULT '',
+    session_visitor_id TEXT DEFAULT '',
+    actions_clicked TEXT DEFAULT '',
     doc_id INTEGER,
     lead_id INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -246,7 +260,21 @@ const SCHEMA_MIGRATIONS = [
   'ALTER TABLE activity_logs ADD COLUMN active_task_id INTEGER REFERENCES tasks(id)',
   'ALTER TABLE activity_logs ADD COLUMN total_interactions INTEGER DEFAULT 0',
   'ALTER TABLE activity_logs ADD COLUMN last_work_log TEXT',
-  'ALTER TABLE public_documents ADD COLUMN file_data_b64 TEXT'
+  'ALTER TABLE public_documents ADD COLUMN file_data_b64 TEXT',
+  "ALTER TABLE site_visits ADD COLUMN traffic_type TEXT DEFAULT 'human'",
+  'ALTER TABLE site_visits ADD COLUMN js_verified INTEGER DEFAULT 0',
+  "ALTER TABLE site_visits ADD COLUMN os_name TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN asn TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN isp_domain TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN timezone_geo TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN timezone_client TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN language TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN screen_res TEXT DEFAULT ''",
+  'ALTER TABLE site_visits ADD COLUMN time_on_page_sec INTEGER DEFAULT 0',
+  'ALTER TABLE site_visits ADD COLUMN scroll_depth_pct INTEGER DEFAULT 0',
+  "ALTER TABLE site_visits ADD COLUMN utm_campaign TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN session_visitor_id TEXT DEFAULT ''",
+  "ALTER TABLE site_visits ADD COLUMN actions_clicked TEXT DEFAULT ''"
 ];
 
 const SCHEMA_DATA_FIXUPS = [
@@ -421,8 +449,8 @@ function openSqliteTarget(target) {
         sqliteDb.run('PRAGMA busy_timeout = 5000;');
 
         for (const stmt of SCHEMA_TABLES) sqliteDb.run(stmt);
-        for (const alterSql of SCHEMA_MIGRATIONS) sqliteDb.run(alterSql, () => {});
-        for (const fixSql of SCHEMA_DATA_FIXUPS) sqliteDb.run(fixSql, () => {});
+        for (const alterSql of SCHEMA_MIGRATIONS) sqliteDb.run(alterSql, () => { });
+        for (const fixSql of SCHEMA_DATA_FIXUPS) sqliteDb.run(fixSql, () => { });
         for (const idxSql of SCHEMA_INDEXES) sqliteDb.run(idxSql);
 
         sqliteDb.get("SELECT sql FROM sqlite_master WHERE type='table' AND name='candidates'", (gErr, row) => {
@@ -465,7 +493,7 @@ async function connectTarget(idx) {
       await initLibsqlSchema(client);
       return { name: target.name, kind: 'libsql', client };
     } catch (err) {
-      try { client.close(); } catch (_) {}
+      try { client.close(); } catch (_) { }
       throw err;
     }
   }
@@ -487,7 +515,7 @@ async function connectFirstAvailable(startIdx = 0, reason = null) {
 
       const connected = await connectTarget(i);
       if (activeBackend && activeBackend.kind === 'libsql' && activeBackend.client) {
-        try { activeBackend.client.close(); } catch (_) {}
+        try { activeBackend.client.close(); } catch (_) { }
       }
       activeBackend = connected;
       activeTargetIndex = i;
@@ -742,7 +770,7 @@ async function createNotification(candidateId, title, message, type = 'info') {
 
 function close() {
   if (backupMirrorClient && typeof backupMirrorClient.close === 'function') {
-    try { backupMirrorClient.close(); } catch (_) {}
+    try { backupMirrorClient.close(); } catch (_) { }
     backupMirrorClient = null;
   }
   if (!activeBackend) return Promise.resolve();
@@ -752,7 +780,7 @@ function close() {
       if (activeBackend.client && typeof activeBackend.client.close === 'function') {
         activeBackend.client.close();
       }
-    } catch (_) {}
+    } catch (_) { }
     console.log(`[INFO] [DevSecOps] ${activeBackend.name} client closed cleanly.`);
     return Promise.resolve();
   }

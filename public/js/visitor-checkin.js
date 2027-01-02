@@ -238,4 +238,112 @@
 
     document.getElementById('tomosVisitorModal').classList.add('open');
   };
+
+  // ========================================================================
+  // Transparent Real-Browser Keen Engagement & Journey Telemetry
+  // ========================================================================
+  (function initKeenVisitorTelemetry() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const pathNow = window.location.pathname || '/';
+    if (pathNow.startsWith('/lead-hub') || pathNow.startsWith('/workstation')) return;
+
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem('tomos_v_sid') || '';
+      if (!sid) {
+        sid = 'v_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        sessionStorage.setItem('tomos_v_sid', sid);
+      }
+    } catch (_) {
+      sid = 'v_anon';
+    }
+
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const utmParts = [];
+    if (searchParams.get('utm_source')) utmParts.push('src=' + searchParams.get('utm_source').slice(0, 32));
+    if (searchParams.get('utm_medium')) utmParts.push('med=' + searchParams.get('utm_medium').slice(0, 32));
+    if (searchParams.get('utm_campaign')) utmParts.push('cmp=' + searchParams.get('utm_campaign').slice(0, 40));
+    const utmString = utmParts.join(' · ');
+
+    const startedAt = Date.now();
+    let maxScrollPct = 0;
+    const clickedActions = [];
+
+    function measureScroll() {
+      try {
+        const doc = document.documentElement;
+        const body = document.body;
+        const scrollTop = window.scrollY || doc.scrollTop || body.scrollTop || 0;
+        const scrollHeight = Math.max(doc.scrollHeight, body.scrollHeight) - window.innerHeight;
+        const pct = scrollHeight > 0 ? Math.min(100, Math.max(0, Math.round((scrollTop / scrollHeight) * 100))) : 100;
+        if (pct > maxScrollPct) maxScrollPct = pct;
+      } catch (_) {}
+    }
+
+    function buildPayload(actionLabel) {
+      measureScroll();
+      let tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+      const scr = (window.screen && window.screen.width && window.screen.height)
+        ? `${window.screen.width}x${window.screen.height}`
+        : '';
+      return {
+        path: pathNow,
+        session_id: sid,
+        timezone: tz,
+        language: navigator.language || '',
+        screen: scr,
+        time_on_page_sec: Math.round((Date.now() - startedAt) / 1000),
+        scroll_depth_pct: maxScrollPct,
+        utm: utmString,
+        webdriver: Boolean(navigator.webdriver),
+        action: actionLabel || ''
+      };
+    }
+
+    function sendPing(actionLabel, useBeacon = false) {
+      try {
+        const payloadStr = JSON.stringify(buildPayload(actionLabel));
+        if (useBeacon && navigator.sendBeacon) {
+          const blob = new Blob([payloadStr], { type: 'application/json' });
+          navigator.sendBeacon('/api/public/visitor-ping', blob);
+          return;
+        }
+        fetch('/api/public/visitor-ping', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr,
+          keepalive: useBeacon
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
+    window.addEventListener('scroll', measureScroll, { passive: true });
+    document.addEventListener('click', (ev) => {
+      const target = ev.target && ev.target.closest ? ev.target.closest('a, button') : null;
+      if (!target) return;
+      const href = target.getAttribute('href') || '';
+      let label = '';
+      if (href.includes('github.com')) label = 'Click: GitHub';
+      else if (target.innerText && /download|whitepaper|architecture/i.test(target.innerText)) label = 'Click: Download Docs';
+      else if (target.innerText && /check-in|evaluator/i.test(target.innerText)) label = 'Click: Check-In Modal';
+      else if (href === '/projects' || href === '/docs' || href === '/security') label = `Nav: ${href}`;
+      if (label && !clickedActions.includes(label)) {
+        clickedActions.push(label);
+        sendPing(label, false);
+      }
+    }, { passive: true });
+
+    setTimeout(() => sendPing('', false), 450);
+    const pingTimer = setInterval(() => {
+      if (!document.hidden) sendPing('', false);
+    }, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) sendPing('', true);
+    });
+    window.addEventListener('pagehide', () => {
+      clearInterval(pingTimer);
+      sendPing('', true);
+    });
+  })();
 })();

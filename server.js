@@ -21,6 +21,7 @@ const { getDbStatus, syncBackupDatabase, registerFailoverHook, run, get, all, lo
 const { getCompanyProfile } = require('./config/company');
 const { getProgramRoadmap } = require('./config/program');
 const { getPublicVideoCatalog } = require('./config/videos');
+const { syncYoutubeFeed, getLiveVideoCatalog } = require('./services/youtube-sync');
 const { createPublicDocumentsRouter } = require('./routes/documents');
 const { createVisitorsTracker } = require('./routes/visitors');
 const {
@@ -4243,9 +4244,15 @@ app.get(['/admin', '/administrator', '/admin-panel', '/wp-admin'], (req, res) =>
 app.use(visitorsTracker.createRouter(requireAdmin));
 app.use(createPublicDocumentsRouter({ requireAdmin, get, all, run, logAudit, visitorsTracker, isAdminRequest }));
 
-app.get('/api/public/videos', (req, res) => {
+app.get('/api/public/videos', async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=300');
-  res.json(getPublicVideoCatalog());
+  try {
+    const catalog = await getLiveVideoCatalog();
+    res.json(catalog);
+  } catch (err) {
+    console.warn('[WARN] [Videos] Falling back to static catalog:', err.message);
+    res.json(getPublicVideoCatalog());
+  }
 });
 
 app.get('/videos', (req, res) => {
@@ -4412,6 +4419,20 @@ const server = app.listen(PORT, async () => {
 
   // Start background governance sweeper (session idle & task overdue checks)
   startSweeper();
+
+  // Sync @tomos_corp YouTube RSS feed in background (zero API key) and refresh every 10 minutes
+  if (process.env.YOUTUBE_SYNC_DISABLED !== '1' && process.env.NODE_ENV !== 'test') {
+    syncYoutubeFeed().then((r) => {
+      if (r && r.synced) {
+        console.log(`[INFO] [Videos] YouTube RSS synced (${r.parsedCount} entries, ${r.newCount} new uploads).`);
+      }
+    }).catch(() => { });
+    const ytTimer = setInterval(() => {
+      syncYoutubeFeed().catch(() => { });
+    }, 10 * 60 * 1000);
+    if (ytTimer.unref) ytTimer.unref();
+  }
+
   if (resolveStartupReady) resolveStartupReady();
 });
 

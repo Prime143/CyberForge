@@ -518,7 +518,7 @@
         <article class="video-card">
           <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="video-thumb-wrap">
             <img src="${escapeHtml(v.thumbnailUrl)}" alt="${escapeHtml(v.title)}" loading="lazy" />
-            <span class="video-duration">${escapeHtml(v.duration)}</span>
+            ${v.duration ? `<span class="video-duration">${escapeHtml(v.duration)}</span>` : ''}
           </a>
           <div class="video-body">
             <div class="video-meta-row">

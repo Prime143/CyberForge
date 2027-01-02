@@ -466,7 +466,8 @@ async function runTestSuite() {
           TURSO_DATABASE_URL: '',
           TURSO_AUTH_TOKEN: '',
           TURSO_BACKUP_DATABASE_URL: '',
-          TURSO_BACKUP_AUTH_TOKEN: ''
+          TURSO_BACKUP_AUTH_TOKEN: '',
+          YOUTUBE_SYNC_DISABLED: '1'
         },
         stdio: 'pipe'
       });
@@ -599,6 +600,40 @@ async function runTestSuite() {
           const pipeRow = await db.get("SELECT * FROM pipeline_telemetry WHERE commit_sha = '51f612e' ORDER BY id DESC LIMIT 1");
           assert(pipeRow && pipeRow.candidate_name.includes('Prime143'));
 
+          // 5. Verify YouTube RSS Atom Auto-Sync & DB Persistence (/api/public/videos)
+          const { parseYoutubeAtomFeed, persistSyncedVideos } = require('./services/youtube-sync');
+          const sampleAtomXml = [
+            '<feed>',
+            '  <entry>',
+            '    <yt:videoId>AbCdEfGhIjK</yt:videoId>',
+            '    <title>Day 2 Live Sync: Ed25519Verifier &amp; GitHub Webhooks</title>',
+            '    <published>2027-01-02T09:15:00+00:00</published>',
+            '    <media:description>Automated Day-2 engineering update pushed straight to YouTube &amp; tomoscorp.in.</media:description>',
+            '    <media:thumbnail url="https://i3.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg"/>',
+            '  </entry>',
+            '  <entry>',
+            '    <yt:videoId>vdB3pTe5MnE</yt:videoId>',
+            '    <title>Duplicate Curated Video Should Keep Curated Metadata</title>',
+            '    <published>2027-01-01T02:01:50+00:00</published>',
+            '    <media:description>Should not duplicate or overwrite curated duration.</media:description>',
+            '  </entry>',
+            '</feed>'
+          ].join('\\n');
+          const parsedYt = parseYoutubeAtomFeed(sampleAtomXml);
+          assert.strictEqual(parsedYt.length, 2);
+          const insertedNew = await persistSyncedVideos(parsedYt);
+          assert.strictEqual(insertedNew, 1);
+
+          const liveVidRes = await fetch(base + '/api/public/videos');
+          assert.strictEqual(liveVidRes.status, 200);
+          const liveVidJson = await liveVidRes.json();
+          assert.strictEqual(liveVidJson.totalCount, 13);
+          assert.strictEqual(liveVidJson.autoSyncedCount, 1);
+          assert.strictEqual(liveVidJson.videos[0].id, 'AbCdEfGhIjK');
+          assert.strictEqual(liveVidJson.videos[0].autoSynced, true);
+          const curatedLaunch = liveVidJson.videos.find((v) => v.id === 'vdB3pTe5MnE');
+          assert(curatedLaunch && curatedLaunch.duration === '3:14');
+
           } finally {
             stopSweeper();
             await new Promise((resolve) => {
@@ -624,7 +659,8 @@ async function runTestSuite() {
           TURSO_DATABASE_URL: '',
           TURSO_AUTH_TOKEN: '',
           TURSO_BACKUP_DATABASE_URL: '',
-          TURSO_BACKUP_AUTH_TOKEN: ''
+          TURSO_BACKUP_AUTH_TOKEN: '',
+          YOUTUBE_SYNC_DISABLED: '1'
         },
         stdio: 'pipe'
       });

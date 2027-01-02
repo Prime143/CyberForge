@@ -216,6 +216,21 @@ const SCHEMA_TABLES = [
     doc_id INTEGER,
     lead_id INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE TABLE IF NOT EXISTS youtube_videos (
+    video_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    summary TEXT DEFAULT '',
+    era TEXT CHECK(era IN ('tomos', 'cyberforge')) DEFAULT 'tomos',
+    era_label TEXT DEFAULT 'TOMOS Corporation · Launch & Operations',
+    episode_label TEXT DEFAULT 'New Upload',
+    duration TEXT DEFAULT '',
+    date_label TEXT DEFAULT '',
+    published_at DATETIME NOT NULL,
+    url TEXT NOT NULL,
+    thumbnail_url TEXT NOT NULL,
+    source TEXT DEFAULT 'youtube_rss',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );`
 ];
 
@@ -323,7 +338,8 @@ const MIRROR_TABLES_ORDER = [
   'tickets',
   'notifications',
   'work_logs',
-  'pipeline_telemetry'
+  'pipeline_telemetry',
+  'youtube_videos'
 ];
 
 function sanitizeParams(params) {

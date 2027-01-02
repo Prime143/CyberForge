@@ -4169,7 +4169,7 @@ app.get('/robots.txt', (req, res) => {
   const host = req.get('host') || 'tomoscorp.in';
   const leadSlug = LEAD_PORTAL_ROUTE.startsWith('/') ? LEAD_PORTAL_ROUTE : `/${LEAD_PORTAL_ROUTE}`;
   res.type('text/plain');
-  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.send([
     'User-agent: *',
     'Allow: /',
@@ -4180,6 +4180,9 @@ app.get('/robots.txt', (req, res) => {
     'Allow: /privacy',
     'Allow: /terms',
     'Allow: /security',
+    'Allow: /js/',
+    'Allow: /images/',
+    'Allow: /api/public/',
     `Disallow: ${leadSlug}`,
     'Disallow: /workstation',
     'Disallow: /api/',

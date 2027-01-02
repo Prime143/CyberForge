@@ -15,6 +15,17 @@ const YOUTUBE_CHANNEL = {
 
 const STARTUP_VIDEOS = [
   {
+    id: 'XE1hw5sP4fw',
+    era: 'tomos',
+    eraLabel: 'TOMOS Corporation · Launch & Operations',
+    episodeLabel: 'Day 2 Build Log',
+    duration: '3:46',
+    dateLabel: 'Jan 2, 2027',
+    publishedAt: '2027-01-02T09:27:29+00:00',
+    title: 'Day 2 Build Log | Finishing Abandoned Drone Core, Ed25519 Verification & Live GitHub Audit | TOMOS',
+    summary: 'Completing the abandoned TelemetryEmitter with PyNaCl Ed25519 signing, hardening ReplayGuard and KinematicFilter, merging Ed25519Verifier, fixing developer session timeouts, and wiring live GitHub webhooks across both repos.'
+  },
+  {
     id: 'vdB3pTe5MnE',
     era: 'tomos',
     eraLabel: 'TOMOS Corporation · Launch & Operations',

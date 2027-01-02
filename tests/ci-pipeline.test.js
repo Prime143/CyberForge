@@ -606,8 +606,8 @@ async function runTestSuite() {
             '<feed>',
             '  <entry>',
             '    <yt:videoId>AbCdEfGhIjK</yt:videoId>',
-            '    <title>Day 2 Live Sync: Ed25519Verifier &amp; GitHub Webhooks</title>',
-            '    <published>2027-01-02T09:15:00+00:00</published>',
+            '    <title>Day 3 Live Sync: Ed25519Verifier &amp; GitHub Webhooks</title>',
+            '    <published>2027-01-03T09:15:00+00:00</published>',
             '    <media:description>Automated Day-2 engineering update pushed straight to YouTube &amp; tomoscorp.in.</media:description>',
             '    <media:thumbnail url="https://i3.ytimg.com/vi/AbCdEfGhIjK/hqdefault.jpg"/>',
             '  </entry>',
@@ -633,7 +633,7 @@ async function runTestSuite() {
           const liveVidRes = await fetch(base + '/api/public/videos');
           assert.strictEqual(liveVidRes.status, 200);
           const liveVidJson = await liveVidRes.json();
-          assert.strictEqual(liveVidJson.totalCount, 13);
+          assert.strictEqual(liveVidJson.totalCount, 14);
           assert.strictEqual(liveVidJson.autoSyncedCount, 1);
           assert.strictEqual(liveVidJson.videos[0].id, 'AbCdEfGhIjK');
           assert.strictEqual(liveVidJson.videos[0].autoSynced, true);
@@ -675,12 +675,12 @@ async function runTestSuite() {
       // Test 13: Public Video Archive & Origin Story Integrity
       const vcat = getPublicVideoCatalog();
       assert.strictEqual(vcat.channel.handle, '@tomos_corp');
-      assert.strictEqual(vcat.totalCount, 12);
-      assert.strictEqual(vcat.tomosCount, 5);
+      assert.strictEqual(vcat.totalCount, 13);
+      assert.strictEqual(vcat.tomosCount, 6);
       assert.strictEqual(vcat.cyberforgeCount, 7);
       assert(vcat.videos.every(v => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.url.startsWith('https://www.youtube.com/watch?v=') && v.thumbnailUrl.startsWith('https://i.ytimg.com/vi/')));
       assert(!JSON.stringify(vcat).toLowerCase().includes('omegle'));
-      console.log(' -> [PASS] Startup video archive (12 verified CyberForge -> TOMOS videos) verified.');
+      console.log(' -> [PASS] Startup video archive (13 verified CyberForge -> TOMOS videos) verified.');
     } finally {
       if (prevInc === undefined) delete process.env.COMPANY_INCORPORATED;
       else process.env.COMPANY_INCORPORATED = prevInc;

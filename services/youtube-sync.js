@@ -160,12 +160,14 @@ async function syncYoutubeFeed({ force = false, feedUrl } = {}) {
       const res = await fetch(targetUrl, {
         cache: 'no-store',
         headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; TOMOS-VideoSync/1.0; +https://tomoscorp.in)',
           'Accept': 'application/atom+xml, application/xml, text/xml',
           'Cache-Control': 'no-cache'
         },
         signal: controller.signal
       });
       if (!res.ok) {
+        console.warn(`[WARN] [Videos] YouTube RSS returned HTTP ${res.status}`);
         return { synced: false, status: res.status };
       }
       const xml = await res.text();
@@ -173,6 +175,7 @@ async function syncYoutubeFeed({ force = false, feedUrl } = {}) {
       const newCount = await persistSyncedVideos(parsed);
       return { synced: true, parsedCount: parsed.length, newCount };
     } catch (err) {
+      console.warn('[WARN] [Videos] YouTube RSS sync error:', err.message);
       return { synced: false, error: err.message };
     } finally {
       clearTimeout(timer);
